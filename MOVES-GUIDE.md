@@ -160,6 +160,8 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
 - `My voice: ...`: Audio tab mein "Record my voice (15 seconds)" se apni awaaz copy karo, aur "Use it for" mein character chuno. Sirf apni awaaz, ya jiski permission ho.
 - Dhyan do: `Hindi, natural` ek hi awaaz hai, to sab characters ek jaise sunte hain. Alag awaaz ke liye `My voice` ya Piper chuno.
 - Piper voices (Rohan, Pratham, Priyamvada): bina setup ke aur tez chalti hain, par thodi machine jaisi. 8 GB RAM wale Mac par natural awaaz ki har nayi line mein lagbhag 1 minute lagta hai.
+- Awaaz sunkar dekhna: character ke Edit mein Voice ke neeche "Try the voice" mein koi line likho aur "Listen" dabao. Jo voice upar chuni hai usi mein bolega, Save se pehle bhi.
+  Voice badalkar phir Listen dabao to dono compare kar sakte ho. Rakhni ho to Save, warna Cancel. Ek baar bani line usi voice mein dobara turant chalti hai.
 
 ## 14. Manifest: poori story ek file se
 

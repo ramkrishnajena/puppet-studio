@@ -1079,12 +1079,16 @@ function openEditor(ch){
       <div class="flex"><input id="pz-name" placeholder="Pose name, like hands up" aria-label="Pose name" autocomplete="off" style="flex:1;min-width:150px"><button class="small main" data-act="pzsave">Save pose</button><button class="small ghost" data-act="pzclear">Back to normal</button></div>
       <div id="pz-list"></div></details>`:''}
     <label>Voice${voiceSel('id="ed-voice"',edit.voice||defVoice())}</label>
+    ${LOCAL?`<div id="ed-say"><label>Try the voice<textarea id="es-text" rows="2" maxlength="300" placeholder="Type a line, like Namaste! Kaise ho aap?">${esc(edSay.id===edit.id?edSay.text:'')}</textarea></label>
+      <div class="flex" style="margin-top:6px"><button class="small main" data-act="edsay" id="es-go">Listen</button><span class="hint" id="es-msg" role="status" style="margin:0;flex:1"></span></div>
+      <audio id="es-audio" controls hidden style="width:100%;margin-top:6px"></audio></div>`:''}
     </div></div>
     <div class="flex" style="margin-top:14px"><button class="main" data-act="savec">Save</button><button class="ghost" data-act="closem">Cancel</button>${ch.isNew?'':'<span style="flex:1"></span><button class="danger" data-act="delc">Remove from project</button>'}</div>`;
   $('modal').hidden=false;pcList();pzList();edPreview();
   $('ed-name').oninput=e=>{edit.name=e.target.value};
   const lk=$('ed-look');if(lk)lk.onchange=()=>{edit.look=lk.value;edPreview()};
-  $('ed-voice').onchange=e=>{let v=e.target.value;if(v==='__other'){v=(prompt('Piper voice name, like hi_IN-rohan-medium')||'').trim();if(!v){e.target.value=edit.voice;return}}edit.voice=v};
+  $('ed-voice').onchange=e=>{let v=e.target.value;if(v==='__other'){v=(prompt('Piper voice name, like hi_IN-rohan-medium')||'').trim();if(!v){e.target.value=edit.voice;return}}edit.voice=v;edSayClear()};
+  const et=$('es-text');if(et)et.oninput=()=>{edSay={id:edit.id,text:et.value}};
   $('ed-kind').onchange=e=>{edit.kind=e.target.value;const keep=JSON.parse(JSON.stringify(edit));openEditor({...keep,isNew:ch.isNew,name:keep.name});};
   m.querySelectorAll('[data-col]').forEach(i=>i.oninput=e=>{edit.colors[i.dataset.col]=e.target.value;edPreview()});
   const lg=$('ed-long');if(lg)lg.onchange=e=>{edit.colors.long=e.target.checked;edPreview()};
@@ -1100,6 +1104,18 @@ function openEditor(ch){
   pv.onpointermove=e=>{if(!edDrag)return;const q=cpt(pv,e),p=edPoseP();poseCalc(edDrag,p,rigJoints(p),(q.x-150)/.82,(q.y-388)/.82,edPose);pzSync();edPreview()};
   pv.onpointerup=pv.onpointercancel=()=>{if(edDrag){edDrag=null;edPreview()}};
 }
+// "Try the voice" in the editor: speaks the typed line in the voice picked right now, saved or not
+let edSay={id:null,text:''},edSayBusy=0;
+function edSayClear(){const a=$('es-audio');if(!a)return;a.pause();a.removeAttribute('src');a.hidden=true;if(!edSayBusy)$('es-msg').textContent=''}
+async function edSayGo(){const t=$('es-text'),b=$('es-go'),m=$('es-msg'),a=$('es-audio');if(!t||!edit)return;const text=t.value.trim();if(!text){t.focus();m.textContent='Type a line first.';return}
+  if(edSayBusy){m.textContent='The last line is still being made. Try again in a moment.';return}
+  const voice=edit.voice||defVoice(),slow=/^(natural|clone):/.test(voice),t0=Date.now(),here=()=>document.contains(a);edSayClear();edSayBusy=1;b.disabled=true;
+  const tick=()=>{m.textContent=`Making the voice… ${Math.round((Date.now()-t0)/1000)}s${slow?' (a new line can take a minute or more)':''}`};tick();const iv=setInterval(tick,1000);
+  let r=null,err='';try{r=await api('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,voice})})}catch(e){err=e.message}
+  clearInterval(iv);edSayBusy=0;if(!here())return;b.disabled=false;
+  if(err){m.textContent='Voice failed: '+err;return}
+  if(!edit||(edit.voice||defVoice())!==voice){m.textContent='You changed the voice. Press Listen again.';return}
+  m.textContent=r.note||`Ready, ${(+r.seconds).toFixed(1)}s`;a.src=r.url;a.hidden=false;if(audioEl)audioEl.pause();a.play().catch(()=>{if(here())m.textContent+=' Press play to hear it.'})}
 function closeModal(){$('modal').hidden=true;$('mbody').innerHTML='';edit=null;jed=null;edPose={}}
 
 // ----- scenes tab -----
@@ -1302,13 +1318,24 @@ function rebuild(reset){if(!player)return;const p=cur();let t=0;player.segs=[];
   player.total=t;if(reset)player.t=0;player.t=Math.min(player.t,t);stopAudio();setTimeout(prepStatus,0);
   const er=$('errs');const es=er&&player.segs.find(x=>x.sc===curScene());if(es){er.innerHTML='';es.comp.errs.forEach(x=>{const li=document.createElement('li');li.textContent=x;er.appendChild(li)})}}
 // ---------- sound while playing (local version) ----------
-const AUD={ctx:null,dest:null,gain:null,buf:new Map(),busy:false,srcs:[],on:false,t0:0,a0:0};
+const AUD={ctx:null,dest:null,gain:null,buf:new Map(),asked:new Set(),auto:false,busy:false,srcs:[],on:false,t0:0,a0:0};
 function audioItems(){if(!player||!LOCAL)return[];const p=cur(),d=dialogue(p,player.scenes).items;
   return d.map(x=>x.sound?{kind:'sound',start:x.start,vol:x.volume||1,key:'snd:'+x.file,file:x.file}:{kind:'voice',start:x.start,vol:1,key:'tts:'+x.voice+'\n'+(x.speak||x.text),text:x.speak||x.text,voice:x.voice})}
 function prepStatus(){const b=$('prep');if(!b||!player)return;if(AUD.busy)return;const it=audioItems(),miss=[...new Map(it.filter(x=>!AUD.buf.has(x.key)).map(x=>[x.key,x])).values()];
+  if(!AUD.auto&&miss.some(x=>!AUD.asked.has(x.key)))loadSaved(miss.filter(x=>!AUD.asked.has(x.key)));
+  if(AUD.auto){b.textContent='Loading saved audio…';b.className='ghost';b.disabled=true;return}
   const lines=miss.filter(x=>x.kind==='voice').length,snd=miss.length-lines;
   b.textContent=!it.length?'No sounds in this scene':miss.length?`Prepare audio (${[lines?lines+' voice line'+(lines>1?'s':''):'',snd?snd+' sound'+(snd>1?'s':''):''].filter(Boolean).join(', ')} new)`:'Audio ready';
   b.className=miss.length?'main':'ghost';b.disabled=!miss.length}
+// lines that were made before are on disk: load them without asking, so only new or changed lines need Prepare audio
+async function loadSaved(want){AUD.auto=true;want.forEach(x=>AUD.asked.add(x.key));let got=0;
+  try{const v=want.filter(x=>x.kind==='voice'),jobs=want.filter(x=>x.kind==='sound').map(x=>[x.key,'/files/sounds/'+encodeURIComponent(x.file)]);
+    if(v.length)try{const r=await api('/api/clips',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lines:v.map(x=>({text:x.text,voice:x.voice}))})});v.forEach((x,i)=>r.urls[i]&&jobs.push([x.key,r.urls[i]]))}catch(e){}
+    const C=window.OfflineAudioContext||window.webkitOfflineAudioContext,dec=C&&new C(1,1,44100);
+    const work=async()=>{for(let j;dec&&(j=jobs.shift());)try{const res=await fetch(j[1]);if(res.ok){AUD.buf.set(j[0],await dec.decodeAudioData(await res.arrayBuffer()));got++}}catch(e){}};
+    await Promise.all([1,2,3,4].map(work))}
+  finally{AUD.auto=false}
+  if(got&&player&&player.playing)stopAudio();prepStatus()}
 function ensureCtx(){if(!AUD.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AUD.ctx=new C();AUD.gain=AUD.ctx.createGain();AUD.gain.connect(AUD.ctx.destination);
   try{AUD.dest=AUD.ctx.createMediaStreamDestination();AUD.gain.connect(AUD.dest)}catch(e){AUD.dest=null}}if(AUD.ctx.state==='suspended')AUD.ctx.resume();return AUD.ctx}
 async function prepareAudio(){const ctx=ensureCtx(),m=$('prep-msg'),b=$('prep');if(!ctx){m.textContent='This browser cannot play sound here.';return}
@@ -1328,7 +1355,7 @@ function startAudio(T){stopAudio();const ctx=AUD.ctx;if(!ctx||!LOCAL)return;if($
 let raf=0,last=0;
 function startStage(scenes,auto){
   const p=cur(),c=$('stage');const [w,h]=dims(p.aspect);c.width=w;c.height=h;
-  player={scenes,t:0,playing:!!auto,segs:[],total:0,ctx:c.getContext('2d'),canvas:c,rec:null};rebuild(true);
+  player={scenes,t:0,playing:!!auto,segs:[],total:0,ctx:c.getContext('2d'),canvas:c,rec:null};AUD.asked.clear();rebuild(true);
   $('play').onclick=()=>{if(player.rec)return;if(!player.playing&&player.t>=player.total)player.t=0;player.playing=!player.playing;if(player.playing)ensureCtx()};
   $('restart').onclick=()=>{if(player.rec)return;stopAudio();player.t=0;player.playing=true;ensureCtx()};
   $('seek').oninput=e=>{if(player.rec)return;player.playing=false;stopAudio();player.t=e.target.value/1000*player.total};
@@ -1605,6 +1632,7 @@ document.addEventListener('click',async e=>{
   else if(a==='mfplay'){closeModal();if(player&&!player.playing)$('play').click()}
   else if(a==='mfskip'){if(mfPend)finishManifest(mfPend.got,mfPend.into)}
   else if(a==='closem'){closeModal()}
+  else if(a==='edsay'){edSayGo()}
   else if(a==='delasset'){confirmBox('Delete this asset? Scenes that use it stop showing it.',()=>{const as=p.assets.find(x=>x.id===id);dropAsset(as&&as.img);p.assets=p.assets.filter(x=>x.id!==id);p.scenes.forEach(s=>{if(s.bg===id)s.bg='park';s.cast=s.cast.filter(c=>c.charId!==id)});save(p,1);closeModal();render()})}
   else if(a==='pick'){S.sid=id;tabScenes();snap()}
   else if(a==='adds'){const s={id:rid(),name:'Scene '+(p.scenes.length+1),bg:'park',color:'#bfe3ee',cast:p.chars.slice(0,2).map((c,i)=>({charId:c.id,alias:c.name,x:i?75:25,size:100})),script:'',sfx:[]};

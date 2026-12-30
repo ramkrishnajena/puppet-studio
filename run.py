@@ -64,7 +64,42 @@ def list_sounds():
     return {"mine": mine, "builtin": [b for b in built if b not in mine]}
 
 
+def clip_path(text, voice):
+    """Where the clip of this line in this voice is kept. The name depends only on the text and the voice, so it is found again after a restart."""
+    kind = "nat" if voice.startswith("natural:") else "clone" if voice.startswith("clone:") else "tts"
+    key = hashlib.sha1(f"{voice}\n{text}".encode("utf-8")).hexdigest()[:16]
+    return os.path.join(DIRS["work"], f"{kind}_{key}.wav")
+
+
+def saved_clip(text, voice):
+    """The clip that is already on disk for this line, or None. Never makes a new one."""
+    p = clip_path(text, voice)
+    if os.path.isfile(p):
+        return p
+    if voice.startswith("natural:"):
+        spare = None if clone.available() else "hi_IN-rohan-medium"
+    elif voice.startswith("clone:"):
+        cv = db.custom_voice(voice[6:])
+        spare = None if cv and clone.available() else "en_US-lessac-medium" if (cv or {}).get("language") == "en" else "hi_IN-rohan-medium"
+    else:
+        spare = None
+    p = spare and clip_path(text, spare)  # the voice that speaks when this one is not set up
+    return p if p and os.path.isfile(p) else None
+
+
+CLIP_LOCKS = {}
+CLIP_LOCKS_LOCK = threading.Lock()
+
+
 def tts_file(text, voice):
+    """Like make_clip, but if the same line is already being made, wait for it instead of making it twice."""
+    with CLIP_LOCKS_LOCK:
+        lock = CLIP_LOCKS.setdefault(clip_path(text, voice), threading.Lock())
+    with lock:
+        return make_clip(text, voice)
+
+
+def make_clip(text, voice):
     """Returns (wav path, seconds, note). A custom voice falls back to Piper if it can't run."""
     note = ""
     if voice.startswith("natural:"):
@@ -454,6 +489,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(data)
                 return
+            if u.path == "/api/clips":  # which of these lines already have a clip on disk
+                out = []
+                for x in (self.json_body().get("lines") or [])[:5000]:
+                    p = saved_clip(str(x.get("text", "")).strip()[:600], str(x.get("voice") or "hi_IN-rohan-medium"))
+                    out.append("/files/work/" + os.path.basename(p) if p else None)
+                return self.send_json({"urls": out})
             if u.path == "/api/tts":
                 b = self.json_body()
                 text = str(b.get("text", "")).strip()[:600]

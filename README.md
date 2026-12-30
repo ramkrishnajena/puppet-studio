@@ -98,6 +98,7 @@ Camera: reset 1s
 - Stage ke neeche **Prepare audio** dabao. Ye scene ki saari voice lines bana deta hai aur sound effects load kar leta hai. Button par likha hota hai kitni lines baaki hain.
 - Uske baad **Play** dabao: animation ke saath bubble ki awaaz aur sound effects saath mein bajte hain, beech se seek karke chalane par bhi.
 - Script mein koi line badli to button phir se dikhayega, jaise "Prepare audio (1 voice line new)". Sirf nayi line banti hai, baaki pehle se save hain.
+- Bani hui awaazein `data/work` mein save rehti hain. Project dobara kholne ya app restart ke baad wo apne aap load ho jaati hain, Prepare audio nahi dabana padta. Line ka text ya character ki voice badle tabhi nayi awaaz banti hai; sirf time (jaise `3s` se `4s`) badalne se nahi.
 - Record & export mein Prepare audio karke Record dabao, to recording mein awaaz bhi aa jati hai. "Make final video" ab bhi sabse saaf sound ke saath MP4 banata hai.
 - "Sound on" box se awaaz band ya chalu karo.
 

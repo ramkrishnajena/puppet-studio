@@ -8,7 +8,8 @@ import wave
 
 from .hinglish import to_devanagari
 
-DEFAULT_VOICES = ["hi_IN-rohan-medium", "hi_IN-pratham-medium", "hi_IN-priyamvada-medium", "en_US-lessac-medium"]
+# Downloaded on start. Only Hindi: any other Piper voice downloads the first time a character uses it.
+DEFAULT_VOICES = ["hi_IN-rohan-medium", "hi_IN-pratham-medium", "hi_IN-priyamvada-medium"]
 
 RATE = 44100
 _voices = {}
