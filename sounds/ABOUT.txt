@@ -1,0 +1,2 @@
+These sound effects were made from scratch by code (tools/make_sounds.py), not recorded or copied.
+You can use them in your videos freely. To make them again: python tools/make_sounds.py sounds

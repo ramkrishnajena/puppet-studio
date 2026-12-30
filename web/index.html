@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Puppet Studio</title>
+<meta name="claude:search" content="A browser puppet animation studio for short 2D videos. You make projects with scenes, upload characters and backgrounds or use cartoon characters, write a script of moves such as walk, jump, wave, dance and speech bubbles, then play and record the scene as a vertical or wide video. An audio tab lists dialogue and sound effect timings for a local voice script, like a simple cartoon maker or animatic tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff6e3,#17181c);--ink:light-dark(#1d1b22,#f3efe6);--panel:light-dark(#ffffff,#22242a);--line:light-dark(#eadfc8,#363943);--soft:light-dark(#6b6457,#a9a49a);--hot:#ff5a36;--sun:#ffc93c;--err:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1f7a3a,#7fd69a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}
+#top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 20px;max-width:1400px;margin:auto}
+#top h1{font:800 30px/1 'Baloo 2',Nunito,sans-serif;margin:0;cursor:pointer}
+#crumb{font-weight:800;color:var(--soft)}
+#saved{margin-left:auto;font-size:14px;color:var(--soft)}
+#app{max-width:1400px;margin:auto;padding:0 20px 40px}
+h2{font:800 22px/1.15 'Baloo 2',Nunito,sans-serif;margin:0 0 10px}
+h3{font-size:16px;margin:12px 0 6px}
+button,.btn{font:800 15px Nunito,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button.main{background:var(--hot);border-color:var(--hot);color:#fff}
+button.ghost{border-color:var(--line)}
+button.small{min-height:36px;padding:0 10px;font-size:14px;border-width:1px;border-color:var(--line)}
+button.danger{border-color:var(--err);color:var(--err)}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:16px Nunito,sans-serif;min-height:44px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=color]{padding:2px;width:52px}
+input[type=checkbox]{min-height:0;width:22px;height:22px;accent-color:var(--hot)}
+input[type=range]{accent-color:var(--hot);border:0;padding:0;background:none}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;color:var(--soft)}
+label.row{flex-direction:row;align-items:center;gap:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.hint{color:var(--soft);font-size:14px;margin:6px 0 0}
+.err{color:var(--err);font-size:14px;margin:6px 0 0;padding-left:18px}.err:empty{display:none}
+.flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.stack{display:flex;flex-direction:column;gap:14px}
+/* home */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;background:#2f7de1;color:#fff;border-radius:22px;padding:28px;margin-bottom:22px;overflow:hidden}
+.hero h2{font-size:44px;line-height:1.05;margin:0 0 10px}
+.hero p{margin:0 0 16px;font-size:17px;max-width:46ch}
+.hero canvas{width:100%;max-height:360px;aspect-ratio:16/9;object-fit:contain;border-radius:16px;background:#9fd8f0}
+.hero form{display:flex;gap:8px;flex-wrap:wrap}.hero input{flex:1;min-width:160px}
+.hero .main{background:var(--sun);border-color:var(--sun);color:#1d1b22}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.pcard{display:flex;flex-direction:column;gap:8px}
+.pcard b{font-size:18px}
+/* project */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 16px;align-items:center}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tabs .sep{flex:1}
+.cols{display:grid;grid-template-columns:170px minmax(0,1fr) minmax(300px,380px);gap:14px;align-items:start}
+.cols>*{min-width:0}
+.stagewrap{width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}.shead h2{margin:0;font-size:19px}
+.slist{display:flex;flex-direction:column;gap:4px;max-height:56vh;overflow:auto}
+.slist button{width:100%;min-height:34px;padding:0 8px;font-size:14px;border-width:1px;border-color:var(--line);justify-content:flex-start;gap:6px}
+.slist button[aria-current=true]{border:2px solid var(--hot);background:light-dark(#fff2ec,#3a2620)}
+.slist .sn{min-width:22px;height:22px;border-radius:6px;background:light-dark(#ece5d6,#33302a);font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.slist .st{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:left}.slist .stx{color:var(--soft);font-size:13px}
+.sbar{display:flex;gap:4px;margin-top:6px}
+.mfbar{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.mfbar button,.mfbar label.btn{display:inline-flex;flex-direction:row;align-items:center;min-height:34px;padding:0 10px;font-size:13px;border-width:1px;border-color:var(--line)}
+button.icon{min-height:32px;min-width:34px;padding:0 6px;font-size:15px;border-width:1px;border-color:var(--line);justify-content:center}
+button.icon.danger{border-color:var(--err)}
+details.fold>summary{cursor:pointer;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;list-style:none;min-height:28px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:'▸';font-size:13px;color:var(--soft)}details.fold[open]>summary::before{content:'▾'}
+details.fold .sum{color:var(--soft);font-size:13px;font-weight:600}
+.side{gap:10px}.side .card{padding:12px}.side h2{font-size:19px}.side h3{font-size:14px;margin:10px 0 4px}
+.side input,.side select{min-height:36px;font-size:14px;padding:4px 8px}.side label{font-size:13px}
+.side button.small{min-height:32px;font-size:13px}
+.chead{font-size:12px;color:var(--soft);font-weight:700;margin-bottom:2px}
+.mtools{display:flex;gap:6px;align-items:center;margin-top:8px}.mtools input{flex:1;min-width:0}
+.mtabs{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 6px}.mtabs button{min-height:30px;font-size:13px;padding:0 9px;border-width:1px;border-color:var(--line)}
+.mtabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+details.help summary{cursor:pointer;font-size:13px;color:var(--soft);font-weight:700;margin-top:10px}
+.plist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.prow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:4px 6px}
+.prow .pname{flex:1;font-weight:700;font-size:14px;display:flex;flex-direction:column}.prow small{font-weight:600;color:var(--soft);font-size:12px}
+.jed{margin-top:10px;border:2px solid var(--sun);border-radius:12px;padding:10px}
+#jcv{width:100%;max-width:360px;aspect-ratio:1;border-radius:10px;touch-action:none;display:block;margin:6px auto}
+#ed-prev{touch-action:none}
+.psl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;margin:6px 0}.psl input{min-height:28px}
+.implist{padding-left:20px}.implist li{margin:4px 0}
+.stagewrap{display:flex;flex-direction:column;gap:8px;align-items:center}
+#stage{touch-action:none;display:block;border-radius:16px;background:#9fd8f0;box-shadow:0 10px 30px rgb(0 0 0/.18);height:min(72vh,720px);width:auto;max-width:100%}
+#stage.wide{height:auto;width:100%;max-width:100%}
+.bar{display:flex;gap:8px;align-items:center;width:100%;flex-wrap:wrap}
+.bar input[type=range]{flex:1;min-width:120px;height:44px}
+.time{font-variant-numeric:tabular-nums;font-weight:800}
+#now{min-height:22px;color:var(--soft);font-size:14px;text-align:center;width:100%}
+textarea.script{width:100%;min-height:240px;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.moves{display:flex;flex-wrap:wrap;gap:5px;max-height:170px;overflow:auto}
+.moves button{min-height:30px;font:600 12px ui-monospace,Menlo,monospace;padding:0 8px;border-width:1px;border-color:var(--line);border-radius:9px}
+.cast{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 54px 54px 34px;gap:4px;align-items:end;margin-bottom:4px}
+.cast input,.cast select{width:100%}
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.chars .card{padding:10px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
+.chars canvas{width:100%;aspect-ratio:3/4;background:light-dark(#eef7fb,#1c2a33);border-radius:12px}
+.bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.bgs figure{margin:0;display:flex;flex-direction:column;gap:6px}
+.bgs img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--soft)}
+td input{width:100%}
+.rec{color:#fff;background:#d7263d;border-radius:999px;padding:4px 12px;font-weight:800}
+.rec[hidden]{display:none}
+pre{background:light-dark(#f6f1e4,#15161a);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;max-height:340px}
+ol.steps{padding-left:22px;margin:6px 0}ol.steps li{margin:4px 0}
+code{overflow-wrap:anywhere;font-size:14px}
+#modal{position:fixed;inset:0;background:rgb(0 0 0/.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+#modal[hidden]{display:none}
+#modal .card{max-width:760px;width:100%;max-height:92vh;overflow:auto}
+.ed{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px}
+.ed canvas{width:100%;aspect-ratio:3/4;background:light-dark(#eef7fb,#1c2a33);border-radius:12px}
+.partgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.thumb{width:48px;height:48px;object-fit:contain;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+video{width:100%;max-height:60vh;border-radius:12px;background:#000}
+.note{background:light-dark(#fff1c9,#3a3220);border-radius:12px;padding:10px 12px;font-size:14px}
+@media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr) minmax(300px,400px)}.cols .scenes{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}.scenes .shead{margin:0}.slist{flex-direction:row;flex-wrap:wrap;max-height:none}.slist button{width:auto;max-width:180px}.sbar{margin:0}}
+@media(max-width:760px){.cols,.two,.hero,.ed{grid-template-columns:minmax(0,1fr)}#stage{height:auto;width:min(100%,400px)}#stage.wide{width:100%}.hero h2{font-size:34px}.cast{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div id="top"><h1 data-act="home" title="All projects">Puppet Studio</h1><span id="crumb"></span><span id="saved"></span></div>
+<main id="app"><p>Loading your projects…</p></main>
+<div id="modal" hidden><div class="card" id="mbody"></div></div>
+<script type="text/plain" id="pycode">#!/usr/bin/env python3
+"""
+Puppet Studio - local audio maker.
+
+Reads the audio script that Puppet Studio exports (audio_script.json),
+makes a voice clip for every speech line with Piper (offline text to speech),
+places your sound effect files at their times, mixes everything into one
+audio track, and, if you give it the video, merges both into one MP4.
+
+Everything runs on your own computer. Nothing is uploaded.
+
+One-time setup (in a terminal):
+  1. Install Python 3.9 or newer and ffmpeg (https://ffmpeg.org).
+  2. pip install piper-tts
+  3. Download each voice your characters use, inside a folder called "voices":
+       mkdir voices && cd voices
+       python -m piper.download_voices en_US-lessac-medium
+       python -m piper.download_voices en_US-amy-medium
+       cd ..
+     The full list of voices, with samples, is on the Piper voices page.
+  4. Put your sound effect files (wav or mp3) in a folder called "sounds",
+     named as you typed them in the Audio tab, for example sounds/jump.wav.
+
+Each time:
+  python make_audio.py audio_script.json --video my-video.webm
+
+This writes final_audio.wav and, with --video, final_video.mp4.
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+RATE = 44100
+
+
+def run(cmd, **kw):
+    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+    if r.returncode != 0:
+        sys.stderr.write(r.stderr[-2000:] + "\n")
+        raise SystemExit("Command failed: " + " ".join(cmd[:4]) + " ...")
+    return r
+
+
+def duration_of(path):
+    r = run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=nw=1:nk=1", path])
+    try:
+        return float(r.stdout.strip())
+    except ValueError:
+        return 0.0
+
+
+def find_model(voice, voices_dir):
+    for cand in (voice, os.path.join(voices_dir, voice), os.path.join(voices_dir, voice + ".onnx")):
+        if os.path.isfile(cand):
+            return cand
+    return None
+
+
+def speak(text, voice, out, voices_dir, fake, seconds):
+    if fake:
+        # Test mode: a short tone in place of the voice.
+        run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
+             f"sine=frequency=440:duration={max(0.3, seconds * 0.8):.2f}", "-ar", str(RATE), out])
+        return
+    model = find_model(voice, voices_dir)
+    if not model:
+        raise SystemExit(
+            f'Voice "{voice}" was not found in the "{voices_dir}" folder.\n'
+            f"Download it with:  cd {voices_dir} && python -m piper.download_voices {voice}")
+    r = subprocess.run([sys.executable, "-m", "piper", "-m", model, "-f", out],
+                       input=text, capture_output=True, text=True)
+    if r.returncode != 0 or not os.path.isfile(out):
+        sys.stderr.write(r.stderr[-2000:] + "\n")
+        raise SystemExit("Piper could not make the voice clip. Is piper-tts installed?  pip install piper-tts")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Make voices and sounds for a Puppet Studio video.")
+    ap.add_argument("script", help="audio_script.json exported from Puppet Studio")
+    ap.add_argument("--video", help="the video you recorded in Puppet Studio (webm or mp4)")
+    ap.add_argument("--sounds", default="sounds", help='folder with your sound effect files (default "sounds")')
+    ap.add_argument("--voices", default="voices", help='folder with Piper voice files (default "voices")')
+    ap.add_argument("--out", default="final_video.mp4", help="name of the merged video")
+    ap.add_argument("--fake-voices", action="store_true", help="use beeps instead of Piper, to test quickly")
+    a = ap.parse_args()
+
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        raise SystemExit("ffmpeg is needed. Install it from https://ffmpeg.org and try again.")
+
+    with open(a.script, encoding="utf-8") as f:
+        data = json.load(f)
+    total = float(data.get("duration") or 1)
+    work = "audio_work"
+    os.makedirs(work, exist_ok=True)
+
+    clips = []  # (path, start seconds, volume)
+    for i, line in enumerate(data.get("dialogue", [])):
+        out = os.path.join(work, f"line_{i:03d}.wav")
+        seconds = float(line["end"]) - float(line["start"])
+        print(f'Voice {i + 1}: {line["character"]}: {line["text"]}')
+        speak(line["text"], line.get("voice") or "en_US-lessac-medium", out, a.voices, a.fake_voices, seconds)
+        took = duration_of(out)
+        if took > seconds + 0.3:
+            print(f"  note: this line takes {took:.1f}s but its bubble shows for {seconds:.1f}s; "
+                  f"make the say line longer in the script if it overlaps.")
+        clips.append((out, float(line["start"]), float(line.get("volume", 1))))
+
+    for s in data.get("sounds", []):
+        path = os.path.join(a.sounds, s["file"])
+        if not os.path.isfile(path):
+            print(f'  skipped sound "{s["file"]}": put it in the "{a.sounds}" folder')
+            continue
+        clips.append((path, float(s["start"]), float(s.get("volume", 1))))
+
+    audio = "final_audio.wav"
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-t", f"{total:.3f}",
+           "-i", f"anullsrc=r={RATE}:cl=stereo"]
+    parts = []
+    for n, (path, start, vol) in enumerate(clips, start=1):
+        cmd += ["-i", path]
+        ms = max(0, int(round(start * 1000)))
+        parts.append(f"[{n}:a]aformat=sample_rates={RATE}:channel_layouts=stereo,"
+                     f"adelay={ms}|{ms},volume={vol}[c{n}]")
+    labels = "[0:a]" + "".join(f"[c{n}]" for n in range(1, len(clips) + 1))
+    parts.append(f"{labels}amix=inputs={len(clips) + 1}:duration=first:dropout_transition=0:normalize=0[mix]")
+    cmd += ["-filter_complex", ";".join(parts), "-map", "[mix]", "-t", f"{total:.3f}", audio]
+    run(cmd)
+    print(f"Made {audio} ({len(clips)} clips, {total:.1f}s)")
+
+    if a.video:
+        run(["ffmpeg", "-y", "-loglevel", "error", "-i", a.video, "-i", audio,
+             "-map", "0:v:0", "-map", "1:a:0", "-vf", "fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2",
+             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+             "-c:a", "aac", "-b:a", "192k", "-shortest", a.out])
+        print(f"Made {a.out}: video and audio together, ready to upload")
+
+
+if __name__ == "__main__":
+    main()
+</script>
+<script>
+{
+// ================= engine =================
+const HGT=960,G=830,SPEED=110;
+const dims=a=>a==='16:9'?[1707,960]:[540,960];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+const env=(tl,d,r=.22)=>ease(clamp(Math.min(tl/r,(d-tl)/r,1),0,1));
+const mix=(p,k,v,w)=>{p[k]+=(v-p[k])*w};
+const fs=f=>f<-.01?-1:1;
+const sideOf=a=>a.includes('left')?-1:a.includes('right')?1:0;
+let W=540;
+
+const DEF={
+  place:{d:0,help:'place 30%',parse:a=>{const m=/^(\d+(?:\.\d+)?)%?$/.exec(a[0]||'');if(!m)throw'place needs a spot like 30%';return{px:clamp(+m[1],0,100)}},end:(s,a)=>({...s,x:clamp(a.px/100*W,50,W-50)})},
+  walk:{d:2,help:'walk right 2s',parse:a=>{const k=a[0];if(k==='right'||k==='left')return{dir:k==='right'?1:-1};if(k==='forward'||k==='back')return{rel:k==='forward'?1:-1};throw'walk needs right, left, forward or back'},
+    end:(s,a,d)=>{const dir=a.dir||a.rel*fs(s.facing);return{...s,x:clamp(s.x+dir*(a.speed||SPEED)*d,50,W-50),facing:a.dir?a.dir:s.facing}},
+    run:(p,tl,d,s0,s1,a)=>walkPose(p,tl,d,s0,s1,a,10)},
+  run:{d:1.5,help:'run left 1.5s',parse:a=>{const r=DEF.walk.parse(a);r.speed=240;return r},end:(s,a,d)=>DEF.walk.end(s,a,d),run:(p,tl,d,s0,s1,a)=>walkPose(p,tl,d,s0,s1,a,16)},
+  jump:{d:.9,help:'jump',run:(p,tl,d)=>{const u=tl/d;let c=0,l=0;
+      if(u<.22)c=Math.sin(u/.22*Math.PI/2);else if(u<.82){l=Math.sin((u-.22)/.6*Math.PI)*150;c=.15}else c=Math.sin((1-u)/.18*Math.PI/2)*.8;
+      p.lift=l;p.hL=-.45*c;p.kL=.9*c;p.hR=.45*c;p.kR=-.9*c;p.squash=c;const up=u>.2&&u<.85?1:0,w=env(tl,d,.18);
+      mix(p,'sL',-2.6*up-.5*c,w);mix(p,'sR',2.6*up+.5*c,w);mix(p,'eL',0,w);mix(p,'eR',0,w)}},
+  wave:{d:1.5,help:'wave right 1.5s',parse:a=>({side:sideOf(a)||1}),run:(p,tl,d,s0,s1,a)=>{const w=env(tl,d),o=.45+Math.sin(tl*13)*.5;p.sway+=Math.sin(tl*13)*.04*w;
+      if(a.side>0){mix(p,'sR',2.5,w);mix(p,'eR',o,w)}else{mix(p,'sL',-2.5,w);mix(p,'eL',-o,w)}}},
+  raise:{d:1,help:'raise arms 1s',parse:a=>({side:sideOf(a)}),run:(p,tl,d,s0,s1,a)=>{const w=env(tl,d),j=Math.sin(tl*10)*.1;p.stretch+=.05*w;
+      if(a.side<=0){mix(p,'sL',-2.9+j,w);mix(p,'eL',0,w)}if(a.side>=0){mix(p,'sR',2.9-j,w);mix(p,'eR',0,w)}}},
+  rotate:{d:2,help:'rotate right arm 2s',parse:a=>({side:sideOf(a)||1}),run:(p,tl,d,s0,s1,a)=>{const w=env(tl,d,.3),ang=.12+(tl*6.5)%(Math.PI*2);p.sway+=Math.sin(tl*6.5)*.05*w;
+      if(a.side>0){mix(p,'sR',ang,w);mix(p,'eR',0,w)}else{mix(p,'sL',-ang,w);mix(p,'eL',0,w)}}},
+  turn:{d:.4,help:'turn left',parse:a=>{const f={left:-1,right:1,front:0}[a[0]];if(f===undefined)throw'turn needs left, right or front';return{f}},
+    end:(s,a)=>({...s,facing:a.f}),run:(p,tl,d,s0,s1)=>{p.facing=lerp(s0.facing,s1.facing,ease(tl/d))}},
+  nod:{d:1,help:'nod 1s',run:(p,tl,d)=>{p.nod=Math.max(0,Math.sin(tl*9))*9*env(tl,d)}},
+  shake:{d:1,help:'shake head 1s',run:(p,tl,d)=>{p.shake=Math.sin(tl*14)*9*env(tl,d)}},
+  say:{d:2,help:'say Hello! 2s',parse:a=>{if(!a.length)throw'say needs some words';return{text:a.join(' ')}},run:(p,tl,d,s0,s1,a)=>{p.bubble=a.text;p.bubbleA=env(tl,d,.15);p.mouth=Math.max(p.mouth,(Math.sin(tl*17)*.5+.5)*env(tl,d,.1))}},
+  clap:{d:1.5,help:'clap 1.5s',run:(p,tl,d)=>{const w=env(tl,d),o=(Math.sin(tl*16)*.5+.5)*.45;p.bob+=o*4*w;
+      mix(p,'sL',-.4,w);mix(p,'eL',2.3-o,w);mix(p,'sR',.4,w);mix(p,'eR',-(2.3-o),w);p.mouth=Math.max(p.mouth,.5*w)}},
+  dance:{d:2,help:'dance 2s',run:(p,tl,d)=>{const w=env(tl,d),b=tl*7;p.bob+=Math.abs(Math.sin(b))*10*w;p.lean+=Math.sin(b/2)*.12*w;p.sway+=Math.sin(b)*.1*w;
+      mix(p,'sL',-1.6-Math.sin(b)*.9,w);mix(p,'eL',-.8,w);mix(p,'sR',1.6-Math.sin(b)*.9,w);mix(p,'eR',.8,w);
+      mix(p,'hL',-.15+Math.sin(b)*.15,w);mix(p,'hR',.15+Math.sin(b)*.15,w);p.mouth=Math.max(p.mouth,.35*w)}},
+  bow:{d:1.2,help:'bow 1.2s',run:(p,tl,d)=>{const w=env(tl,d,.35);p.lean+=fs(p.facing)*.6*w;mix(p,'sL',-.05,w);mix(p,'sR',.05,w)}},
+  sit:{d:.6,help:'sit',end:s=>({...s,sit:1}),run:(p,tl,d,s0)=>{p.sitK=lerp(s0.sit||0,1,ease(tl/d))}},
+  stand:{d:.6,help:'stand',end:s=>({...s,sit:0}),run:(p,tl,d,s0)=>{p.sitK=lerp(s0.sit||0,0,ease(tl/d))}},
+  wait:{d:1,help:'wait 1s'}
+};
+DEF.face=DEF.turn;
+const walkLike=(speed,rate,help)=>({d:2,help,parse:a=>{const r=DEF.walk.parse(a);r.speed=speed;return r},end:(s,a,d)=>DEF.walk.end(s,a,d),run:(p,tl,d,s0,s1,a)=>walkPose(p,tl,d,s0,s1,a,rate)});
+DEF.drive=walkLike(220,10,'drive right 2s');DEF.roll=walkLike(170,10,'roll left 2s');DEF.move=walkLike(140,10,'move right 2s');
+DEF.bounce={d:2,help:'bounce 2s',run:(p,tl,d)=>{const w=env(tl,d,.15);p.lift+=Math.abs(Math.sin(tl*6))*90*w;p.squash=Math.max(p.squash,(1-Math.abs(Math.sin(tl*6)))*.3*w)}};
+DEF.spin={d:1.5,help:'spin 1.5s',run:(p,tl,d)=>{p.spin+=ease(tl/d)*Math.PI*2*Math.max(1,Math.round(d))}};
+DEF.ride={d:.6,help:'ride Bike',parse:a=>{if(!a[0])throw'ride needs the name of a bike, cycle or car in this scene';return{target:a[0]}},end:s=>s,run:(p,tl,d,s0,s1,a)=>{p.mountTarget=a.target;p.mountK=ease(tl/d)}};
+DEF.get={d:.6,help:'get off',parse:a=>{if(a[0]!=='off')throw'write it as get off';return{}},end:s=>s,run:(p,tl,d,s0,s1)=>{if(s0.on){p.x=s1.x;p.mountTarget=s0.on;p.mountK=1-ease(tl/d)}}};
+// ---------- face and body part moves ----------
+const POSE0={sL:-.12,eL:.1,sR:.12,eR:-.1,hL:-.05,kL:0,hR:.05,kR:0,lean:0,headTilt:0};
+const POSEKEYS={sl:'sL',el:'eL',sr:'sR',er:'eR',hl:'hL',kl:'kL',hr:'hR',kr:'kR',lean:'lean',head:'headTilt'};
+const arm=(p,side,s0,e0,w)=>{if(side>0){mix(p,'sR',s0,w);mix(p,'eR',e0,w)}else{mix(p,'sL',-s0,w);mix(p,'eL',-e0,w)}};
+const FACE={
+  blink:{d:.35,help:'blink',run:(p,tl,d)=>{const k=Math.sin(Math.PI*tl/d);p.eyeL=Math.min(p.eyeL,1-k);p.eyeR=Math.min(p.eyeR,1-k)}},
+  wink:{d:.6,help:'wink left',parse:a=>({side:sideOf(a)||1}),run:(p,tl,d,s0,s1,a)=>{const k=Math.sin(Math.PI*tl/d);if(a.side>0)p.eyeR=Math.min(p.eyeR,1-k);else p.eyeL=Math.min(p.eyeL,1-k);p.smile=Math.max(p.smile,k*.6)}},
+  close:{d:1.5,help:'close eyes 1.5s',run:(p,tl,d)=>{const w=env(tl,d,.2);p.eyeL=Math.min(p.eyeL,1-w);p.eyeR=Math.min(p.eyeR,1-w)}},
+  smile:{d:1.5,help:'smile 1.5s',run:(p,tl,d)=>{const w=env(tl,d);mix(p,'smile',1,w);mix(p,'eyeL',.8,w);mix(p,'eyeR',.8,w)}},
+  frown:{d:1.5,help:'frown 1.5s',run:(p,tl,d)=>{const w=env(tl,d);mix(p,'smile',-1,w);mix(p,'browAng',.6,w)}},
+  sad:{d:2,help:'sad 2s',run:(p,tl,d)=>{const w=env(tl,d);mix(p,'smile',-1,w);mix(p,'browAng',-.8,w);mix(p,'lookY',.6,w);mix(p,'headTilt',.12,w);mix(p,'sL',-.02,w);mix(p,'sR',.02,w)}},
+  surprised:{d:1.2,help:'surprised 1.2s',run:(p,tl,d)=>{const w=env(tl,d,.12);mix(p,'brow',1,w);p.mouth=Math.max(p.mouth,.7*w);mix(p,'eyeL',1.25,w);mix(p,'eyeR',1.25,w);p.lift+=Math.sin(Math.min(1,tl/.3)*Math.PI)*12}},
+  angry:{d:1.5,help:'angry 1.5s',run:(p,tl,d)=>{const w=env(tl,d);mix(p,'browAng',1,w);mix(p,'smile',-.7,w);p.jitter+=.35*w;mix(p,'eyeL',.75,w);mix(p,'eyeR',.75,w)}},
+  laugh:{d:1.5,help:'laugh 1.5s',run:(p,tl,d)=>{const w=env(tl,d);p.mouth=Math.max(p.mouth,(.5+.5*Math.abs(Math.sin(tl*14)))*w);mix(p,'eyeL',.2,w);mix(p,'eyeR',.2,w);p.bob+=Math.abs(Math.sin(tl*14))*5*w;p.lean+=-.06*w*fs(p.facing)}},
+  look:{d:1,help:'look left 1s',parse:a=>{const k=a[0];if(!['left','right','up','down'].includes(k))throw'look needs left, right, up or down';return{k}},
+    run:(p,tl,d,s0,s1,a)=>{const w=env(tl,d,.15);if(a.k==='left')mix(p,'lookX',-1,w);if(a.k==='right')mix(p,'lookX',1,w);if(a.k==='up'){mix(p,'lookY',-1,w);mix(p,'headTilt',0,w)}if(a.k==='down')mix(p,'lookY',1,w)}},
+  brows:{d:1,help:'brows up 1s',run:(p,tl,d)=>{const w=env(tl,d,.15);mix(p,'brow',1,w)}},
+  shrug:{d:1.2,help:'shrug 1.2s',run:(p,tl,d)=>{const w=env(tl,d);mix(p,'shrug',12,w);arm(p,1,.6,1.3,w);arm(p,-1,.6,1.3,w);mix(p,'brow',.7,w);mix(p,'headTilt',.12,w);mix(p,'smile',-.3,w)}},
+  tilt:{d:1,help:'tilt head left 1s',parse:a=>({side:sideOf(a)||1}),run:(p,tl,d,s0,s1,a)=>{mix(p,'headTilt',.32*a.side,env(tl,d))}},
+  scratch:{d:1.5,help:'scratch head 1.5s',parse:a=>({side:sideOf(a)||1}),run:(p,tl,d,s0,s1,a)=>{const w=env(tl,d);arm(p,a.side,2.55,1.45+Math.sin(tl*16)*.15,w);mix(p,'headTilt',-.12*a.side,w);mix(p,'lookY',-.5,w)}},
+  cross:{d:2,help:'cross arms 2s',run:(p,tl,d)=>{const w=env(tl,d);arm(p,-1,-.3,-1.27,w);arm(p,1,-.3,-1.27,w)}},
+  hips:{d:2,help:'hands on hips 2s',run:(p,tl,d)=>{const w=env(tl,d);arm(p,-1,.6,-1.4,w);arm(p,1,.6,-1.4,w);mix(p,'smile',.6,w)}},
+  point:{d:1.5,help:'point right 1.5s',parse:a=>({side:sideOf(a)||1}),run:(p,tl,d,s0,s1,a)=>{const w=env(tl,d);arm(p,a.side,1.6,0,w);mix(p,'lookX',a.side,w)}},
+  thumbs:{d:1.5,help:'thumbs up 1.5s',run:(p,tl,d)=>{const w=env(tl,d);arm(p,1,.55,2.45,w);mix(p,'smile',1,w);p.thumb=w}},
+  tense:{d:1.5,help:'tense 1.5s',run:(p,tl,d)=>{const w=env(tl,d,.1);p.jitter+=.6*w;arm(p,-1,-.02,-.5,w);arm(p,1,-.02,-.5,w);mix(p,'brow',.6,w);mix(p,'shrug',6,w);mix(p,'smile',-.5,w);mix(p,'eyeL',1.15,w);mix(p,'eyeR',1.15,w)}},
+  shiver:{d:1.5,help:'shiver 1.5s',run:(p,tl,d)=>{const w=env(tl,d,.1);p.jitter+=1*w;arm(p,-1,-.3,-1.27,w);arm(p,1,-.3,-1.27,w);mix(p,'shrug',8,w)}},
+  snore:{d:3,help:'snore 3s',run:(p,tl,d)=>{const w=env(tl,d,.3);p.eyeL=Math.min(p.eyeL,1-w);p.eyeR=Math.min(p.eyeR,1-w);p.zzz=Math.max(p.zzz,w);p.zzzT=tl;
+    p.bob+=Math.sin(tl*2.2)*6*w;p.mouth=Math.max(p.mouth,Math.max(0,Math.sin(tl*2.2))*.35*w);mix(p,'headTilt',.18,w)}},
+  pose:{d:1,help:'pose 1s sR=1.2 eR=0.5',parse:a=>{if(a[0]==='reset')return{reset:1};const v={};for(const t of a){const m=/^([a-z]+)=(-?\d+(?:\.\d+)?)$/i.exec(t);if(!m)throw'write pose values like sR=1.2';const k=POSEKEYS[m[1].toLowerCase()];if(!k)throw`unknown body part "${m[1]}"`;v[k]=clamp(+m[2],-6.3,6.3)}if(!Object.keys(v).length)throw'pose needs values like sR=1.2, or reset';return{v}},
+    end:(s,a)=>({...s,pose:a.reset?null:{...(s.pose||{}),...a.v}}),
+    run:(p,tl,d,s0,s1)=>{const k=ease(Math.min(1,tl/Math.min(d,.6))),tg=s1.pose||{};for(const key of new Set([...Object.keys(s0.pose||{}),...Object.keys(tg)]))mix(p,key,tg[key]??POSE0[key],k)}}
+};
+Object.assign(DEF,FACE);DEF.hands=DEF.hips;DEF.sleep=DEF.close;DEF.raise_brows=DEF.brows;
+const PROPS=[['bike','Bike'],['cycle','Cycle'],['car','Car'],['ball','Ball'],['circle','Circle'],['box','Box'],['star','Star']];
+const SEAT={bike:{seat:150,off:-12},cycle:{seat:132,off:-16},car:{inside:1,off:0}};
+// car windows, front then back, for a car facing right: [left, top, width, height]
+const CARWIN=[[-2,-238,70,92],[-82,-238,72,92]];
+function thing(proj,id){
+  if(id&&id.startsWith('prop:')){const k=id.slice(5),b=PROPS.find(x=>x[0]===k);return b?{id,name:b[1],kind:'prop',shape:k}:null}
+  const ch=proj.chars.find(x=>x.id===id);if(ch)return ch;
+  const a=(proj.assets||[]).find(x=>x.id===id&&(x.type==='prop'||x.type==='vehicle'));
+  return a?{id,name:a.name,kind:'prop',shape:'image',img:a.img,rolls:a.rolls,vtype:a.type}:null}
+// screen effects, written as "FX: fireworks 3s"
+const FXDEF={
+  fireworks:{d:3,help:'fireworks 3s'},
+  confetti:{d:3,help:'confetti 3s'},
+  text:{d:3,help:'text Happy New Year! 3s',parse:a=>{if(!a.length)throw'text needs some words';return{text:a.join(' ')}}},
+  flash:{d:.4,help:'flash'},
+  wait:{d:1,help:'wait 1s'}
+};
+// ---------- camera: "Camera: zoom in on Ravi 1s", pan, follow, shake, reset ----------
+const camNum=w=>{const i=w.findIndex(x=>/^\d+(\.\d+)?x?$/.test(x));if(i<0)return null;const v=parseFloat(w[i]);w.splice(i,1);return v};
+const camWho=(w,cast)=>{const n=w.join(' ').trim().toLowerCase();if(!n)return null;if(!cast[n])throw`"${w.join(' ')}" is not in this scene's cast`;return n};
+const CAMDEF={
+  zoom:{d:1,help:'zoom in on Name 1s',parse:(a,cast)=>{const w=[...a];if((w[0]||'').toLowerCase()==='out')return{out:1};if((w[0]||'').toLowerCase()==='in')w.shift();
+    const ni=w.findIndex(x=>/^\d+(\.\d+)?x?$/i.test(x));let z=null;if(ni>=0){z=parseFloat(w[ni]);w.splice(ni,1)}
+    const oi=w.findIndex(x=>x.toLowerCase()==='on'),r={z:clamp(z??1.7,1,4)};if(oi>=0)r.on=camWho(w.slice(oi+1),cast);else if(w.length)throw'write zoom in, zoom out, zoom 2 or zoom in on Name';return r},
+    end:(s,a)=>a.out?{z:1,x:W/2,y:HGT/2,follow:null}:{...s,z:a.z,follow:a.on!==undefined?a.on:s.follow}},
+  pan:{d:1.2,help:'pan right 1.5s',parse:(a,cast)=>{const w=a.map(x=>x.toLowerCase());if(w[0]==='to'){return{to:camWho(a.slice(1),cast)}}const dir=w[0];if(!['left','right','up','down'].includes(dir))throw'write pan left, pan right, pan up, pan down or pan to Name';
+    const n=camNum(w.slice(1).map(x=>x.replace('%','')));return{dir,amt:n??30}},
+    end:(s,a)=>a.to?{...s,follow:a.to}:{...s,follow:null,x:s.x+(a.dir==='left'?-1:a.dir==='right'?1:0)*W*a.amt/100/s.z,y:s.y+(a.dir==='up'?-1:a.dir==='down'?1:0)*HGT*a.amt/100/s.z}},
+  follow:{d:1,help:'follow Name 1s',parse:(a,cast)=>({to:camWho(a,cast)}),end:(s,a)=>({...s,follow:a.to})},
+  shake:{d:.8,help:'shake 0.8s',parse:a=>({shake:clamp(camNum(a)??1,.2,3)}),end:s=>s},
+  reset:{d:1,help:'reset 1s',parse:()=>({}),end:()=>({z:1,x:W/2,y:HGT/2,follow:null})}};
+function camPt(comp,st,T){const e=st.follow&&comp.cast[st.follow];if(e){const pp=poseAt(st.follow,T,comp),sz=(+e.c.size||100)/100;return[pp.x,G-((e.ch.kind==='prop'?110:230)*sz+pp.lift)]}return[st.x,st.y]}
+function camState(comp,T){let st={z:1,x:W/2,y:HGT/2,follow:null},on=null;
+  for(const l of comp.cams||[]){if(T>=l.start+l.dur)st=l.c1;else if(T>=l.start){on=l;break}}
+  let z,x,y,sh=0;
+  if(on){const k=ease(clamp((T-on.start)/Math.max(on.dur,.001),0,1)),a=camPt(comp,on.c0,T),b=camPt(comp,on.c1,T);z=lerp(on.c0.z,on.c1.z,k);x=lerp(a[0],b[0],k);y=lerp(a[1],b[1],k);if(on.args.shake)sh=on.args.shake*env(T-on.start,on.dur,.12)}
+  else{[x,y]=camPt(comp,st,T);z=st.z}
+  const hw=W/2/z,hh=HGT/2/z;x=clamp(x,hw,W-hw);y=clamp(y,hh,HGT-hh);
+  if(sh){x+=(Math.sin(T*53)+Math.sin(T*31))*sh*7/z;y+=(Math.sin(T*47)+Math.cos(T*37))*sh*6/z}
+  return{z,x,y,shaky:sh>0}}
+const camOn=c=>c&&(c.z!==1||c.shaky||Math.abs(c.x-W/2)>.5||Math.abs(c.y-HGT/2)>.5);
+function camApply(ctx,c){if(camOn(c)){ctx.translate(W/2,HGT/2);ctx.scale(c.z,c.z);ctx.translate(-c.x,-c.y)}}
+const rnd=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+function walkPose(p,tl,d,s0,s1,a,rate){const w=env(tl,d,.15),ph=tl*rate,dir=Math.sign(s1.x-s0.x)||a.dir||1;
+  p.x=lerp(s0.x,s1.x,tl/d);p.facing=lerp(s0.facing,s1.facing,clamp(tl/.25,0,1));
+  const sw=Math.sin(ph)*.5*w;p.hL=sw;p.hR=-sw;p.kL=-dir*Math.max(0,Math.sin(ph))*.7*w;p.kR=-dir*Math.max(0,-Math.sin(ph))*.7*w;
+  mix(p,'sL',-.12-sw*.6,w);mix(p,'sR',.12-sw*.6,w);p.bob+=Math.abs(Math.sin(ph))*4*w;p.sway+=Math.sin(ph)*.06*w}
+
+function compile(scene,proj){
+  const errs=[],lines=[],fx=[];let cursor=0,prevStart=0;
+  [W]=dims(proj.aspect);
+  const cast={};
+  for(const c of scene.cast||[]){const ch=thing(proj,c.charId);if(!ch)continue;const key=(c.alias||ch.name).trim().toLowerCase();if(key)cast[key]={c,ch}}
+  const init={};for(const k in cast)init[k]={x:clamp((+cast[k].c.x||50)/100*W,50,W-50),facing:0,sit:0};
+  (scene.script||'').split('\n').forEach((raw,i)=>{
+    let s=raw.trim();if(!s||s[0]==='#')return;
+    let together=false;if(s[0]==='+'){together=true;s=s.slice(1).trim()}
+    const m=/^([^:]+):\s*(.+)$/.exec(s);
+    if(!m){errs.push(`Line ${i+1}: write it as Name: move`);return}
+    const who=m[1].trim().toLowerCase();
+    if(who==='fx'){const words=m[2].trim().split(/\s+/),name=words.shift().toLowerCase(),def=FXDEF[name];
+      if(!def){errs.push(`Line ${i+1}: unknown effect "${name}". Try fireworks, confetti, text or flash`);return}
+      let dur=def.d;const last=words[words.length-1];if(last&&/^\d+(\.\d+)?s$/.test(last)){dur=parseFloat(last);words.pop()}
+      let args={};try{args=def.parse?def.parse(words):{}}catch(e){errs.push(`Line ${i+1}: ${e}`);return}
+      const start=together?prevStart:cursor;fx.push({name,args,dur,start,line:i,text:s,seed:i*7.3});lines.push({who:'fx',name,def,args,dur,start,line:i,text:s,fx:1});
+      prevStart=start;cursor=Math.max(cursor,start+dur);return}
+    if(who==='camera'||who==='cam'){const words=m[2].trim().split(/\s+/),name=words.shift().toLowerCase(),def=CAMDEF[name];
+      if(!def){errs.push(`Line ${i+1}: unknown camera move "${name}". Try zoom, pan, follow, shake or reset`);return}
+      let dur=def.d;const last=words[words.length-1];if(last&&/^\d+(\.\d+)?s$/.test(last)){dur=parseFloat(last);words.pop()}
+      let args={};try{args=def.parse(words,cast)}catch(e){errs.push(`Line ${i+1}: ${e}`);return}
+      const start=together?prevStart:cursor;lines.push({who:'camera',name,def,args,dur,start,line:i,text:s,cam:1});prevStart=start;cursor=Math.max(cursor,start+dur);return}
+    if(!cast[who]){errs.push(`Line ${i+1}: "${m[1].trim()}" is not in this scene's cast`);return}
+    {let rest=m[2].trim(),pd=null;const dm=/\s+(\d+(?:\.\d+)?)s$/.exec(rest);if(dm){pd=parseFloat(dm[1]);rest=rest.slice(0,dm.index).trim()}
+      const isPose=/^pose\s+/i.test(rest)&&!/=/.test(rest)&&!/^pose\s+reset$/i.test(rest),first=rest.split(/\s+/)[0].toLowerCase();
+      if(isPose||!DEF[first]){const pn=(isPose?rest.replace(/^pose\s+/i,''):rest).trim().toLowerCase(),sp=(cast[who].ch.poses||[]).find(x=>String(x.name).trim().toLowerCase()===pn);
+        if(sp){const start=together?prevStart:cursor,dur=pd??1;lines.push({who,name:'pose',def:DEF.pose,args:{v:{...sp.v}},dur,start,line:i,text:s,saved:sp.name});prevStart=start;cursor=Math.max(cursor,start+dur);return}
+        if(isPose){errs.push(`Line ${i+1}: ${cast[who].ch.name} has no saved pose called "${pn}"`);return}}}
+    const words=m[2].trim().split(/\s+/),name=words.shift().toLowerCase();
+    const def=DEF[name];if(!def){errs.push(`Line ${i+1}: unknown move "${name}"`);return}
+    let dur=def.d;const last=words[words.length-1];
+    if(name!=='place'&&last&&/^\d+(\.\d+)?s$/.test(last)){dur=parseFloat(last);words.pop()}
+    else if(name==='pose'){const di=words.findIndex(x=>/^\d+(\.\d+)?s$/.test(x));if(di>=0){dur=parseFloat(words[di]);words.splice(di,1)}}
+    const args0=name==='say'||name==='pose'?words:words.map(w=>w.toLowerCase()).filter(w=>!['arm','arms','head','to','at'].includes(w));
+    let args={};try{args=def.parse?def.parse(args0):{}}catch(e){errs.push(`Line ${i+1}: ${e}`);return}
+    if(name==='ride'){const tg=cast[args.target];if(!tg||tg.ch.kind!=='prop'){errs.push(`Line ${i+1}: "${args.target}" is not a bike, cycle or car in this scene`);return}
+      if(cast[who].ch.kind==='prop'){errs.push(`Line ${i+1}: only characters can ride`);return}}
+    const start=together?prevStart:cursor;
+    lines.push({who,name,def,args,dur,start,line:i,text:s});
+    prevStart=start;cursor=Math.max(cursor,start+dur);
+  });
+  const st=JSON.parse(JSON.stringify(init));
+  [...lines].filter(l=>!l.fx&&!l.cam).sort((a,b)=>a.start-b.start).forEach(l=>{l.s0={...st[l.who]};if(l.def.end)st[l.who]=l.def.end(st[l.who],l.args,l.dur);
+    if(l.name==='ride')st[l.who]={...st[l.who],on:l.args.target};
+    if(l.name==='get'&&l.s0.on){const pr=st[l.s0.on];st[l.who]={...st[l.who],on:null,x:clamp((pr?pr.x:st[l.who].x)+90,50,W-50),facing:pr?pr.facing:st[l.who].facing}}
+    l.s1={...st[l.who]}});
+  const cams=lines.filter(l=>l.cam).sort((a,b)=>a.start-b.start);let cs={z:1,x:W/2,y:HGT/2,follow:null};for(const l of cams){l.c0=cs;cs=l.def.end(cs,l.args);l.c1=cs}
+  return{lines,total:cursor,errs,init,cast,W,fx,cams};
+}
+let POSE_EDIT=null;
+function poseAt(who,T,c,seed=0){
+  let s=c.init[who];
+  for(const l of c.lines)if(l.who===who&&l.start+l.dur<=T)s=l.s1;
+  const p={spin:0,mountK:undefined,mountTarget:null,x:s.x,facing:s.facing,lift:0,lean:0,nod:0,shake:0,mouth:0,bob:Math.sin(T*2.2+seed)*2,sway:0,stretch:0,squash:0,sitK:s.sit||0,
+    sL:-.12+Math.sin(T*1.6+seed)*.03,eL:.1,sR:.12-Math.sin(T*1.6+seed)*.03,eR:-.1,hL:-.05,kL:0,hR:.05,kR:0,bubble:'',bubbleA:0,
+    eyeL:1,eyeR:1,lookX:0,lookY:0,brow:0,browAng:0,smile:0,headTilt:0,shrug:0,zzz:0,zzzT:0,jitter:0,thumb:0};
+  if(s.pose)Object.assign(p,s.pose);
+  if(POSE_EDIT&&POSE_EDIT.who===who&&POSE_EDIT.comp===c){for(const l of c.lines)if(l.who===who&&l.name==='pose'&&l.start<=T&&T<l.start+l.dur)Object.assign(p,l.s1.pose||{});Object.assign(p,POSE_EDIT.vals)}
+  for(const l of c.lines)if(l.who===who&&T>=l.start&&T<l.start+l.dur&&l.def.run&&!(POSE_EDIT&&POSE_EDIT.who===who&&POSE_EDIT.comp===c&&l.name==='pose'))l.def.run(p,T-l.start,l.dur,l.s0,l.s1,l.args);
+  p.jx=p.jitter?(Math.sin(T*47)+Math.sin(T*71))*p.jitter*2:0;
+  const tgt=p.mountTarget||s.on,mk=p.mountK!==undefined?p.mountK:(s.on?1:0);
+  if(tgt&&mk>0&&c.cast&&c.cast[tgt]&&tgt!==who){const pp=poseAt(tgt,T,c),sh=c.cast[tgt].ch.shape,st=SEAT[sh]||{seat:70,off:0},sz=(+c.cast[tgt].c.size||100)/100,f=fs(pp.facing);
+    if(st.inside){p.x=lerp(p.x,pp.x,mk);if(mk>.5){p.facing=f;p.inCar=tgt;p.riding=tgt;p.sortX=pp.x+.5}return p}
+    p.x=lerp(p.x,pp.x+st.off*f*sz,mk);p.lift=lerp(p.lift,(st.seat*sz-93)+pp.lift,mk);if(mk>.5)p.facing=f;p.sitK=Math.max(p.sitK,mk);
+    if(sh==='bike'||sh==='cycle'){mix(p,'sL',f*1.15,mk);mix(p,'sR',f*1.15,mk);mix(p,'eL',f*.35,mk);mix(p,'eR',f*.35,mk)}
+    p.riding=tgt;p.sortX=pp.x+.5;p.bob*=1-mk}
+  if(p.sitK>0){const k=p.sitK,f=fs(p.facing);mix(p,'hL',f*1.45,k);mix(p,'hR',f*1.45,k);mix(p,'kL',-f*1.45,k);mix(p,'kR',-f*1.45,k)}
+  return p;
+}
+
+// ---------- images ----------
+const IMG={};let onImg=()=>{};
+function img(ref){if(!ref||!ref.url)return null;let i=IMG[ref.url];if(!i){i=IMG[ref.url]=new Image();i.onload=()=>onImg();i.src=ref.url}return i.complete&&i.naturalWidth?i:null}
+
+// ---------- drawing ----------
+let cx;
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect(x,y,w,h,r)}
+function seg(x1,y1,x2,y2,w,c){cx.strokeStyle=c;cx.lineWidth=w;cx.lineCap='round';cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke()}
+function drawBg(scene,proj,T){
+  const [w,h]=dims(proj.aspect),b=scene.bg||'park';
+  if(b==='night'){night(w,h,T);return}
+  if(b.startsWith('plain')){cx.fillStyle=scene.color||'#bfe3ee';cx.fillRect(0,0,w,h);cx.fillStyle='rgba(0,0,0,.08)';cx.fillRect(0,G,w,h-G);return}
+  if(b!=='park'){const bg=(proj.assets||[]).find(x=>x.id===b)||(proj.bgs||[]).find(x=>x.id===b),im=bg&&img(bg.img);
+    if(im){const s=Math.max(w/im.naturalWidth,h/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;cx.drawImage(im,(w-iw)/2,(h-ih)/2,iw,ih);return}
+    cx.fillStyle='#cfd8dc';cx.fillRect(0,0,w,h);return}
+  park(w,h,T);
+}
+function night(w,h,T){
+  const g=cx.createLinearGradient(0,0,0,G);g.addColorStop(0,'#0b1033');g.addColorStop(1,'#33296b');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  for(let i=0;i<w/6;i++){const x=rnd(i)*w,y=rnd(i+.5)*560,tw=.5+.5*Math.sin(T*3+i);cx.fillStyle=`rgba(255,255,230,${.35+.6*tw*rnd(i+.2)})`;cx.fillRect(x,y,2,2)}
+  cx.fillStyle='#fff6c8';cx.beginPath();cx.arc(w-120,140,46,0,7);cx.fill();cx.fillStyle='#0b1033';cx.beginPath();cx.arc(w-100,128,40,0,7);cx.fill();
+  for(let x=0,i=0;x<w;i++){const bw=60+rnd(i+9)*90,bh=150+rnd(i+3)*260;cx.fillStyle=i%2?'#1c1f45':'#24285a';cx.fillRect(x,G-30-bh,bw,bh);
+    for(let wy=G-30-bh+16;wy<G-50;wy+=28)for(let wx=x+10;wx<x+bw-14;wx+=20)if(rnd(wx*.37+wy*.11)>.45){cx.fillStyle='#ffd766';cx.fillRect(wx,wy,9,13)}x+=bw+4}
+  cx.fillStyle='#2b2f52';cx.fillRect(0,G-34,w,h-G+34);cx.fillStyle='#3b3f66';cx.fillRect(0,G-26,w,70);
+  cx.fillStyle='#ffcf5a';for(let i=0;i*90<w;i++){cx.beginPath();cx.arc(45+i*90,G+70,5,0,7);cx.fill()}
+}
+function drawFx(list,T,front){
+  const [w]=[W];
+  for(const f of list){const t=T-f.start;if(t<0||t>=f.dur+(f.name==='fireworks'?1.4:0))continue;
+    if(!front&&f.name==='fireworks'){for(let k=0;k*.55<f.dur;k++){const born=k*.55,lt=t-born;if(lt<0||lt>2.1)continue;const sd=f.seed+k*3.1;
+      const x=(.12+.76*rnd(sd))*w,top=120+rnd(sd+1)*260,hue=Math.floor(rnd(sd+2)*360);
+      if(lt<.55){const y=G-(G-top)*(lt/.55);cx.fillStyle='#fff3c4';cx.beginPath();cx.arc(x,y,4,0,7);cx.fill();cx.fillStyle='rgba(255,220,150,.35)';cx.fillRect(x-1.5,y,3,40)}
+      else{const u=(lt-.55)/1.55,r=40+220*Math.sqrt(u),a=Math.max(0,1-u);
+        for(let j=0;j<56;j++){const an=j/56*Math.PI*2+rnd(sd+j)*.1,rr2=r*(.75+.25*rnd(sd+j*2)),px=x+Math.cos(an)*rr2,py=top+Math.sin(an)*rr2+u*u*60;
+          cx.fillStyle=`hsla(${(hue+j*3)%360},95%,${60+20*rnd(j)}%,${a})`;cx.beginPath();cx.arc(px,py,4.6*(1-u*.5),0,7);cx.fill();cx.globalAlpha=.35*a;cx.beginPath();cx.arc(px,py,9*(1-u*.5),0,7);cx.fill();cx.globalAlpha=1}
+        if(u<.15){const gl=cx.createRadialGradient(x,top,0,x,top,70);gl.addColorStop(0,`rgba(255,250,220,${.8-u*5})`);gl.addColorStop(1,'rgba(255,250,220,0)');cx.fillStyle=gl;cx.beginPath();cx.arc(x,top,70,0,7);cx.fill()}}}}
+    if(front&&f.name==='confetti'){const cols=['#ff5a36','#ffc93c','#2f7de1','#2bb673','#e94fa8','#ffffff'];
+      for(let j=0;j<140;j++){const sp=120+rnd(f.seed+j)*160,y=-40+t*sp-rnd(j+.3)*500;if(y<-30||y>HGT)continue;const x=rnd(j+.7)*w+Math.sin(t*2+j)*24,an=t*4+j;
+        cx.save();cx.translate(x,y);cx.rotate(an);cx.fillStyle=cols[j%cols.length];cx.globalAlpha=Math.min(1,(f.dur-t)*2);cx.fillRect(-6,-3,12,6);cx.restore()}}
+    if(front&&f.name==='flash'){cx.fillStyle=`rgba(255,255,255,${.85*(1-t/f.dur)})`;cx.fillRect(0,0,w,HGT)}
+    if(front&&f.name==='text'){const pop=Math.min(1,t/.25),out=Math.min(1,(f.dur-t)/.3),sc=.6+.4*ease(pop)+.03*Math.sin(t*5);
+      cx.save();cx.globalAlpha=Math.max(0,out);cx.translate(w/2,250);cx.scale(sc,sc);cx.textAlign='center';cx.textBaseline='middle';
+      let size=Math.min(96,w/7.5);cx.font=`800 ${size}px 'Baloo 2',Nunito,sans-serif`;
+      const words=f.args.text.split(' '),ls=[];let c='';for(const t0 of words){const tt=c?c+' '+t0:t0;if(cx.measureText(tt).width>w*.86&&c){ls.push(c);c=t0}else c=tt}ls.push(c);
+      ls.forEach((l,i)=>{const y=(i-(ls.length-1)/2)*size*1.05;cx.lineWidth=12;cx.strokeStyle='#1d1b22';cx.lineJoin='round';cx.strokeText(l,0,y);cx.fillStyle='#ffd23f';cx.fillText(l,0,y)});cx.restore()}
+  }
+}
+function park(w,h,T){
+  const g=cx.createLinearGradient(0,0,0,G);g.addColorStop(0,'#7cc8f2');g.addColorStop(1,'#d9f2fb');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  const sx=w-110;cx.fillStyle='rgba(255,217,90,.25)';cx.beginPath();cx.arc(sx,150,84,0,7);cx.fill();cx.fillStyle='#ffd95a';cx.beginPath();cx.arc(sx,150,54,0,7);cx.fill();
+  cx.fillStyle='#fff';for(const [c0,cy,s] of [[80,170,1],[300,110,.8],[520,260,1.1],[900,140,.9],[1300,210,1]]){if(c0>w+100)continue;const x=((c0+T*12*s)%(w+200))-100;
+    cx.beginPath();cx.arc(x,cy,26*s,0,7);cx.arc(x+30*s,cy-14*s,32*s,0,7);cx.arc(x+64*s,cy,24*s,0,7);cx.rect(x,cy,64*s,24*s);cx.fill()}
+  cx.save();cx.scale(w/540,1);
+  cx.fillStyle='#8fcf6b';cx.beginPath();cx.moveTo(0,640);cx.bezierCurveTo(150,520,300,600,540,560);cx.lineTo(540,G);cx.lineTo(0,G);cx.fill();
+  cx.fillStyle='#6cb84f';cx.beginPath();cx.moveTo(0,720);cx.bezierCurveTo(200,640,380,700,540,660);cx.lineTo(540,G);cx.lineTo(0,G);cx.fill();cx.restore();
+  cx.fillStyle='#7a4b2a';rr(70,560,30,170,8);cx.fill();
+  cx.fillStyle='#3f9a3a';for(const [x,y,r] of [[85,520,70],[40,560,46],[130,560,48],[85,470,48]]){cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
+  const bx=w-160;cx.fillStyle='#b5651d';rr(bx,700,130,14,5);cx.fill();rr(bx,676,130,12,5);cx.fill();
+  cx.fillStyle='#4a3a2a';cx.fillRect(bx+12,712,8,40);cx.fillRect(bx+110,712,8,40);
+  cx.fillStyle='#5aa944';cx.fillRect(0,G-60,w,h-G+60);
+  cx.fillStyle='#e8d3a6';cx.fillRect(0,G-26,w,70);
+  cx.fillStyle='#4c9a39';cx.fillRect(0,G+44,w,h-G);
+  cx.fillStyle='#ff7aa8';for(let i=0;i*62<w;i++){const x=30+i*62,y=G+80+(i%3)*26;cx.beginPath();cx.arc(x,y,6,0,7);cx.fill()}
+}
+const U=78,L=76,TOR=120,SH=40,RIGH=400;
+const RIGDEF={skin:'#c98b5c',shirt:'#2f7de1',pants:'#2b2d42',hair:'#1b1410',shoe:'#e94f37',long:false};
+function limbImg(im,x1,y1,x2,y2,wd){const len=Math.hypot(x2-x1,y2-y1)+wd*.4,a=Math.atan2(y2-y1,x2-x1)-Math.PI/2,w=clamp(len*im.naturalWidth/im.naturalHeight,wd*.7,wd*2.2);
+  cx.save();cx.translate(x1,y1);cx.rotate(a);cx.drawImage(im,-w/2,-wd*.2,w,len);cx.restore()}
+// draws a character with its feet at (0,0); returns head top in local coords
+// ---- body-part pictures: pieces, joints marked on each picture (0..1 of its width and height) ----
+const PDEF={head:{a:[.5,.9]},body:{a:[.5,.03],b:[.5,.97]},arm:{a:[.5,.04],b:[.5,.5],c:[.5,.96]},leg:{a:[.5,.04],b:[.5,.5],c:[.5,.96]},
+  upperarm:{a:[.5,.06],b:[.5,.94]},forearm:{a:[.5,.06],b:[.5,.94]},thigh:{a:[.5,.06],b:[.5,.94]},shin:{a:[.5,.06],b:[.5,.94]},hand:{a:[.5,.12]},foot:{a:[.35,.3]}};
+const ptype=k=>String(k).replace(/_[lr]$/,'');
+const pget=(P,t,side)=>{const r=P[t+(side<0?'_l':'_r')]||P[t];return r&&img(r)?r:null};
+const JP=(ref,type,n)=>(ref.j&&ref.j[n])||PDEF[type][n]||[.5,.5];
+const pw=ref=>(ref&&ref.j&&+ref.j.s)||1;
+function segXf(im,A,B,P1,P2,w){const iw=im.naturalWidth,ih=im.naturalHeight,ax=A[0]*iw,ay=A[1]*ih,bx=B[0]*iw,by=B[1]*ih,li=Math.hypot(bx-ax,by-ay)||1,k=(Math.hypot(P2[0]-P1[0],P2[1]-P1[1])||1)/li;
+  cx.translate(P1[0],P1[1]);cx.rotate(Math.atan2(P2[1]-P1[1],P2[0]-P1[0]));cx.scale(k,k*(w||1));cx.rotate(-Math.atan2(by-ay,bx-ax));cx.translate(-ax,-ay)}
+function band(O,u,t0,t1){const n=[-u[1],u[0]],B=1e5,q=(t,v)=>[O[0]+u[0]*t+n[0]*v,O[1]+u[1]*t+n[1]*v];cx.beginPath();cx.moveTo(...q(t0,-B));cx.lineTo(...q(t1,-B));cx.lineTo(...q(t1,B));cx.lineTo(...q(t0,B));cx.closePath()}
+function segPiece(ref,type,P1,P2){const im=img(ref);if(!im)return false;cx.save();segXf(im,JP(ref,type,'a'),JP(ref,type,'b'),P1,P2,pw(ref));cx.drawImage(im,0,0);cx.restore();return true}
+// a whole arm or leg picture: either one piece used for both halves, or cut at the marked elbow/knee
+function limbPiece(ref,type,Pa,Pb,Pc,which){const im=img(ref);if(!im)return false;const j=ref.j,iw=im.naturalWidth,ih=im.naturalHeight;
+  if(!j){if(which==='up')limbImg(im,Pa[0],Pa[1],Pb[0],Pb[1],type==='leg'?34:28);else limbImg(im,Pb[0],Pb[1],Pc[0],Pc[1],type==='leg'?30:24);return true}
+  const a=JP(ref,type,'a'),b=JP(ref,type,'b'),c=JP(ref,type,'c'),w=pw(ref);
+  if(j.mode!=='split'){cx.save();if(which==='up')segXf(im,a,c,Pa,Pb,w);else segXf(im,a,c,Pb,Pc,w);cx.drawImage(im,0,0);cx.restore();return true}
+  const A=[a[0]*iw,a[1]*ih],B=[b[0]*iw,b[1]*ih],C=[c[0]*iw,c[1]*ih],dAB=Math.hypot(B[0]-A[0],B[1]-A[1])||1,dBC=Math.hypot(C[0]-B[0],C[1]-B[1])||1;
+  if(which==='up'){const u=[(B[0]-A[0])/dAB,(B[1]-A[1])/dAB];cx.save();segXf(im,a,b,Pa,Pb,w);band(A,u,-1e5,dAB);cx.clip();cx.drawImage(im,0,0);cx.restore()}
+  else{const u=[(C[0]-B[0])/dBC,(C[1]-B[1])/dBC],rad=Math.min(iw*.42,dAB*.5,dBC*.5);
+    cx.save();segXf(im,b,c,Pb,Pc,w);band(B,u,0,1e5);cx.clip();cx.drawImage(im,0,0);cx.restore();
+    cx.save();segXf(im,b,c,Pb,Pc,w);band(B,u,-1e5,0);cx.clip();cx.beginPath();cx.arc(B[0],B[1],rad,0,7);cx.clip();cx.drawImage(im,0,0);cx.restore()}
+  return true}
+function endPiece(ref,type,P,ang,flip){const im=img(ref);if(!im)return false;const a=JP(ref,type,'a'),iw=im.naturalWidth,ih=im.naturalHeight,k=(type==='hand'?36:54)*pw(ref)/iw;
+  cx.save();cx.translate(P[0],P[1]);if(type==='hand')cx.rotate(ang-Math.PI/2);else if(flip)cx.scale(-1,1);cx.scale(k,k);cx.drawImage(im,-a[0]*iw,-a[1]*ih);cx.restore();return true}
+function bodyMap(im,ref,q){const iw=im.naturalWidth,ih=im.naturalHeight,a=JP(ref,'body','a'),b=JP(ref,'body','b'),A=[a[0]*iw,a[1]*ih],B=[b[0]*iw,b[1]*ih],li=Math.hypot(B[0]-A[0],B[1]-A[1])||1,
+  u=[(B[0]-A[0])/li,(B[1]-A[1])/li],d=[q[0]*iw-A[0],q[1]*ih-A[1]],t=d[0]*u[0]+d[1]*u[1],v=-d[0]*u[1]+d[1]*u[0],k=TOR/li;return[-v*k*pw(ref),-TOR+t*k]}
+function drawRig(ch,p){
+  const col={...RIGDEF,...(ch.colors||{})},P=ch.kind==='parts'?ch.parts||{}:{};
+  const bRef=P.body&&img(P.body)?P.body:null,iBody=bRef&&img(bRef),hRef=P.head&&img(P.head)?P.head:null,iHead=hRef&&img(hRef);
+  const legX=[-18,18],shOff=[null,null];
+  if(bRef&&bRef.j){const bj=bRef.j;if(bj.hl)legX[0]=bodyMap(iBody,bRef,bj.hl)[0];if(bj.hr)legX[1]=bodyMap(iBody,bRef,bj.hr)[0];
+    if(bj.sl){const m=bodyMap(iBody,bRef,bj.sl);shOff[0]=[m[0],m[1]+TOR]}if(bj.sr){const m=bodyMap(iBody,bRef,bj.sr);shOff[1]=[m[0],m[1]+TOR]}}
+  const hs=[p.hL,p.hR],ks=[p.kL,p.kR];
+  const drop=i=>U*Math.cos(hs[i])+L*Math.cos(hs[i]+ks[i]);
+  const hipY=-p.lift-Math.max(drop(0),drop(1))-8;
+  if(p.sitK>.05&&!p.riding){cx.globalAlpha=Math.min(1,p.sitK*1.5);cx.fillStyle='#8d5a34';rr(-60,hipY+12,120,-hipY-12,10);cx.fill();cx.globalAlpha=1}
+  const rot=(dx,dy,a)=>[dx*Math.cos(a)-dy*Math.sin(a),dx*Math.sin(a)+dy*Math.cos(a)];
+  for(let i=0;i<2;i++){const side=i?1:-1,x0=legX[i],y0=hipY,kx=x0+U*Math.sin(hs[i]),ky=y0+U*Math.cos(hs[i]),a2=hs[i]+ks[i],fx=kx+L*Math.sin(a2),fy=ky+L*Math.cos(a2);
+    const th=pget(P,'thigh',side),sn=pget(P,'shin',side),lg=pget(P,'leg',side),ft=pget(P,'foot',side),H=[x0,y0],K=[kx,ky],F=[fx,fy];
+    const shoe=()=>{cx.fillStyle=col.shoe;cx.strokeStyle='#1d1b22';cx.lineWidth=3;cx.beginPath();cx.ellipse(fx+(Math.abs(p.facing)>.05?fs(p.facing):(i?.4:-.4))*10,fy+4,20,11,0,0,7);cx.fill();cx.stroke()};
+    if(!th&&!sn&&!lg&&!ft){seg(x0,y0,kx,ky,28,col.pants);seg(kx,ky,fx,fy,24,col.pants);shoe();continue}
+    if(lg&&!lg.j&&!th&&!sn){limbPiece(lg,'leg',H,K,F,'up');limbPiece(lg,'leg',H,K,F,'lo')}
+    else{let lower=true;if(sn)segPiece(sn,'shin',K,F);else if(lg)limbPiece(lg,'leg',H,K,F,'lo');else{seg(kx,ky,fx,fy,24,col.pants);lower=false}
+      if(th)segPiece(th,'thigh',H,K);else if(lg)limbPiece(lg,'leg',H,K,F,'up');else seg(x0,y0,kx,ky,28,col.pants);
+      if(!ft&&!lower)shoe()}
+    if(ft){const fc=(ft.j&&ft.j.faces)||'right';endPiece(ft,'foot',F,0,fc==='right'?p.facing<-.05:fc==='left'?p.facing>.05:false)}}
+  const jx=p.jx||0;if(jx)cx.translate(jx,0);
+  const lean=p.lean,[nx,ny0]=rot(0,-TOR,lean),neckX=nx,neckY=hipY+ny0+p.bob*.6;
+  const [hdx,hdy]=rot(0,-58,lean),headX=neckX+hdx,headY=neckY+hdy+p.nod*.4;
+  if(col.long&&!iHead){cx.fillStyle=col.hair;rr(headX-52,headY-30,104,112,40);cx.fill()}
+  cx.save();cx.translate(0,hipY);cx.rotate(lean);
+  if(iBody&&bRef.j){cx.save();segXf(iBody,JP(bRef,'body','a'),JP(bRef,'body','b'),[0,-TOR+p.bob*.6],[0,0],pw(bRef));cx.drawImage(iBody,0,0);cx.restore()}
+  else if(iBody)cx.drawImage(iBody,-50,-TOR-10+p.bob*.6,100,TOR+28-p.bob*.6);
+  else{const by=-TOR-6+p.bob*.6;cx.fillStyle=col.shirt;rr(-44,by,88,TOR+22-p.bob*.6,28);cx.fill();cx.save();rr(-44,by,88,TOR+22-p.bob*.6,28);cx.clip();
+    cx.fillStyle='rgba(0,0,0,.14)';cx.fillRect(18,by,30,TOR+30);cx.fillStyle='rgba(255,255,255,.18)';rr(-30,-TOR+20,22,60,11);cx.fill();
+    cx.fillStyle='rgba(0,0,0,.18)';cx.fillRect(-44,-8,88,6);cx.restore();
+    cx.fillStyle='rgba(255,255,255,.85)';cx.beginPath();cx.moveTo(-16,by+2);cx.lineTo(0,by+20);cx.lineTo(16,by+2);cx.lineTo(8,by+2);cx.lineTo(0,by+11);cx.lineTo(-8,by+2);cx.closePath();cx.fill()}
+  cx.restore();
+  if(!iHead)seg(neckX,neckY+6,neckX+hdx*.3,neckY+hdy*.3,24,col.skin);
+  for(const side of [-1,1]){const s=side<0?p.sL:p.sR,e=side<0?p.eL:p.eR,so=shOff[side<0?0:1],[ox,oy]=rot(so?so[0]:side*SH,(so?so[1]:14)-(p.shrug||0),lean),sx=neckX+ox,sy=neckY+oy;
+    const a1=s+lean,ex=sx+68*Math.sin(a1),ey=sy+68*Math.cos(a1),a2=s+e+lean,hx=ex+62*Math.sin(a2),hy=ey+62*Math.cos(a2);
+    const ua=pget(P,'upperarm',side),fa=pget(P,'forearm',side),am=pget(P,'arm',side),hd=pget(P,'hand',side),S0=[sx,sy],E=[ex,ey],Hh=[hx,hy];
+    const hand=()=>{cx.fillStyle=col.skin;cx.beginPath();cx.arc(hx,hy,12,0,7);cx.fill()};
+    if(!ua&&!fa&&!am&&!hd){seg(sx,sy,ex,ey,24,col.shirt);seg(ex,ey,hx,hy,18,col.skin);hand()}
+    else if(am&&!am.j&&!ua&&!fa){limbPiece(am,'arm',S0,E,Hh,'up');limbPiece(am,'arm',S0,E,Hh,'lo');if(hd)endPiece(hd,'hand',Hh,Math.atan2(hy-ey,hx-ex))}
+    else{let lower=true;if(fa)segPiece(fa,'forearm',E,Hh);else if(am)limbPiece(am,'arm',S0,E,Hh,'lo');else{seg(ex,ey,hx,hy,18,col.skin);lower=false}
+      if(ua)segPiece(ua,'upperarm',S0,E);else if(am)limbPiece(am,'arm',S0,E,Hh,'up');else seg(sx,sy,ex,ey,24,col.shirt);
+      if(hd)endPiece(hd,'hand',Hh,Math.atan2(hy-ey,hx-ex));else if(!lower)hand()}
+    if(side>0&&p.thumb>.3){cx.fillStyle=col.skin;cx.save();cx.translate(hx,hy);cx.rotate(a2+Math.PI);rr(-4,-26,9,20,4);cx.fill();cx.restore()}}
+  cx.save();cx.translate(headX,headY+(p.shrug||0)*.4);cx.rotate(lean*.6+p.shake*.004+(p.headTilt||0));
+  if(iHead&&hRef.j){const a=JP(hRef,'head','a'),w=130*pw(hRef),h=w*iHead.naturalHeight/iHead.naturalWidth,top=52-a[1]*h;cx.save();if(p.facing<-.05)cx.scale(-1,1);cx.drawImage(iHead,-a[0]*w,top+p.nod*.5,w,h);cx.restore();cx.restore();return{x:headX,y:headY+top}}
+  if(iHead){const w=130,h=w*iHead.naturalHeight/iHead.naturalWidth;cx.save();if(p.facing<-.05)cx.scale(-1,1);cx.drawImage(iHead,-w/2,-h/2+p.nod*.5,w,h);cx.restore();cx.restore();return{x:headX,y:headY-h/2}}
+  cx.fillStyle=col.skin;cx.beginPath();cx.arc(0,0,50,0,7);cx.fill();
+  const f=p.facing*14+p.shake,ny=p.nod+(p.lookY||0)*2;
+  cx.beginPath();cx.ellipse(-50+(p.facing<0?6:0),4,9,13,0,0,7);cx.ellipse(50-(p.facing>0?6:0),4,9,13,0,0,7);cx.fill();
+  cx.fillStyle=col.hair;cx.beginPath();cx.arc(0,-6,52,Math.PI*1.03,Math.PI*1.97);cx.quadraticCurveTo(20+f,-30,-48,-14);cx.fill();
+  if(col.long){cx.beginPath();cx.arc(-30-f,-40,16,0,7);cx.fill()}
+  cx.save();cx.strokeStyle='rgba(255,255,255,.28)';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.arc(0,-6,40,Math.PI*1.22,Math.PI*1.45);cx.stroke();cx.restore();
+  cx.strokeStyle='#1d1b22';cx.lineWidth=3.5;cx.lineCap='round';
+  [-18,18].forEach((ex,i)=>{const op=clamp(i?p.eyeR:p.eyeL,0,1.4);
+    if(op>.15){cx.fillStyle='#fff';cx.beginPath();cx.ellipse(ex+f,4+ny,10*Math.min(1.1,.85+op*.15),12*op,0,0,7);cx.fill();
+      const px=ex+f+p.facing*3+(p.lookX||0)*4,py=6+ny+(p.lookY||0)*4*op;cx.fillStyle='#1d1b22';cx.beginPath();cx.arc(px,py,5.5*Math.min(1,op*1.4),0,7);cx.fill();
+      if(op>.5){cx.fillStyle='rgba(255,255,255,.95)';cx.beginPath();cx.arc(px-2,py-2.5,1.9,0,7);cx.fill()}}
+    else{cx.beginPath();cx.moveTo(ex+f-9,5+ny);cx.quadraticCurveTo(ex+f,10+ny,ex+f+9,5+ny);cx.stroke()}});
+  [-18,18].forEach((ex,i)=>{const by=-13+ny-(p.brow||0)*7,inner=i?ex+f-9:ex+f+9,outer=i?ex+f+9:ex+f-9,ba=p.browAng||0;
+    cx.beginPath();cx.moveTo(outer,by-2-ba*2);cx.lineTo(inner,by+ba*6);cx.stroke()});
+  cx.fillStyle='rgba(255,110,110,.35)';cx.beginPath();cx.arc(-30+f,22+ny,8,0,7);cx.arc(30+f,22+ny,8,0,7);cx.fill();
+  cx.save();cx.strokeStyle='rgba(60,30,20,.45)';cx.lineWidth=2.5;cx.beginPath();cx.moveTo(f+p.facing*4+2,8+ny);cx.quadraticCurveTo(f+p.facing*6+6,17+ny,f+p.facing*4,19+ny);cx.stroke();cx.restore();
+  if(p.mouth>.05){cx.fillStyle='#7a1f2b';cx.beginPath();cx.ellipse(f,28+ny,11,3+p.mouth*10,0,0,7);cx.fill()}
+  else{const sm=p.smile||0,wd=12+Math.max(0,sm)*4;cx.beginPath();cx.moveTo(f-wd,24+ny);cx.quadraticCurveTo(f,24+ny+(sm>=0?8+sm*8:8+sm*18),f+wd,24+ny);cx.stroke()}
+  cx.restore();
+  return{x:headX,y:headY-50};
+}
+function drawImageChar(ch,p){
+  const im=img(ch.img),h=RIGH;
+  if(!im){cx.fillStyle='rgba(0,0,0,.15)';rr(-60,-h,120,h,20);cx.fill();return{x:0,y:-h}}
+  const w=h*im.naturalWidth/im.naturalHeight,faces=ch.faces||'right';
+  const flip=faces==='front'?1:(faces==='right'?(p.facing<-.05?-1:1):(p.facing>.05?-1:1));
+  const sy=1-p.bob*.006-p.squash*.12+p.stretch,sxx=1+p.squash*.08;
+  cx.save();cx.translate((p.jx||0),-p.lift-(p.sitK*30));cx.rotate(p.lean*.5+p.sway+p.nod*.004+(p.headTilt||0)*.35);cx.scale(flip*sxx,sy);cx.drawImage(im,-w/2,-h,w,h);cx.restore();
+  return{x:0,y:-p.lift-h*sy};
+}
+function wheel(x,y,r,a,col){cx.fillStyle='#222';cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();cx.fillStyle=col||'#c9ced6';cx.beginPath();cx.arc(x,y,r*.62,0,7);cx.fill();
+  cx.strokeStyle='#555';cx.lineWidth=3;for(let k=0;k<6;k++){const an=a+k*Math.PI/3;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+Math.cos(an)*r*.6,y+Math.sin(an)*r*.6);cx.stroke()}
+  cx.fillStyle='#333';cx.beginPath();cx.arc(x,y,r*.14,0,7);cx.fill()}
+function drawProp(ch,p){
+  const flip=p.facing<-.05?-1:1,sh=ch.shape,col=ch.color;
+  cx.save();cx.translate(0,-p.lift);
+  if(sh==='bike'){const r=42,a=p.x/r*flip;cx.scale(flip,1);wheel(-85,-r,r,a);wheel(85,-r,r,a);
+    cx.strokeStyle='#444';cx.lineWidth=8;cx.lineCap='round';cx.beginPath();cx.moveTo(-85,-r);cx.lineTo(-30,-95);cx.lineTo(40,-95);cx.lineTo(85,-r);cx.moveTo(40,-95);cx.lineTo(70,-135);cx.stroke();
+    cx.fillStyle='#333';rr(-40,-90,70,40,10);cx.fill();cx.fillStyle=col||'#e63946';cx.beginPath();cx.ellipse(15,-112,48,20,-.1,0,7);cx.fill();
+    cx.fillStyle='#1d1b22';rr(-75,-128,70,14,7);cx.fill();seg(62,-138,78,-150,7,'#222');cx.fillStyle='#ffe066';cx.beginPath();cx.arc(92,-112,10,0,7);cx.fill();cx.restore();return{x:0,y:-170-p.lift}}
+  if(sh==='cycle'){const r=40,a=p.x/r*flip;cx.scale(flip,1);wheel(-70,-r,r,a,'#e8ecf1');wheel(70,-r,r,a,'#e8ecf1');
+    cx.strokeStyle=col||'#2f7de1';cx.lineWidth=7;cx.lineCap='round';cx.lineJoin='round';cx.beginPath();cx.moveTo(-70,-r);cx.lineTo(0,-r);cx.lineTo(-18,-108);cx.closePath();cx.moveTo(0,-r);cx.lineTo(52,-108);cx.lineTo(-18,-108);cx.moveTo(52,-108);cx.lineTo(70,-r);cx.moveTo(52,-108);cx.lineTo(58,-128);cx.stroke();
+    seg(48,-130,70,-128,6,'#222');cx.fillStyle='#1d1b22';rr(-38,-120,40,10,5);cx.fill();
+    const pa=a;seg(Math.cos(pa)*18,-r+Math.sin(pa)*18,-Math.cos(pa)*18,-r-Math.sin(pa)*18,5,'#333');cx.restore();return{x:0,y:-150-p.lift}}
+  if(sh==='car'){const r=36,a=p.x/r*flip;cx.scale(flip,1);
+    cx.fillStyle=col||'#ff8c1a';rr(-155,-135,310,90,30);cx.fill();rr(-95,-250,175,120,30);cx.fill();
+    cx.fillStyle='#c3dfec';for(const q of CARWIN){rr(...q,16);cx.fill()}
+    cx.fillStyle='#ffe066';cx.beginPath();cx.ellipse(146,-105,10,14,0,0,7);cx.fill();cx.fillStyle='#d7263d';cx.fillRect(-156,-110,8,22);
+    wheel(-95,-r,r,a);wheel(95,-r,r,a);cx.restore();return{x:0,y:-260-p.lift}}
+  if(sh==='ball'){const r=40;cx.translate(0,-r);cx.rotate(p.x/r+p.spin);cx.fillStyle='#fff';cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();
+    cx.fillStyle=col||'#e63946';for(let k=0;k<5;k++){const an=k*Math.PI*2/5;cx.beginPath();cx.arc(Math.cos(an)*r*.55,Math.sin(an)*r*.55,r*.22,0,7);cx.fill()}
+    cx.beginPath();cx.arc(0,0,r*.25,0,7);cx.fill();cx.strokeStyle='#1d1b22';cx.lineWidth=3;cx.beginPath();cx.arc(0,0,r,0,7);cx.stroke();cx.restore();return{x:0,y:-2*r-p.lift}}
+  if(sh==='circle'||sh==='box'||sh==='star'){const r=50;cx.translate(0,-r);cx.rotate(p.spin+(sh==='circle'?0:p.x/r*.0));cx.fillStyle=col||({circle:'#2bb673',box:'#b5651d',star:'#ffc93c'})[sh];
+    cx.strokeStyle='#1d1b22';cx.lineWidth=4;cx.beginPath();
+    if(sh==='circle')cx.arc(0,0,r,0,7);else if(sh==='box')cx.rect(-r,-r,2*r,2*r);else for(let k=0;k<10;k++){const an=-Math.PI/2+k*Math.PI/5,rr2=k%2?r*.45:r*1.05;k?cx.lineTo(Math.cos(an)*rr2,Math.sin(an)*rr2):cx.moveTo(Math.cos(an)*rr2,Math.sin(an)*rr2)}
+    cx.closePath();cx.fill();cx.stroke();cx.restore();return{x:0,y:-2*r-p.lift}}
+  const im=img(ch.img),h=ch.vtype==='vehicle'?200:180;
+  if(!im){cx.fillStyle='rgba(0,0,0,.15)';rr(-60,-h,120,h,20);cx.fill();cx.restore();return{x:0,y:-h}}
+  const w=h*im.naturalWidth/im.naturalHeight,moving=Math.abs(p.sway)>.001;
+  cx.translate(0,-h/2+(ch.vtype==='vehicle'?Math.abs(Math.sin(p.x/14))*3*(moving?1:0):0));cx.rotate(p.spin+(ch.rolls?p.x/(h/2)*flip:0));cx.scale(flip,1-p.squash*.3);cx.drawImage(im,-w/2,-h/2,w,h);cx.restore();
+  return{x:0,y:-h-p.lift};
+}
+const LOOK3D=ch=>ch.kind!=='prop'&&(ch.look||'3d')!=='flat';
+function drawChar(ch,p,size){
+  const s=(size||100)/100,sh=clamp(1-p.lift/300,.4,1);
+  if(LOOK3D(ch)){cx.save();cx.translate(p.x,G);cx.scale(1,.2);const g=cx.createRadialGradient(0,0,0,0,0,72*sh*s);g.addColorStop(0,'rgba(0,0,0,.32)');g.addColorStop(.6,'rgba(0,0,0,.16)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,72*sh*s,0,7);cx.fill();cx.restore()}
+  else{cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(p.x,G,60*sh*s,12*sh*s,0,0,7);cx.fill()}
+  const body=()=>{cx.save();cx.translate(p.x,G);cx.scale(s,s);const h=ch.kind==='prop'?drawProp(ch,p):ch.kind==='image'?drawImageChar(ch,p):drawRig(ch,p);cx.restore();return h};
+  if(!LOOK3D(ch)||!cx.getTransform){const h=body();return{x:p.x+h.x*s,y:G+h.y*s}}
+  const main=cx,T=main.getTransform(),cw=main.canvas.width,chh=main.canvas.height;
+  // the part of the screen the character can cover
+  const pts=[[-190,-560-p.lift],[190,-560-p.lift],[-190,40],[190,40]].map(([x,y])=>[T.a*(p.x+x*s)+T.c*(G+y*s)+T.e,T.b*(p.x+x*s)+T.d*(G+y*s)+T.f]);
+  const x0=Math.max(0,Math.floor(Math.min(...pts.map(q=>q[0])))),y0=Math.max(0,Math.floor(Math.min(...pts.map(q=>q[1])))),x1=Math.min(cw,Math.ceil(Math.max(...pts.map(q=>q[0])))),y1=Math.min(chh,Math.ceil(Math.max(...pts.map(q=>q[1]))));
+  const w=x1-x0,hh=y1-y0;if(w<2||hh<2){const h=body();return{x:p.x+h.x*s,y:G+h.y*s}}
+  const A=offc('chA',w,hh),a=A.getContext('2d'),Bc=offc('chB',w,hh),b=Bc.getContext('2d');
+  a.setTransform(1,0,0,1,0,0);a.clearRect(0,0,w,hh);a.setTransform(T.a,T.b,T.c,T.d,T.e-x0,T.f-y0);
+  cx=a;let h;try{h=body()}finally{cx=main}
+  a.setTransform(1,0,0,1,0,0);const k=Math.max(1,3.2*s*Math.hypot(T.a,T.b));
+  // soft light across the whole figure
+  a.globalCompositeOperation='source-atop';
+  const lt=a.createLinearGradient(0,0,w,hh*.35);lt.addColorStop(0,'rgba(255,248,235,.18)');lt.addColorStop(.45,'rgba(255,255,255,0)');lt.addColorStop(.62,'rgba(30,20,60,0)');lt.addColorStop(1,'rgba(30,20,60,.24)');a.fillStyle=lt;a.fillRect(0,0,w,hh);
+  // rim light on the lit edge, darker edge on the far side
+  for(const [dx,dy,col] of [[k,k*.8,'rgba(255,250,235,.5)'],[-k,-k*.8,'rgba(25,15,45,.32)']]){b.setTransform(1,0,0,1,0,0);b.globalCompositeOperation='source-over';b.clearRect(0,0,w,hh);b.drawImage(A,0,0);
+    b.globalCompositeOperation='destination-out';b.drawImage(A,dx,dy);b.globalCompositeOperation='source-in';b.fillStyle=col;b.fillRect(0,0,w,hh);b.globalCompositeOperation='source-over';a.drawImage(Bc,0,0)}
+  a.globalCompositeOperation='source-over';
+  main.save();main.setTransform(1,0,0,1,0,0);main.shadowColor='rgba(20,10,40,.28)';main.shadowBlur=Math.max(2,10*s*Math.hypot(T.a,T.b));main.shadowOffsetX=k*1.6;main.shadowOffsetY=k*1.1;main.drawImage(A,x0,y0);main.restore();
+  return{x:p.x+h.x*s,y:G+h.y*s};
+}
+function bubble(text,ax,ay,a,w){
+  if(a<=0)return;cx.save();cx.globalAlpha=a;cx.font='800 26px Nunito,sans-serif';
+  const words=text.split(' '),lines=[];let cur='';for(const t0 of words){const t=cur?cur+' '+t0:t0;if(cx.measureText(t).width>240&&cur){lines.push(cur);cur=t0}else cur=t}lines.push(cur);
+  const bw=Math.max(...lines.map(l=>cx.measureText(l).width))+36,bh=lines.length*32+22;
+  const bx=clamp(ax-bw/2,10,w-bw-10),by=Math.max(10,ay-bh-34);
+  cx.fillStyle='#fff';cx.strokeStyle='#1d1b22';cx.lineWidth=4;rr(bx,by,bw,bh,20);cx.fill();cx.stroke();
+  const tx=clamp(ax,bx+24,bx+bw-24);cx.beginPath();cx.moveTo(tx-12,by+bh-2);cx.lineTo(clamp(ax,bx+10,bx+bw-10),by+bh+26);cx.lineTo(tx+12,by+bh-2);cx.fill();cx.stroke();
+  cx.fillStyle='#fff';cx.fillRect(tx-10,by+bh-6,20,6);
+  cx.fillStyle='#1d1b22';cx.textAlign='center';cx.textBaseline='top';lines.forEach((l,i)=>cx.fillText(l,bx+bw/2,by+12+i*32));cx.restore();
+}
+// someone inside a car: head and shoulders show in a window, the rest stays hidden behind the door
+function drawInCar(ch,p,size,car,carSize,seat){
+  const z=(carSize||100)/100,f=car.facing<-.05?-1:1,[wx,wy,ww,wh]=CARWIN[seat%CARWIN.length],k=.72*z*clamp((size||100)/100,.6,1.1),q={...p,sitK:0,lift:0,hL:0,hR:0,kL:0,kR:0};
+  const [hx,hy]=ch.kind==='image'?[0,-RIGH*.86]:rigJoints(q).head;q.lift=hy+(car.lift+(-wy-wh*.5)*z)/k;q.x=car.x+f*(wx+ww/2)*z-hx*k;
+  cx.save();cx.translate(car.x,G-car.lift);cx.scale(f*z,z);rr(wx,wy,ww,wh,16);cx.clip();cx.scale(f/z,1/z);cx.translate(-car.x,car.lift-G);drawChar(ch,q,k*100);cx.restore();
+  cx.save();cx.translate(car.x,G-car.lift);cx.scale(f*z,z);cx.fillStyle='rgba(190,230,255,.14)';rr(wx,wy,ww,wh,16);cx.fill();cx.restore();
+  return{x:car.x+f*(wx+ww/2)*z,y:G-car.lift-258*z}}
+function drawScene(ctx,scene,proj,comp,T){
+  cx=ctx;W=dims(proj.aspect)[0];const cam=camState(comp,T);ctx.save();camApply(ctx,cam);drawBg(scene,proj,T);ctx.restore();const fx=comp.fx||[];drawFx(fx,T,false);ctx.save();camApply(ctx,cam);
+  const keys=Object.keys(comp.cast),ps=keys.map((k,i)=>[k,poseAt(k,T,comp,i*1.7)]).sort((a,b)=>(a[1].sortX??a[1].x)-(b[1].sortX??b[1].x));
+  const heads=ps.map(([k,p])=>{const {ch,c}=comp.cast[k];if(!p.inCar)return[drawChar(ch,p,c.size),p];
+    const seat=[...new Set(comp.lines.filter(l=>l.name==='ride'&&l.args.target===p.inCar).map(l=>l.who))].indexOf(k);return[drawInCar(ch,p,c.size,ps.find(x=>x[0]===p.inCar)[1],comp.cast[p.inCar].c.size,seat),p]});
+  heads.forEach(([h,p])=>p.bubble&&bubble(p.bubble,h.x,h.y,p.bubbleA,W));
+  heads.forEach(([h,p])=>{if(!(p.zzz>0))return;cx.save();cx.textAlign='left';cx.fillStyle='#2f5bd2';cx.strokeStyle='#fff';cx.lineWidth=5;cx.lineJoin='round';
+    for(let i=0;i<3;i++){const ph=((p.zzzT*.7+i/3)%1),x=h.x+30+ph*60+i*4,y=h.y-10-ph*90,sz=22+ph*26;cx.globalAlpha=p.zzz*(1-ph)*1;cx.font=`800 ${sz}px 'Baloo 2',Nunito,sans-serif`;cx.strokeText('Z',x,y);cx.fillText('Z',x,y)}cx.restore()});
+  ctx.restore();drawFx(fx,T,true);return cam;
+}
+// ---------- transitions between scenes ----------
+const TRANS=[['none','None (cut)'],['fade','Fade'],['black','Fade through black'],['white','White flash'],['zoom','Zoom in'],['zoomout','Zoom out'],['slide','Slide left'],['slideup','Slide up'],['wipe','Wipe'],['circle','Circle open']];
+const OFF={};
+function offc(n,w,h){let c=OFF[n];if(!c)c=OFF[n]=document.createElement('canvas');if(c.width!==w||c.height!==h){c.width=w;c.height=h}return c}
+function compose(ctx,A,B,t,k,w,h){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.clearRect(0,0,w,h);
+  const full=(c,a=1)=>{ctx.globalAlpha=a;ctx.drawImage(c,0,0);ctx.globalAlpha=1},
+    scaled=(c,f,a)=>{ctx.save();ctx.globalAlpha=a;ctx.translate(w/2,h/2);ctx.scale(f,f);ctx.drawImage(c,-w/2,-h/2);ctx.restore()};
+  if(t==='fade'){full(A);full(B,k)}
+  else if(t==='black'||t==='white'){full(k<.5?A:B);ctx.fillStyle=t==='black'?'#000':'#fff';ctx.globalAlpha=k<.5?k*2:(1-k)*2;ctx.fillRect(0,0,w,h)}
+  else if(t==='zoom'){full(B);scaled(A,1+k*1.8,1-k)}
+  else if(t==='zoomout'){full(A);scaled(B,2.2-1.2*k,k)}
+  else if(t==='slide'){ctx.drawImage(A,-k*w,0);ctx.drawImage(B,(1-k)*w,0)}
+  else if(t==='slideup'){ctx.drawImage(A,0,-k*h);ctx.drawImage(B,0,(1-k)*h)}
+  else if(t==='wipe'){full(A);ctx.save();ctx.beginPath();ctx.rect(0,0,k*w,h);ctx.clip();full(B);ctx.restore()}
+  else if(t==='circle'){full(A);ctx.save();ctx.beginPath();ctx.arc(w/2,h/2,Math.max(1,k*Math.hypot(w,h)/2),0,7);ctx.clip();full(B);ctx.restore()}
+  else full(B);
+  ctx.restore()}
+// draws the frame at time T of a list of scenes, with the transition into a scene over its first moments
+function drawFrame(ctx,segs,proj,T){const i=segs.findIndex(s=>T<s.start+s.dur),idx=i<0?segs.length-1:i,sg=segs[idx];if(!sg)return null;
+  const lt=T-sg.start,tr=sg.sc.trans,d=clamp(+sg.sc.transD||.6,.1,3);
+  if(idx>0&&tr&&tr!=='none'&&lt<d){const pv=segs[idx-1],w=ctx.canvas.width,h=ctx.canvas.height,A=offc('a',w,h),B=offc('b',w,h);
+    drawScene(A.getContext('2d'),pv.sc,proj,pv.comp,pv.dur);const cam=drawScene(B.getContext('2d'),sg.sc,proj,sg.comp,lt);compose(ctx,A,B,tr,ease(clamp(lt/d,0,1)),w,h);cx=ctx;return{sg,cam,idx}}
+  return{sg,cam:drawScene(ctx,sg.sc,proj,sg.comp,lt),idx}}
+function drawThumb(canvas,ch,pose){
+  const c=canvas.getContext('2d');canvas.width=300;canvas.height=400;cx=c;c.clearRect(0,0,300,400);
+  c.save();c.translate(150,388);c.scale(.82,.82);c.translate(-150,-G);
+  const p=poseAt('x',0,{init:{x:{x:150,facing:0,sit:0}},lines:[]});if(pose)Object.assign(p,pose);
+  const s0=cx;drawChar(ch,p,100);c.restore();
+}
+window.__engine={compile,poseAt,drawScene,drawThumb,dims,drawFrame,camState};
+
+// ================= app =================
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const app=$('app');
+const S={projects:[],pid:null,tab:'scenes',sid:null,view:'home',ready:false};
+let DB=null,ASSETS=null,DL=null,saveMode='local',LOCAL=null,SOUNDS={mine:[],builtin:[]},CATALOG=null;
+const api=async(path,opt={})=>{const r=await fetch(path,opt);let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('Error '+r.status));return j};
+const ATYPES=[['background','Backgrounds'],['prop','Props'],['vehicle','Vehicles'],['sticker','Stickers and effects'],['other','Other']];
+const VOICES=[['natural:hi','Hindi, natural (Chatterbox)'],['natural:hi-lively','Hindi, natural and lively (Chatterbox)'],['hi_IN-rohan-medium','Hindi, Rohan (male)'],['hi_IN-pratham-medium','Hindi, Pratham (male)'],['hi_IN-priyamvada-medium','Hindi, Priyamvada (female)'],['en_US-lessac-medium','English US, Lessac'],['en_US-amy-medium','English US, Amy (female)'],['en_US-ryan-medium','English US, Ryan (male)'],['en_GB-alan-medium','English UK, Alan (male)']];
+// new characters speak with the natural voice; without the local server only Piper voices can be made
+const defVoice=()=>LOCAL?'natural:hi':'hi_IN-rohan-medium',keepVoice=v=>/^(natural|clone):/.test(String(v||''));
+let CUSTOM={voices:[],ready:false,device:null};
+const allVoices=()=>[...CUSTOM.voices.map(v=>['clone:'+v.id,'My voice: '+v.name]),...VOICES];
+const voiceSel=(attr,val)=>`<select ${attr}>${allVoices().map(([k,l])=>`<option value="${k}"${k===val?' selected':''}>${l}</option>`).join('')}${allVoices().some(v=>v[0]===val)?'':`<option value="${esc(val)}" selected>${esc(val)}</option>`}<option value="__other">Other voice…</option></select>`;
+const SAMPLE=`# Ravi and Meera meet in the park
+Ravi: walk right 1s
++Meera: walk left 0.8s
+Ravi: wave right 1.5s
++Ravi: say Hi Meera! 1.5s
+Meera: nod 1s
++Meera: say Hey Ravi! 1.5s
+Ravi: jump
+Meera: jump
+Ravi: clap 1.5s
++Meera: clap 1.5s
+Meera: say Let's dance! 1.2s
+Ravi: dance 3s
++Meera: dance 3s
+Ravi: raise arms 1.2s
++Meera: raise arms 1.2s
++Ravi: face front
++Meera: face front
++Ravi: say Subscribe! 1.2s`;
+const NY_SCRIPT=`# Happy New Year countdown
+Ravi: walk right 1s
++Meera: walk left 0.8s
+Ravi: say Ready for the countdown? 1.8s
+Meera: say Three! 1s
++Meera: raise right arm 1s
+Meera: say Two! 1s
+Meera: say One! 1s
+FX: fireworks 4s
++FX: text Happy New Year 2027! 4s
++Ravi: jump
++Meera: jump
++Ravi: say Happy New Year! 2s
+Meera: say Happy New Year! 1.8s
++FX: confetti 4s
++Ravi: clap 1.8s
+Ravi: dance 3s
++Meera: dance 3s
++FX: fireworks 3s
+Ravi: wave right 1.5s
++Meera: wave left 1.5s
++Ravi: face front
++Meera: face front`;
+function newYearProject(aspect){const p=newProject('Happy New Year',aspect);const sc=p.scenes[0];sc.name='Countdown';sc.bg='night';sc.script=NY_SCRIPT;
+  const comp=compile(sc,p);sc.sfx=[];const add=(t,f,v)=>sc.sfx.push({t:+t.toFixed(2),file:f,vol:v||1});
+  const three=comp.lines.find(l=>l.name==='say'&&l.args.text==='Three!');if(three)add(three.start,'countdown.wav',.8);
+  for(const l of comp.lines){if(l.fx&&l.name==='fireworks'){for(let k=0;k*1.6<l.dur;k++)add(l.start+k*1.6,'fireworks.wav',.9);add(l.start+.5,'cheer.wav',.7)}
+    if(l.fx&&l.name==='confetti')add(l.start,'party_horn.wav',.8);if(l.name==='jump')add(l.start+.18,'jump.wav',.6)}
+  sc.sfx.sort((a,b)=>a.t-b.t);return p}
+function newProject(name,aspect){
+  const ravi={id:rid(),name:'Ravi',kind:'rig',colors:{...RIGDEF},voice:defVoice()};
+  const meera={id:rid(),name:'Meera',kind:'rig',colors:{skin:'#e0a77a',shirt:'#ff8c1a',pants:'#7b2d8e',hair:'#3a1f12',shoe:'#ffffff',long:true},voice:LOCAL?defVoice():'hi_IN-priyamvada-medium'};
+  return{id:rid(),name:name||'My cartoon',aspect:aspect||'9:16',updated:Date.now(),chars:[ravi,meera],bgs:[],assets:[],
+    scenes:[{id:rid(),name:'Scene 1',bg:'park',color:'#bfe3ee',cast:[{charId:ravi.id,alias:'Ravi',x:15,size:100},{charId:meera.id,alias:'Meera',x:85,size:100}],script:SAMPLE,sfx:[]}]};
+}
+const cur=()=>S.projects.find(p=>p.id===S.pid);
+const curScene=()=>{const p=cur();return p&&(p.scenes.find(s=>s.id===S.sid)||p.scenes[0])};
+
+// ---------- saving ----------
+const timers={},busy={},again={};
+function setSaved(t){$('saved').textContent=t}
+function save(p,now){p.updated=Date.now();clearTimeout(timers[p.id]);timers[p.id]=setTimeout(()=>write(p),now?0:700);setSaved(saveMode!=='local'?'Saving…':'')}
+async function write(p){
+  if(saveMode==='server'){if(busy[p.id]){again[p.id]=1;return}busy[p.id]=1;
+    try{await api('/api/projects/'+p.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,_dialogue:dialogue(p,p.scenes).items.filter(x=>!x.sound)})});setSaved('Saved on this computer')}catch(e){setSaved('Not saved: is Puppet Studio still running?')}
+    busy[p.id]=0;if(again[p.id]){again[p.id]=0;write(p)}return}
+  if(saveMode!=='db'){localSave();return}
+  if(busy[p.id]){again[p.id]=1;return}busy[p.id]=1;
+  try{await DB.collection('projects').doc(p.id).set(JSON.parse(JSON.stringify(p)));setSaved('Saved')}
+  catch(e){setSaved(e&&e.code==='quota_exceeded'?'Storage is full: delete old projects':'Not saved: '+(e&&e.code||'error'))}
+  busy[p.id]=0;if(again[p.id]){again[p.id]=0;write(p)}
+}
+function localSave(){try{localStorage.setItem('puppet-projects',JSON.stringify(S.projects));setSaved('Saved in this browser only')}catch(e){setSaved('Saving is off here')}}
+async function removeProjectDoc(id){if(saveMode==='server'){try{await api('/api/projects/'+id,{method:'DELETE'})}catch(e){}return}if(saveMode==='db'){try{await DB.collection('projects').doc(id).delete()}catch(e){}}else localSave()}
+async function upload(file,kind,atype){
+  if(LOCAL){try{return await api(`/api/upload?kind=${kind||'image'}&type=${encodeURIComponent(atype||'')}&project=${encodeURIComponent(S.pid||'')}&name=${encodeURIComponent(file.name)}`,{method:'POST',body:file})}catch(e){toast('Upload failed: '+e.message);return null}}
+  if(ASSETS){try{const r=await ASSETS.upload(file);return{id:r.id,url:r.url}}catch(e){toast('Upload failed: '+(e&&e.message||'error'));return null}}
+  return{id:null,url:URL.createObjectURL(file),temp:true};
+}
+function dropAsset(ref){if(ref&&ref.id&&LOCAL){fetch('/api/uploads/'+encodeURIComponent(ref.id),{method:'DELETE'}).catch(()=>{});return}if(ref&&ref.id&&ASSETS)ASSETS.delete(ref.id).catch(()=>{})}
+function toast(t){setSaved(t)}
+
+// ---------- views ----------
+function crumb(){const p=cur();$('crumb').textContent=S.view==='project'&&p?'› '+p.name:''}
+function render(){stopStage();crumb();if(S.view==='project'&&cur())renderProject();else{S.view='home';renderHome()}snap()}
+function renderHome(){
+  const list=[...S.projects].sort((a,b)=>b.updated-a.updated);
+  app.innerHTML=`<section class="hero"><div><h2>Make cartoon shorts from a script</h2>
+    <p>Upload characters and backgrounds, build scenes, write moves like walk, jump and wave, then play, record and export.</p>
+    <form id="newp"><input id="np-name" placeholder="Project name" aria-label="Project name" autocomplete="off"><select id="np-aspect" aria-label="Video shape"><option value="9:16">Vertical 9:16 (Shorts)</option><option value="16:9">Wide 16:9</option></select><button class="main">New project</button><button type="button" class="ghost" data-act="nyp" style="background:#0b1033;color:#ffd23f;border-color:#ffd23f">New Year sample</button><label class="btn ghost" style="background:#0b1033;color:#ffd23f;border-color:#ffd23f">Import manifest<input type="file" data-manifest="new" accept=".json,.zip,image/*" multiple hidden></label></form>
+    ${saveMode==='server'?`<p class="hint" style="color:#fff">Local version: projects, uploads, voices and videos are saved in the data folder on this computer.</p>`:saveMode==='db'?'':`<p class="hint" style="color:#fff">Saving to your account isn't available in this view, so projects stay in this browser only.</p>`}</div>
+    <canvas id="heroc" width="960" height="540" aria-label="Sample scene"></canvas></section>
+    <h2>Your projects</h2>
+    ${list.length?`<div class="grid">${list.map(p=>`<div class="card pcard"><b>${esc(p.name)}</b><span class="hint">${p.scenes.length} scene${p.scenes.length>1?'s':''} · ${p.chars.length} characters · ${esc(p.aspect)}</span>
+      <div class="flex"><button class="main" data-act="open" data-id="${esc(p.id)}">Open</button><button class="ghost" data-act="dupp" data-id="${esc(p.id)}">Copy</button><button class="danger small" data-act="delp" data-id="${esc(p.id)}">Delete</button></div></div>`).join('')}</div>`
+      :`<p class="hint">No projects yet. Name one above and press New project.</p>`}`;
+  $('newp').onsubmit=e=>{e.preventDefault();const p=newProject($('np-name').value.trim(),$('np-aspect').value);S.projects.push(p);save(p,1);S.pid=p.id;S.sid=p.scenes[0].id;S.tab='scenes';S.view='project';render()};
+  heroDemo();
+}
+let heroRaf=0;
+function heroDemo(){const c=$('heroc');if(!c)return;const p=newProject('demo','16:9');p.scenes[0].cast[0].x=36;p.scenes[0].cast[1].x=64;const comp=compile(p.scenes[0],p);
+  const ctx=c.getContext('2d'),t0=performance.now();
+  const f=now=>{if(!document.body.contains(c))return;const T=((now-t0)/1000)%(comp.total+1);ctx.save();ctx.scale(960/1707,540/960);drawScene(ctx,p.scenes[0],p,comp,T);ctx.restore();heroRaf=requestAnimationFrame(f)};heroRaf=requestAnimationFrame(f)}
+
+const TABS=[['assets','Characters & backgrounds'],['scenes','Scenes'],['audio','Audio'],['export','Record & export']];
+function renderProject(){
+  const p=cur();
+  app.innerHTML=`<div class="tabs" role="tablist">${TABS.map(([k,l])=>`<button role="tab" aria-selected="${S.tab===k}" data-act="tab" data-id="${k}">${l}</button>`).join('')}
+    <span class="sep"></span><label class="row">Name <input id="p-name" value="${esc(p.name)}" autocomplete="off" style="width:180px"></label>
+    <label class="row">Shape <select id="p-aspect"><option value="9:16"${p.aspect==='9:16'?' selected':''}>9:16</option><option value="16:9"${p.aspect==='16:9'?' selected':''}>16:9</option></select></label></div>
+    <div id="tab"></div>`;
+  $('p-name').oninput=e=>{p.name=e.target.value;crumb();save(p)};
+  $('p-aspect').onchange=e=>{p.aspect=e.target.value;save(p);render()};
+  ({assets:tabAssets,scenes:tabScenes,audio:tabAudio,export:tabExport})[S.tab]();
+}
+
+// ----- assets tab -----
+// ----- saved characters: kept in the database for every project until you delete them -----
+let LIB=[];
+async function loadLib(){if(LOCAL){try{LIB=await api('/api/library')}catch(e){LIB=[]}}else{try{LIB=JSON.parse(localStorage.getItem('puppet-library')||'[]')}catch(e){LIB=[]}}if(!Array.isArray(LIB))LIB=[]}
+function libLocal(){if(!LOCAL){try{localStorage.setItem('puppet-library',JSON.stringify(LIB))}catch(e){}}}
+function libPut(ch){if(!ch.libId)ch.libId=rid();const c=JSON.parse(JSON.stringify(ch));delete c.isNew;delete c.libId;c.id=ch.libId;
+  const i=LIB.findIndex(x=>x.id===c.id);if(i<0)LIB.push(c);else LIB[i]=c;libLocal();
+  if(LOCAL)return api('/api/library/'+encodeURIComponent(c.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(c)}).catch(e=>toast('Character not saved: '+e.message));
+  return Promise.resolve()}
+function libDel(id){LIB=LIB.filter(x=>x.id!==id);libLocal();if(LOCAL)return fetch('/api/library/'+encodeURIComponent(id),{method:'DELETE'}).catch(()=>{});return Promise.resolve()}
+const charSig=c=>JSON.stringify([c.kind,c.img&&c.img.id||c.img&&c.img.url||null,Object.entries(c.parts||{}).map(([k,v])=>k+':'+(v&&(v.id||v.url))).sort()]);
+const libUses=ref=>!!ref&&LIB.some(l=>[l.img,...Object.values(l.parts||{})].some(r=>r&&((r.id&&r.id===ref.id)||r.url===ref.url)));
+// copies saved characters into every project that uses them, and saves uploaded characters made before this version
+function libSync(){for(const p of S.projects){let changed=0;
+  for(const c of p.chars){if(c.libId){const l=LIB.find(x=>x.id===c.libId);if(!l)continue;const before=JSON.stringify(c),keep={id:c.id,libId:c.libId};
+      for(const key of Object.keys(c))delete c[key];Object.assign(c,JSON.parse(JSON.stringify(l)),keep);if(JSON.stringify(c)!==before)changed=1}
+    else if(c.kind==='image'||c.kind==='parts'){const m=LIB.find(x=>charSig(x)===charSig(c));if(m)c.libId=m.id;else libPut(c);changed=1}}
+  if(changed)save(p)}}
+// ----- import many characters from a folder or a zip -----
+const PWORDS={upperarm:['upperarm','bicep','biceps'],forearm:['forearm','lowerarm'],hand:['hand','hands','palm','fist'],arm:['arm','arms'],thigh:['thigh','thighs','upperleg'],
+  shin:['shin','shins','calf','lowerleg'],foot:['foot','feet','shoe','shoes'],leg:['leg','legs'],head:['head','face'],body:['body','torso','chest','trunk']};
+function partOf(base){let t=base.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  t=t.flatMap(x=>{for(const pre of['left','right','upper','lower'])if(x.startsWith(pre)&&x.length>pre.length+1)return[pre,x.slice(pre.length)];return[x]});
+  const at=w=>t.indexOf(w),any=ws=>{let b=-1;for(const w of ws){const i=at(w);if(i>=0&&(b<0||i<b))b=i}return b},up=at('upper'),lo=at('lower');
+  const two=(i,a,b)=>i>=0?i:(a>=0&&b>=0?Math.min(a,b):-1);
+  const tests=[['upperarm',()=>two(any(PWORDS.upperarm),up,any(PWORDS.arm))],['forearm',()=>two(any(PWORDS.forearm),lo,any(PWORDS.arm))],['hand',()=>any(PWORDS.hand)],['arm',()=>any(PWORDS.arm)],
+    ['thigh',()=>two(any(PWORDS.thigh),up,any(PWORDS.leg))],['shin',()=>two(any(PWORDS.shin),lo,any(PWORDS.leg))],['foot',()=>any(PWORDS.foot)],['leg',()=>any(PWORDS.leg)],['head',()=>any(PWORDS.head)],['body',()=>any(PWORDS.body)]];
+  let type=null,pos=-1;for(const [k,f] of tests){const i=f();if(i>=0){type=k;pos=i;break}}
+  const li=any(['left','l','lft','lt']),ri=any(['right','r','rgt','rt']),side=!type?'':li>=0&&(ri<0||li<ri)?'_l':ri>=0?'_r':'';
+  const stops=[pos,type?li:-1,type?ri:-1,type?up:-1,type?lo:-1].filter(i=>i>=0),first=stops.length?Math.min(...stops):t.length;
+  return{type,key:type?type+side:null,prefix:t.slice(0,first).join(' ')}}
+const nice=s=>String(s).replace(/[_\-.]+/g,' ').replace(/\s+/g,' ').trim().replace(/\b[a-z]/g,c=>c.toUpperCase()).slice(0,40)||'Character';
+const jnum=v=>Array.isArray(v)&&v.length===2&&v.every(x=>typeof x==='number'&&isFinite(x))?[clamp(v[0],-.5,1.5),clamp(v[1],-.5,1.5)]:null;
+function cleanJ(j){if(!j||typeof j!=='object')return null;const o={};for(const n of['a','b','c','sl','sr','hl','hr']){const v=jnum(j[n]);if(v)o[n]=v}
+  if(typeof j.s==='number'&&isFinite(j.s))o.s=clamp(j.s,.3,3);if(j.mode==='one'||j.mode==='split')o.mode=j.mode;if(['right','left','front'].includes(j.faces))o.faces=j.faces;return Object.keys(o).length?o:null}
+function cleanPack(o){if(!o||typeof o!=='object')return null;const r={joints:{},poses:[]};
+  if(o.joints&&typeof o.joints==='object')for(const [k,v] of Object.entries(o.joints)){if(PDEF[ptype(k)]&&/^[a-z]+(_[lr])?$/.test(k)){const j=cleanJ(v);if(j)r.joints[k]=j}}
+  if(Array.isArray(o.poses))for(const z of o.poses.slice(0,40)){if(!z||typeof z.name!=='string'||!z.v)continue;const v={};for(const key of Object.values(POSEKEYS))if(typeof z.v[key]==='number'&&isFinite(z.v[key]))v[key]=clamp(z.v[key],-6.3,6.3);
+    const name=z.name.toLowerCase().replace(/[:=#+]/g,' ').replace(/\s+/g,' ').trim().slice(0,30);if(name&&name!=='reset'&&Object.keys(v).length)r.poses.push({name,v})}
+  if(typeof o.voice==='string'&&/^[A-Za-z0-9_-]{1,60}$/.test(o.voice))r.voice=o.voice;if(o.look==='flat'||o.look==='3d')r.look=o.look;return r}
+function groupChars(items){const G=new Map(),packs=new Map();
+  for(const it of items.filter(x=>x.pack)){const parts=String(it.path).split('/').filter(Boolean),folder=parts.length>1?parts[parts.length-2]:'',base=(parts[parts.length-1]||'').replace(/\.[^.]+$/,'').toLowerCase();if(!packs.has(folder))packs.set(folder,[]);packs.get(folder).push({base,pack:it.pack})}
+  for(const it of items.filter(x=>!x.pack)){const parts=String(it.path).split('/').filter(Boolean),file=parts[parts.length-1]||'',base=file.replace(/\.[^.]+$/,''),info=partOf(base),folder=parts.length>1?parts[parts.length-2]:'';
+    if(!info.type&&/^(preview|thumbnail|thumb|cover|sheet|all|full|reference|ref)\b/i.test(base))continue;
+    const key=folder+'/'+(info.type?info.prefix:''),name=info.prefix&&info.type?info.prefix:folder||info.prefix||base;
+    if(!G.has(key))G.set(key,{name,folder,parts:{},singles:[]});const g=G.get(key);
+    if(info.type){if(!g.parts[info.key])g.parts[info.key]=it.ref}else g.singles.push({base,ref:it.ref})}
+  const out=[];for(const g of G.values()){const pk=packs.get(g.folder)||[],mine=pk.find(x=>x.base.replace(/[^a-z0-9]+/g,' ').trim()===String(g.name).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim())||(pk.length===1?pk[0]:null);
+    if(Object.keys(g.parts).length)out.push({name:nice(g.name),kind:'parts',parts:g.parts,pack:mine&&cleanPack(mine.pack)});
+    else for(const sg of g.singles)out.push({name:nice(g.singles.length>1||!g.name?sg.base:g.name),kind:'image',img:sg.ref})}
+  // pictures with no part name that sit next to part pictures (like a preview) are left out
+  return out}
+function importChars(items){const p=cur();if(!p)return;const found=groupChars(items);if(!found.length){toast('No characters found. Name pictures like arjun_head.png, arjun_body.png, arjun_arm.png, arjun_leg.png');return}
+  const made=[],upd=[];
+  for(const f of found){const pk=f.pack||{joints:{},poses:[]};
+    const parts=f.kind==='parts'?Object.fromEntries(Object.entries(f.parts).map(([k,r])=>[k,pk.joints[k]?{...r,j:pk.joints[k]}:r])):null;
+    let c=p.chars.find(x=>x.name.toLowerCase()===f.name.toLowerCase()&&x.kind!=='prop');
+    if(!c){const l=LIB.find(x=>String(x.name).toLowerCase()===f.name.toLowerCase());if(l){c={...JSON.parse(JSON.stringify(l)),id:rid(),libId:l.id};p.chars.push(c)}}
+    if(c){c.kind=f.kind;if(parts){c.parts=parts;delete c.img}else{c.img=f.img;c.parts={}}
+      const have=new Map((c.poses||[]).map(z=>[z.name,z]));for(const z of pk.poses)have.set(z.name,z);c.poses=[...have.values()];if(pk.look)c.look=pk.look;libPut(c);upd.push(c);continue}
+    const n=f.name;
+    c={id:rid(),name:n,kind:f.kind,colors:{...RIGDEF},voice:pk.voice&&!(LOCAL&&pk.voice.startsWith('hi_'))?pk.voice:defVoice(),faces:'right',poses:pk.poses};if(pk.look)c.look=pk.look;if(parts)c.parts=parts;else c.img=f.img;
+    p.chars.push(c);libPut(c);made.push(c)}
+  save(p,1);libSync();render();
+  const all=[...made,...upd],pieces=c=>c.kind!=='parts'?'one image':Object.keys(c.parts).sort(pieceOrder).map(pieceName).join(', ');
+  $('mbody').innerHTML=`<h2>${made.length?`Added ${made.length} character${made.length>1?'s':''}`:''}${made.length&&upd.length?', ':''}${upd.length?`${made.length?'updated':'Updated'} ${upd.length}`:''}</h2>
+    <ul class="implist">${all.map(c=>`<li><b>${esc(c.name)}</b>${upd.includes(c)?' (new pictures, same name)':''}: ${esc(pieces(c))}${c.poses&&c.poses.length?`. Poses: ${esc(c.poses.map(z=>z.name).join(', '))}`:''}</li>`).join('')}</ul>
+    <p class="hint">A character with the same name as one you already have gets the new pictures, so your scripts keep working. All of them are saved for every project until you delete them. Press Edit on a character to mark joints or save poses.</p><div class="flex"><button class="main" data-act="closem">OK</button></div>`;$('modal').hidden=false}
+async function importFolder(files){const ok=f=>!/(^|\/)(\.|__MACOSX)/.test(f.webkitRelativePath||f.name),fl=[...files].filter(f=>/\.(png|jpe?g|webp|gif)$/i.test(f.name)&&ok(f)),packs=[];
+  for(const f of [...files].filter(f=>/\.json$/i.test(f.name)&&ok(f)&&f.size<65536)){try{packs.push({path:f.webkitRelativePath||f.name,pack:JSON.parse(await f.text())})}catch(e){}}
+  if(!fl.length){toast('No pictures (PNG, JPG, WEBP) found in that folder');return}const items=[];let n=0;
+  for(const f of fl){n++;toast(`Importing ${n} of ${fl.length}…`);const r=await upload(f,'image','character');if(r)items.push({path:f.webkitRelativePath||f.name,ref:r})}importChars([...items,...packs])}
+async function importZip(file){if(!file)return;toast('Reading the zip…');try{const r=await api('/api/import_zip',{method:'POST',body:file});importChars([...r.files.map(x=>({path:x.path,ref:{id:x.id,url:x.url}})),...(r.packs||[]).map(x=>({path:x.path,pack:x.json}))])}catch(e){toast('Import failed: '+e.message)}}
+function tabAssets(){
+  const p=cur(),t=$('tab');
+  t.innerHTML=`<div class="two"><div class="card"><h2>Characters</h2>
+    <div class="chars">${p.chars.map(c=>`<div class="card"><canvas data-thumb="${esc(c.id)}" width="300" height="400"></canvas><b>${esc(c.name)}</b><span class="hint">${({rig:'Cartoon',image:'One image',parts:'Body parts'})[c.kind]}</span><button class="small" data-act="editc" data-id="${esc(c.id)}">Edit</button></div>`).join('')}</div>
+    <div class="flex" style="margin-top:12px"><button class="main" data-act="newc">Add character</button><label class="btn ghost">Import a folder<input type="file" id="imp-dir" webkitdirectory multiple hidden></label>${LOCAL?'<label class="btn ghost">Import a zip<input type="file" id="imp-zip" accept=".zip,application/zip" hidden></label>':''}</div>
+    <p class="hint">Add as many characters as you like. A cartoon character is drawn for you. One image moves as a whole. Body parts bend at the joints. To bring in many at once, import a folder${LOCAL?' or zip':''} with one folder per character and pictures named like <b>arjun_head.png</b>, <b>arjun_body.png</b>, <b>arjun_arm.png</b>, <b>arjun_leg.png</b>. Also understood: upperarm, forearm, hand, thigh, shin, foot, and left or right.</p>
+    ${(()=>{const have=new Set(p.chars.map(c=>c.libId).filter(Boolean)),rest=LIB.filter(l=>!have.has(l.id));return`<h3>Saved characters <span class="hint">(${LIB.length})</span></h3>${rest.length?`<div class="chars">${rest.map(l=>`<div class="card"><canvas data-lthumb="${esc(l.id)}" width="300" height="400"></canvas><b>${esc(l.name)}</b><span class="flex" style="justify-content:center"><button class="small" data-act="libadd" data-id="${esc(l.id)}">Add here</button><button class="small danger" data-act="libdel" data-id="${esc(l.id)}" aria-label="Delete ${esc(l.name)} for good">✕</button></span></div>`).join('')}</div>`:`<p class="hint">${LIB.length?'All your saved characters are in this project.':'Characters you upload or save are kept here for every project.'}</p>`}<p class="hint">Saved characters stay on this computer until you delete them with ✕. Removing a character from a project keeps it here.</p>`})()}</div>
+    <div class="card"><h2>Assets</h2>
+    <div class="flex"><input id="as-name" placeholder="Name (optional)" aria-label="Asset name" autocomplete="off" style="flex:1">
+      <label>Type<select id="as-type">${ATYPES.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
+      <label class="btn main">Upload<input id="as-file" type="file" accept="image/*" multiple hidden></label></div>
+    <label class="row" style="margin-top:8px"><input type="checkbox" id="as-rolls">Rolls when it moves (for round things like a wheel or ball)</label>
+    ${ATYPES.map(([k,l])=>{const list=p.assets.filter(a=>(a.type||'other')===k);const built=k==='background'?[['park','Park'],['night','Night city']]:k==='prop'||k==='vehicle'?PROPS.filter(([id])=>k==='vehicle'?['bike','cycle','car'].includes(id):!['bike','cycle','car'].includes(id)):[];
+      return`<h3>${l} <span class="hint">(${list.length+built.length})</span></h3><div class="bgs">${built.map(([id,n])=>`<figure><canvas data-built="${k==='background'?id:'prop:'+id}" width="${k==='background'?540:300}" height="${k==='background'?960:300}" style="width:100%;aspect-ratio:${k==='background'?'9/16':'1'};border-radius:10px;border:1px solid var(--line)"></canvas><figcaption>${esc(n)} (built in)</figcaption></figure>`).join('')}
+      ${list.map(a=>`<figure><img src="${esc(a.img.url)}" alt="${esc(a.name)}" style="${k==='background'?'':'aspect-ratio:1;object-fit:contain'}"><figcaption>${esc(a.name)}${a.rolls?' · rolls':''}</figcaption><span class="flex"><select class="small" data-atype="${esc(a.id)}" aria-label="Change type">${ATYPES.map(([t,tl])=>`<option value="${t}"${t===k?' selected':''}>${tl}</option>`).join('')}</select><button class="small danger" data-act="delasset" data-id="${esc(a.id)}">Delete</button></span></figure>`).join('')}</div>${!list.length&&!built.length?'<p class="hint">None yet.</p>':''}`}).join('')}
+    <p class="hint">Backgrounds show in each scene's background list. Props and vehicles can join a scene's cast and move with drive, roll, bounce, spin, jump and turn. Characters ride a bike, cycle or car with "ride".</p></div></div>`;
+  thumbs();
+  const idir=$('imp-dir');if(idir)idir.onchange=e=>importFolder(e.target.files);const izip=$('imp-zip');if(izip)izip.onchange=e=>importZip(e.target.files[0]);
+  document.querySelectorAll('canvas[data-built]').forEach(c=>{const id=c.dataset.built,ctx=c.getContext('2d');cx=ctx;
+    if(id==='park')park(540,960,0);else if(id==='night'){W=540;night(540,960,0)}else{ctx.clearRect(0,0,300,300);ctx.save();ctx.translate(150,262);ctx.scale(.75,.75);
+      const pp=poseAt('x',0,{init:{x:{x:0,facing:1,sit:0}},lines:[]});pp.x=0;drawProp(thing(p,id),pp);ctx.restore()}});
+  document.querySelectorAll('[data-atype]').forEach(el=>el.onchange=()=>{const a=p.assets.find(x=>x.id===el.dataset.atype);a.type=el.value;save(p,1);tabAssets()});
+  $('as-file').onchange=async e=>{const type=$('as-type').value,rolls=$('as-rolls').checked;for(const f of e.target.files){toast('Uploading '+f.name+'…');const r=await upload(f,'image',type);if(!r)continue;
+    p.assets.push({id:rid(),name:(e.target.files.length===1&&$('as-name').value.trim())||f.name.replace(/\.\w+$/,''),type,rolls,img:r,created:Date.now()})}save(p,1);toast('Uploaded');tabAssets()};
+}
+function thumbs(){document.querySelectorAll('canvas[data-thumb]').forEach(c=>{const ch=cur().chars.find(x=>x.id===c.dataset.thumb);if(ch)drawThumb(c,ch)});
+  document.querySelectorAll('canvas[data-lthumb]').forEach(c=>{const ch=LIB.find(x=>x.id===c.dataset.lthumb);if(ch)drawThumb(c,ch)})}
+onImg=()=>{if(S.tab==='assets'&&S.view==='project')thumbs();if($('ed-prev')&&edit)edPreview()};
+// ----- character editor: pieces, joint marks and saved poses -----
+const PIECES=[['head','Head'],['body','Body'],['arm','Whole arm'],['upperarm','Upper arm'],['forearm','Forearm'],['hand','Hand'],['leg','Whole leg'],['thigh','Thigh'],['shin','Shin (lower leg)'],['foot','Foot']];
+const pieceName=k=>{const t=ptype(k);return((PIECES.find(x=>x[0]===t)||[0,t])[1])+(k.endsWith('_l')?' (left)':k.endsWith('_r')?' (right)':'')};
+const pieceOrder=(a,b)=>PIECES.findIndex(x=>x[0]===ptype(a))-PIECES.findIndex(x=>x[0]===ptype(b))||a.localeCompare(b);
+const JNAMES={head:[['a','Neck (where the head joins)']],body:[['a','Neck'],['b','Hip (middle)'],['sl','Left shoulder'],['sr','Right shoulder'],['hl','Left hip'],['hr','Right hip']],
+  arm:[['a','Shoulder'],['b','Elbow'],['c','Wrist']],leg:[['a','Hip'],['b','Knee'],['c','Ankle']],upperarm:[['a','Shoulder'],['b','Elbow']],forearm:[['a','Elbow'],['b','Wrist']],
+  thigh:[['a','Hip'],['b','Knee']],shin:[['a','Knee'],['b','Ankle']],hand:[['a','Wrist']],foot:[['a','Ankle']]};
+const JCOL={a:'#ff5a36',b:'#2f7de1',c:'#2bb673',sl:'#9b5de5',sr:'#f15bb5',hl:'#00a6a6',hr:'#e9a800'};
+const POSE_SL=[['sL','Left shoulder',-3.2,3.2],['eL','Left elbow',-3,3],['sR','Right shoulder',-3.2,3.2],['eR','Right elbow',-3,3],['hL','Left hip',-2,2],['kL','Left knee',-2.6,2.6],['hR','Right hip',-2,2],['kR','Right knee',-2.6,2.6],['lean','Lean',-1.2,1.2],['headTilt','Head tilt',-.9,.9]];
+const BENT={sL:-.95,eL:-1.2,sR:.55,eR:1.25,hL:-.35,kL:.6,hR:.3,kR:.15};
+let edit=null,jed=null,edPose={},edDrag=null,edRaf=0;
+function bodyInv(im,ref,[x,y]){const iw=im.naturalWidth,ih=im.naturalHeight,a=JP(ref,'body','a'),b=JP(ref,'body','b'),A=[a[0]*iw,a[1]*ih],B=[b[0]*iw,b[1]*ih],li=Math.hypot(B[0]-A[0],B[1]-A[1])||1,
+  u=[(B[0]-A[0])/li,(B[1]-A[1])/li],k=TOR/li,t=(y+TOR)/k,v=-x/(k*pw(ref)),n=[-u[1],u[0]];return[(A[0]+u[0]*t+n[0]*v)/iw,(A[1]+u[1]*t+n[1]*v)/ih]}
+function defJ(t,n,ref){if(t==='body'&&['sl','sr','hl','hr'].includes(n)){const im=img(ref);if(!im)return[.5,.5];return bodyInv(im,ref,{sl:[-SH,-TOR+14],sr:[SH,-TOR+14],hl:[-18,0],hr:[18,0]}[n])}return PDEF[t][n]}
+function edPoseP(){const p=poseAt('x',0,{init:{x:{x:150,facing:0,sit:0}},lines:[]});Object.assign(p,edPose);p.x=150;return p}
+function edPreview(){cancelAnimationFrame(edRaf);edRaf=requestAnimationFrame(edDraw)}
+function edDraw(){const c=$('ed-prev');if(!c||!edit)return;const posing=S.edPoseOpen&&edit.kind!=='image';
+  drawThumb(c,edit,Object.keys(edPose).length||posing?edPoseP():(jed?{...edPoseP(),...BENT}:null));
+  if(posing){const ctx=c.getContext('2d'),J=rigJoints(edPoseP());ctx.save();for(const [j,key] of HANDLES){const X=150+J[j][0]*.82,Y=388+J[j][1]*.82;ctx.beginPath();ctx.arc(X,Y,edDrag===key?11:9,0,7);
+    ctx.fillStyle=edDrag===key?'#ff5a36':key in edPose?'#2bb673':'#ffd23f';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#1d1b22';ctx.stroke()}ctx.restore()}
+  const h=$('ed-pv-hint');if(h)h.textContent=posing?'Drag the dots to pose.':jed?'Shown with bent arms and legs, so you can check the joints.':'';
+  if(jed)drawJed()}
+const cpt=(c,e)=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/(r.width||c.width),y:(e.clientY-r.top)*c.height/(r.height||c.height)}};
+function pcList(){const el=$('pc-list');if(!el)return;const ks=Object.keys(edit.parts).filter(k=>edit.parts[k]).sort(pieceOrder);
+  el.innerHTML=ks.length?ks.map(k=>`<div class="prow"><img class="thumb" src="${esc(edit.parts[k].url)}" alt=""><span class="pname">${esc(pieceName(k))}${edit.parts[k].j?'<small>joints marked</small>':''}</span><button class="small" data-act="pjoint" data-id="${esc(k)}">Mark joints</button><button class="small danger" data-act="pdel" data-id="${esc(k)}" aria-label="Remove ${esc(pieceName(k))}">✕</button></div>`).join(''):'<p class="hint">No pictures yet. Pick a piece, then choose its picture.</p>'}
+function openJed(key){const ref=edit.parts[key];if(!ref)return;const t=ptype(key);ref.j=ref.j||{};if((t==='arm'||t==='leg')&&!ref.j.mode)ref.j.mode='one';jed={key,t,drag:null};
+  const box=$('jed'),lim=t==='arm'||t==='leg';box.hidden=false;
+  box.innerHTML=`<h3>Mark joints: ${esc(pieceName(key))}</h3><p class="hint" style="margin-top:0">Drag each dot onto its spot on the picture. The preview bends at these points.</p>
+   <canvas id="jcv" width="360" height="360" aria-label="Picture with joint dots"></canvas>
+   <div class="flex">${lim?`<label>This picture is<select id="j-mode"><option value="one"${ref.j.mode!=='split'?' selected':''}>One piece, used for the upper and lower ${t}</option><option value="split"${ref.j.mode==='split'?' selected':''}>The whole ${t}, cut at the ${t==='arm'?'elbow':'knee'}</option></select></label>`:''}
+    <label>${['head','hand','foot'].includes(t)?'Size':t==='body'?'Width':'Thickness'}<input type="range" id="j-s" min="0.4" max="2.5" step="0.05" value="${esc(ref.j.s||1)}"></label>
+    ${t==='foot'?`<label>Toes point<select id="j-faces">${['right','left','front'].map(f=>`<option${(ref.j.faces||'right')===f?' selected':''}>${f}</option>`).join('')}</select></label>`:''}</div>
+   <div class="flex" style="margin-top:6px"><button class="small" data-act="jreset">Reset dots</button><button class="small main" data-act="jdone">Done</button></div>`;
+  const mo=$('j-mode');if(mo)mo.onchange=()=>{ref.j.mode=mo.value;edPreview()};
+  $('j-s').oninput=e=>{ref.j.s=+e.target.value;edPreview()};
+  const fa=$('j-faces');if(fa)fa.onchange=()=>{ref.j.faces=fa.value;edPreview()};
+  const c=$('jcv');
+  c.onpointerdown=e=>{const q=cpt(c,e);let best=null,bd=26;for(const pt of jedPts()){const [X,Y]=jedXY(pt.v),d=Math.hypot(q.x-X,q.y-Y);if(d<bd){bd=d;best=pt.n}}if(best){jed.drag=best;try{c.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()}};
+  c.onpointermove=e=>{if(!jed||!jed.drag||!jed.fit)return;const q=cpt(c,e),f=jed.fit;ref.j[jed.drag]=[+clamp((q.x-f.ox)/(f.iw*f.f),-.3,1.3).toFixed(3),+clamp((q.y-f.oy)/(f.ih*f.f),-.3,1.3).toFixed(3)];edPreview()};
+  c.onpointerup=c.onpointercancel=()=>{if(jed)jed.drag=null;edPreview()};
+  pcList();edPreview();box.scrollIntoView?.({block:'nearest'})}
+function jedPts(){const ref=edit.parts[jed.key],t=jed.t,one=(t==='arm'||t==='leg')&&ref.j.mode!=='split';
+  return JNAMES[t].filter(([n])=>!(one&&n==='b')).map(([n,l])=>({n,l:one?(n==='a'?(t==='arm'?'Top (shoulder end)':'Top (hip end)'):(t==='arm'?'Bottom (hand end)':'Bottom (foot end)')):l,v:ref.j[n]||defJ(t,n,ref),set:!!ref.j[n]}))}
+const jedXY=v=>{const f=jed.fit||{ox:0,oy:0,iw:1,ih:1,f:1};return[f.ox+v[0]*f.iw*f.f,f.oy+v[1]*f.ih*f.f]};
+function drawJed(){const c=$('jcv');if(!c||!jed)return;const ref=edit.parts[jed.key],im=img(ref),g=c.getContext('2d');g.clearRect(0,0,360,360);
+  for(let y=0;y<360;y+=20)for(let x=0;x<360;x+=20){g.fillStyle=((x+y)/20)%2?'#e9eef2':'#f8fafb';g.fillRect(x,y,20,20)}
+  if(!im){g.fillStyle='#555';g.font='600 16px Nunito,sans-serif';g.fillText('Loading picture…',120,180);return}
+  const iw=im.naturalWidth,ih=im.naturalHeight,f=Math.min(300/iw,300/ih);jed.fit={f,iw,ih,ox:(360-iw*f)/2,oy:(360-ih*f)/2};g.drawImage(im,jed.fit.ox,jed.fit.oy,iw*f,ih*f);
+  const pts=jedPts(),chain=pts.filter(p=>['a','b','c'].includes(p.n));g.strokeStyle='rgba(29,27,34,.55)';g.lineWidth=2;g.setLineDash([6,5]);g.beginPath();chain.forEach((p,i)=>{const [X,Y]=jedXY(p.v);i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke();g.setLineDash([]);
+  if(jed.t==='arm'||jed.t==='leg'){if(ref.j.mode==='split'){const b=pts.find(p=>p.n==='b');if(b){const [X,Y]=jedXY(b.v);g.strokeStyle='rgba(255,90,54,.8)';g.beginPath();g.moveTo(X-40,Y);g.lineTo(X+40,Y);g.stroke()}}}
+  g.font='800 13px Nunito,sans-serif';g.textBaseline='middle';
+  for(const p of pts){const [X,Y]=jedXY(p.v);g.beginPath();g.arc(X,Y,jed.drag===p.n?11:9,0,7);g.fillStyle=JCOL[p.n]||'#ff5a36';g.globalAlpha=p.set?1:.75;g.fill();g.globalAlpha=1;g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke();
+    const tw=g.measureText(p.l).width,lx=clamp(X+14,4,356-tw-8);g.fillStyle='rgba(29,27,34,.82)';g.beginPath();g.roundRect(lx-4,Y-10,tw+8,20,6);g.fill();g.fillStyle='#fff';g.fillText(p.l,lx,Y)}}
+function pzList(){const el=$('pz-list');if(!el)return;el.innerHTML=edit.poses.length?`<div class="plist">${edit.poses.map((z,i)=>`<div class="prow"><span class="pname">${esc(z.name)}<small>${esc(edit.name)}: pose ${esc(z.name)}</small></span><button class="small" data-act="pzshow" data-id="${i}">Show</button><button class="small danger" data-act="pzdel" data-id="${i}" aria-label="Delete pose ${esc(z.name)}">✕</button></div>`).join('')}</div>`:'<p class="hint">No saved poses yet.</p>';
+  const s=document.querySelector('#ed-poses .sum');if(s)s.textContent=edit.poses.length+' saved'}
+function pzSync(){document.querySelectorAll('[data-pz]').forEach(r=>{r.value=edPose[r.dataset.pz]??POSE0[r.dataset.pz]})}
+// a pose saved while editing a character that already exists is kept at once
+function pzKeep(){const p=cur(),c=p&&p.chars.find(x=>x.id===edit.id);if(!c)return;c.poses=JSON.parse(JSON.stringify(edit.poses));save(p,1);libPut(c);libSync()}
+function openEditor(ch){
+  edit=JSON.parse(JSON.stringify(ch));edit.colors={...RIGDEF,...(edit.colors||{})};edit.parts=edit.parts||{};edit.poses=edit.poses||[];jed=null;edPose={};edDrag=null;
+  const m=$('mbody'),k=edit.kind;
+  m.innerHTML=`<h2>${ch.isNew?'Add character':'Edit '+esc(ch.name)}</h2>
+    <div class="ed"><div><canvas id="ed-prev" width="300" height="400" aria-label="Character preview"></canvas><p class="hint" id="ed-pv-hint"></p></div><div class="stack">
+    <label>Name (used in the script)<input id="ed-name" value="${esc(edit.name)}" autocomplete="off"></label>
+    <label>Type<select id="ed-kind"><option value="rig"${k==='rig'?' selected':''}>Cartoon (drawn for you)</option><option value="image"${k==='image'?' selected':''}>One image</option><option value="parts"${k==='parts'?' selected':''}>Body parts</option></select></label>
+    ${k!=='prop'?`<label>Look<select id="ed-look"><option value="3d"${(edit.look||'3d')!=='flat'?' selected':''}>3D shading and soft shadow</option><option value="flat"${edit.look==='flat'?' selected':''}>Flat</option></select></label>`:''}
+    <div id="ed-rig" ${k==='image'?'hidden':''}><div class="flex">${[['skin','Skin'],['shirt','Shirt'],['pants','Pants'],['hair','Hair'],['shoe','Shoes']].map(([c,l])=>`<label>${l}<input type="color" data-col="${c}" value="${esc(edit.colors[c])}"></label>`).join('')}
+      <label class="row"><input type="checkbox" id="ed-long" ${edit.colors.long?'checked':''}>Long hair</label></div>${k==='parts'?'<p class="hint">Pieces you leave out are drawn in these colors.</p>':''}</div>
+    <div id="ed-img" ${k==='image'?'':'hidden'}><div class="flex"><label class="btn ghost">Choose image<input type="file" accept="image/*" id="ed-file" hidden></label>
+      <label>Image faces<select id="ed-faces">${['right','left','front'].map(f=>`<option${(edit.faces||'right')===f?' selected':''}>${f}</option>`).join('')}</select></label></div>
+      <p class="hint">A PNG with a see-through background looks best. It flips when the character turns.</p></div>
+    <div id="ed-parts" ${k==='parts'?'':'hidden'}><h3 style="margin-top:0">Body part pictures</h3>
+      <div class="flex"><label>Piece<select id="pc-type">${PIECES.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>
+        <label>Side<select id="pc-side"><option value="">Both sides</option><option value="_l">Left only</option><option value="_r">Right only</option></select></label>
+        <label class="btn ghost">Choose picture<input type="file" accept="image/*" id="pc-file" hidden></label></div>
+      <div class="plist" id="pc-list"></div>
+      <p class="hint">Easiest: head, body, arm and leg. For an arm or leg picture that shows the whole limb, press Mark joints and pick "cut at the elbow" (or knee). You can also add separate upper arm, forearm, hand, thigh, shin and foot pictures, and left or right ones. Left and right mean the sides of the screen.</p>
+      <div id="jed" class="jed" hidden></div></div>
+    ${k!=='image'?`<details class="fold" id="ed-poses"${S.edPoseOpen?' open':''}><summary><b>Poses</b><span class="sum">${edit.poses.length} saved</span></summary>
+      <p class="hint" style="margin-top:4px">Drag the dots on the picture or move the sliders, then name the pose and save it. In a script, write <b>${esc(edit.name)}: pose hands up</b>, or just <b>${esc(edit.name)}: hands up</b>.</p>
+      <div class="psl">${POSE_SL.map(([kk,l,a,b])=>`<label>${l}<input type="range" data-pz="${kk}" min="${a}" max="${b}" step="0.01" value="${POSE0[kk]}"></label>`).join('')}</div>
+      <div class="flex"><input id="pz-name" placeholder="Pose name, like hands up" aria-label="Pose name" autocomplete="off" style="flex:1;min-width:150px"><button class="small main" data-act="pzsave">Save pose</button><button class="small ghost" data-act="pzclear">Back to normal</button></div>
+      <div id="pz-list"></div></details>`:''}
+    <label>Voice${voiceSel('id="ed-voice"',edit.voice||defVoice())}</label>
+    </div></div>
+    <div class="flex" style="margin-top:14px"><button class="main" data-act="savec">Save</button><button class="ghost" data-act="closem">Cancel</button>${ch.isNew?'':'<span style="flex:1"></span><button class="danger" data-act="delc">Remove from project</button>'}</div>`;
+  $('modal').hidden=false;pcList();pzList();edPreview();
+  $('ed-name').oninput=e=>{edit.name=e.target.value};
+  const lk=$('ed-look');if(lk)lk.onchange=()=>{edit.look=lk.value;edPreview()};
+  $('ed-voice').onchange=e=>{let v=e.target.value;if(v==='__other'){v=(prompt('Piper voice name, like hi_IN-rohan-medium')||'').trim();if(!v){e.target.value=edit.voice;return}}edit.voice=v};
+  $('ed-kind').onchange=e=>{edit.kind=e.target.value;const keep=JSON.parse(JSON.stringify(edit));openEditor({...keep,isNew:ch.isNew,name:keep.name});};
+  m.querySelectorAll('[data-col]').forEach(i=>i.oninput=e=>{edit.colors[i.dataset.col]=e.target.value;edPreview()});
+  const lg=$('ed-long');if(lg)lg.onchange=e=>{edit.colors.long=e.target.checked;edPreview()};
+  const fa=$('ed-faces');if(fa)fa.onchange=e=>{edit.faces=e.target.value;edPreview()};
+  const fi=$('ed-file');if(fi)fi.onchange=async e=>{const f=e.target.files[0];if(!f)return;toast('Uploading…');const r=await upload(f);if(r){edit.img=r;toast('Uploaded');edPreview()}};
+  const pf=$('pc-file');if(pf)pf.onchange=async e=>{const f=e.target.files[0];if(!f)return;const key=$('pc-type').value+$('pc-side').value;toast('Uploading…');const r=await upload(f);e.target.value='';
+    if(r){edit.parts[key]=r;toast('Added '+pieceName(key));pcList();edPreview();if(['arm','leg'].includes(ptype(key)))openJed(key)}};
+  m.querySelectorAll('[data-pz]').forEach(r=>r.oninput=()=>{edPose[r.dataset.pz]=+r.value;edPreview()});
+  const ps=$('ed-poses');if(ps)ps.ontoggle=()=>{S.edPoseOpen=ps.open;edPreview()};
+  const pv=$('ed-prev');
+  pv.onpointerdown=e=>{if(!S.edPoseOpen||edit.kind==='image')return;const q=cpt(pv,e),J=rigJoints(edPoseP());let best=null,bd=26;
+    for(const [j,key] of HANDLES){const d=Math.hypot(q.x-(150+J[j][0]*.82),q.y-(388+J[j][1]*.82));if(d<bd){bd=d;best=key}}if(best){edDrag=best;try{pv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();edPreview()}};
+  pv.onpointermove=e=>{if(!edDrag)return;const q=cpt(pv,e),p=edPoseP();poseCalc(edDrag,p,rigJoints(p),(q.x-150)/.82,(q.y-388)/.82,edPose);pzSync();edPreview()};
+  pv.onpointerup=pv.onpointercancel=()=>{if(edDrag){edDrag=null;edPreview()}};
+}
+function closeModal(){$('modal').hidden=true;$('mbody').innerHTML='';edit=null;jed=null;edPose={}}
+
+// ----- scenes tab -----
+let player=null;
+function tabScenes(){
+  const p=cur(),sc=curScene();S.sid=sc.id;S.fold=S.fold||{};const idx=p.scenes.indexOf(sc);
+  const bgOpts=[['park','Park (built in)'],['night','Night city (built in)'],['plain','Plain color'],...p.assets.filter(a=>a.type==='background').map(b=>[b.id,b.name])];
+  const bgName=(bgOpts.find(x=>x[0]===(sc.bg||'park'))||[0,'Background'])[1].replace(' (built in)',''),trName=(TRANS.find(x=>x[0]===(sc.trans||'none'))||TRANS[0])[1];
+  $('tab').innerHTML=`<div class="cols">
+   <div class="scenes"><div class="shead"><h2>Scenes</h2><button class="small" data-act="adds" title="Add a scene">+ Add</button></div>
+    <div class="slist">${p.scenes.map((s,i)=>`<button data-act="pick" data-id="${esc(s.id)}" aria-current="${s.id===sc.id}" title="${esc(s.name)}"><span class="sn">${i+1}</span><span class="st">${esc(s.name)}</span>${i&&s.trans&&s.trans!=='none'?'<span class="stx" title="Has a transition">⇢</span>':''}</button>`).join('')}</div>
+    <div class="sbar"><button class="icon" data-act="ups" title="Move up" aria-label="Move scene up"${idx<1?' disabled':''}>↑</button><button class="icon" data-act="downs" title="Move down" aria-label="Move scene down"${idx>=p.scenes.length-1?' disabled':''}>↓</button><button class="icon" data-act="dups" title="Copy scene" aria-label="Copy scene">⧉</button><button class="icon danger" data-act="dels" title="Delete scene" aria-label="Delete scene"${p.scenes.length<2?' disabled':''}>✕</button></div>
+    <div class="mfbar"><label class="btn small ghost" title="Add every scene from a manifest.json, or a zip with its pictures">Import manifest<input type="file" data-manifest="add" accept=".json,.zip,image/*" multiple hidden></label><button class="small ghost" data-act="mfexport" title="Save all scenes of this project as a manifest file">Export manifest</button></div></div>
+   <div class="stagewrap">${stageHtml(p)}</div>
+   <div class="stack side">
+    <details class="card fold" id="f-setup"${S.fold.setup?' open':''}><summary><b>Scene setup</b><span class="sum">${esc(bgName)} · <span id="castn">${sc.cast.length}</span> in cast${idx?' · '+esc(trName):''}</span></summary>
+     <div class="flex" style="margin-top:8px"><label style="flex:1;min-width:120px">Scene name<input id="s-name" value="${esc(sc.name)}" autocomplete="off"></label>
+      <label>Background<select id="s-bg">${bgOpts.map(([v,l])=>`<option value="${esc(v)}"${(sc.bg||'park')===v?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+      ${sc.bg==='plain'?`<label>Color<input type="color" id="s-color" value="${esc(sc.color||'#bfe3ee')}"></label>`:''}</div>
+     ${idx?`<div class="flex" style="margin-top:6px"><label style="flex:1">Transition from scene ${idx}<select id="s-trans">${TRANS.map(([v,l])=>`<option value="${v}"${(sc.trans||'none')===v?' selected':''}>${l}</option>`).join('')}</select></label>
+      <label>Length<select id="s-transd">${[.3,.6,1,1.5,2].map(v=>`<option value="${v}"${(+sc.transD||.6)===v?' selected':''}>${v}s</option>`).join('')}</select></label>
+      <button class="small ghost" data-act="prevtrans"${(sc.trans||'none')==='none'?' disabled':''}>Preview</button></div>`:'<p class="hint">Scenes after this one can start with a transition, like a fade or zoom.</p>'}
+     <h3>Cast</h3>
+     <div class="cast chead"><span>Character</span><span>Name in script</span><span>Start %</span><span>Size %</span><span></span></div>
+     <div id="castrows">${castRows(p,sc)}</div>
+     <button class="small" data-act="addcast">Add a character or prop</button></details>
+    <div class="card"><div class="shead"><h2>Script</h2><span class="hint" style="margin:0" id="s-len"></span></div>
+     <textarea id="s-script" class="script" spellcheck="false" aria-label="Scene script">${esc(sc.script)}</textarea><ul class="err" id="errs"></ul><p class="hint" id="casthint" role="status" hidden></p>
+     <div class="mtools"><input id="m-find" type="search" placeholder="Find a move" aria-label="Find a move" autocomplete="off" value="${esc(S.mfind||'')}"><label class="row">for<select id="m-who" aria-label="Who the move is for">${whoOpts(sc)}</select></label></div>
+     <div class="mtabs" role="tablist">${MGROUPS.map(([k,l])=>`<button role="tab" aria-selected="${(S.mgrp||'moves')===k}" data-act="mgrp" data-id="${k}">${l}</button>`).join('')}</div>
+     <div class="moves" id="m-list"></div>
+     <details class="help"><summary>How to write a script</summary><p class="hint">One move per line as <b>Name: move</b>. Start a line with <b>+</b> to run it at the same time as the line above. Left and right mean the sides of the screen. Lines starting with # are notes. Add <b>2s</b> at the end to set how long a move takes.</p>
+      <p class="hint"><b>Camera:</b> lines move the view: zoom in on Name, zoom 2, zoom out, pan left, follow Name, shake, reset. <b>FX:</b> lines add screen effects.</p>
+      <p class="hint">Saved poses: <b>Name: pose hands up</b>. Make them in Characters, Edit, Poses, or with Pose mode under the stage. Face moves change the drawn cartoon face; on an uploaded head picture only tilt, tense, shiver, shrug, laugh and snore show.</p></details></div>
+   </div></div>`;
+  const f=$('f-setup');f.ontoggle=()=>{S.fold.setup=f.open};
+  $('s-name').oninput=e=>{sc.name=e.target.value;save(p);const b=document.querySelector(`[data-act=pick][data-id="${CSS.escape(sc.id)}"] .st`);if(b)b.textContent=sc.name};
+  $('s-bg').onchange=e=>{sc.bg=e.target.value;save(p);tabScenes()};
+  const sc2=$('s-color');if(sc2)sc2.oninput=e=>{sc.color=e.target.value;save(p)};
+  const tr=$('s-trans');if(tr){tr.onchange=()=>{sc.trans=tr.value;save(p);tabScenes()};$('s-transd').onchange=e=>{sc.transD=+e.target.value;save(p)}}
+  let deb;$('s-script').oninput=e=>{sc.script=e.target.value;clearTimeout(deb);deb=setTimeout(()=>{autoCast(p,sc);save(p);rebuild(false);scriptLen()},250)};
+  bindCast(p,sc);
+  $('m-find').oninput=e=>{S.mfind=e.target.value;renderMoves()};$('m-who').onchange=e=>{S.mwho=e.target.value;renderMoves()};
+  const all=p.playAll&&p.scenes.length>1;startStage(all?p.scenes:[sc],false);
+  if(all){const sg=player.segs.find(x=>x.sc===sc);if(sg)player.t=sg.start;$('drag-hint').textContent='Turn off "Play all scenes" to drag or pose characters.';$('posemode').disabled=true}
+  const pa=$('playall');if(pa)pa.onchange=()=>{p.playAll=pa.checked?1:0;save(p);tabScenes()};
+  renderMoves();scriptLen();
+}
+function castRows(p,sc){
+  const castOpts=[['Characters',p.chars.map(c=>[c.id,c.name])],['Built-in props',PROPS.map(([k,l])=>['prop:'+k,l])],['Your props and vehicles',p.assets.filter(a=>a.type==='prop'||a.type==='vehicle').map(a=>[a.id,a.name])]];
+  return sc.cast.map((c,i)=>`<div class="cast"><select data-cast="${i}" data-k="charId" aria-label="Character or prop">${castOpts.filter(g=>g[1].length).map(([g,l])=>`<optgroup label="${g}">${l.map(([v,n])=>`<option value="${esc(v)}"${v===c.charId?' selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>
+       <input data-cast="${i}" data-k="alias" value="${esc(c.alias)}" aria-label="Name in script" autocomplete="off"><input data-cast="${i}" data-k="x" type="number" min="0" max="100" value="${esc(c.x)}" aria-label="Start position"><input data-cast="${i}" data-k="size" type="number" min="20" max="300" value="${esc(c.size)}" aria-label="Size"><button class="icon danger" data-act="delcast" data-id="${i}" aria-label="Remove from scene">✕</button></div>`).join('')}
+function bindCast(p,sc){
+  document.querySelectorAll('[data-cast]').forEach(el=>el.oninput=e=>{const c=sc.cast[+el.dataset.cast],k=el.dataset.k;c[k]=el.type==='number'?+el.value:el.value;
+    if(k==='charId'){const ch=thing(p,c.charId);if(ch){c.alias=ch.name;tabScenes()}}save(p);rebuild(false);if(k==='alias')renderMoves()});}
+const whoOpts=sc=>sc.cast.map(c=>`<option${c.alias===S.mwho?' selected':''}>${esc(c.alias)}</option>`).join('');
+// ----- a script line for a saved character puts that character in the scene's cast -----
+const SPECIAL=new Set(['camera','cam','fx']),lc=s=>String(s??'').trim().toLowerCase();
+function scriptNames(txt){const m=new Map();for(const raw of String(txt||'').split('\n')){let s=raw.trim();if(!s||s[0]==='#')continue;if(s[0]==='+')s=s.slice(1).trim();
+  const r=/^([^:]+):\s*(.+)$/.exec(s);if(!r)continue;const n=r[1].trim(),k=lc(n);if(k&&!SPECIAL.has(k)&&!m.has(k))m.set(k,n)}return m}
+// finds a character by name, then by a "Name in script" used in other scenes: this project first, then saved characters
+function findChar(p,k){
+  const aliasIn=q=>{for(const s of q.scenes)for(const c of s.cast||[])if(lc(c.alias)===k){const ch=q.chars.find(x=>x.id===c.charId);if(ch)return{ch,alias:c.alias.trim()}}return null};
+  const own=p.chars.find(c=>lc(c.name)===k);if(own)return{ch:own,alias:own.name.trim()};
+  const al=aliasIn(p);if(al)return al;
+  let l=LIB.find(x=>lc(x.name)===k),alias=l&&l.name.trim();
+  if(!l)for(const q of S.projects){if(q===p)continue;const f=aliasIn(q);l=f&&f.ch.libId&&LIB.find(x=>x.id===f.ch.libId);if(l){alias=f.alias;break}}
+  if(!l)return null;const have=p.chars.find(c=>c.libId===l.id);
+  return have?{ch:have,alias}:{ch:{...JSON.parse(JSON.stringify(l)),id:rid(),libId:l.id},alias,add:1}}
+function freeSpot(cast){if(!cast.length)return 50;const xs=cast.map(c=>+c.x||50);let best=50,bd=-1;
+  for(const x of[50,45,55,40,60,35,65,30,70,25,75,20,80,15,85]){const d=Math.min(...xs.map(v=>Math.abs(v-x)));if(d>bd){bd=d;best=x}}return best}
+function autoCast(p,sc){
+  const have=new Set(sc.cast.map(c=>{const ch=thing(p,c.charId);return ch?lc(c.alias||ch.name):''})),added=[],notes=[];
+  for(const [k,n] of scriptNames(sc.script)){if(have.has(k))continue;const f=findChar(p,k);
+    if(!f){notes.push(`No saved character matches "${n}". Check the spelling, or add it in Scene setup.`);continue}
+    const inCast=sc.cast.find(c=>c.charId===f.ch.id);
+    if(inCast){notes.push(`${f.ch.name} is already in this scene as "${inCast.alias||f.ch.name}". Use that name in the script.`);continue}
+    if(f.add)p.chars.push(f.ch);
+    const prev=p.scenes.flatMap(s=>s.cast||[]).find(c=>c.charId===f.ch.id);
+    sc.cast.push({charId:f.ch.id,alias:f.alias,x:freeSpot(sc.cast),size:prev&&+prev.size||100});have.add(k);added.push(f.alias)}
+  if(S.tab!=='scenes'||curScene()!==sc||!$('castrows'))return;
+  if(added.length){notes.unshift(`Added ${added.join(', ')} to this scene's cast.`);$('castrows').innerHTML=castRows(p,sc);bindCast(p,sc);$('castn').textContent=sc.cast.length;$('m-who').innerHTML=whoOpts(sc);renderMoves()}
+  const h=$('casthint');h.textContent=notes.join(' ');h.hidden=!notes.length}
+// ----- manifest.json: a whole story (every scene with its background, transition, cast and script) in one file -----
+const baseName=s=>String(s).split('/').pop(),noExt=s=>s.replace(/\.[^.]+$/,''),num=(v,d,a,b)=>{const n=parseFloat(v);return isFinite(n)?clamp(n,a,b):d};
+async function readManifest(fl){
+  const zip=fl.find(f=>/\.zip$/i.test(f.name));
+  if(zip){if(!LOCAL)throw new Error('A zip needs the local version. Pick manifest.json and its pictures instead.');
+    const r=await api('/api/import_zip?manifest=1',{method:'POST',body:zip}),files=(r.files||[]).map(x=>({path:x.path,ref:{id:x.id,url:x.url}}));
+    if(!r.manifest){files.forEach(f=>dropAsset(f.ref));throw new Error('Please close Puppet Studio and start it again, then retry.')}
+    return{m:r.manifest.json,dir:r.manifest.path.split('/').slice(0,-1).join('/'),files}}
+  const js=fl.find(f=>/\.json$/i.test(f.name));if(!js)throw new Error('Pick a manifest.json, or a zip that has one.');
+  let m;try{m=JSON.parse((await js.text()).replace(/^\uFEFF/,''))}catch(e){throw new Error('manifest.json is not valid JSON: '+e.message)}
+  return{m,dir:'',files:fl.filter(f=>f.type.startsWith('image/')).map(f=>({path:f.name,file:f}))}}
+function checkManifest(m){if(!m||typeof m!=='object'||!Array.isArray(m.scenes)||!m.scenes.length)throw new Error('This file has no "scenes" list, so it is not a Puppet Studio manifest.');
+  if(m.scenes.length>200)throw new Error('A manifest can have up to 200 scenes.');if(m.scenes.some(s=>!s||typeof s!=='object'||Array.isArray(s)))throw new Error('Every scene in the manifest must be a { … } block.')}
+const mfFile=({dir,files},v)=>{const k=lc(v).replace(/\\/g,'/').replace(/^\.\//,''),full=lc(dir?dir+'/'+k:k);return files.find(f=>lc(f.path)===full)||files.find(f=>lc(baseName(f.path))===baseName(k))||files.find(f=>lc(noExt(baseName(f.path)))===k)};
+// pictures the manifest names that were not picked with it and are not in any project yet
+function mfMissing(got){const out=new Set(),isPic=v=>/\.(png|jpe?g|webp|gif|svg)$/i.test(v),has=(v,types)=>{const k=lc(noExt(baseName(v)));return S.projects.some(q=>(q.assets||[]).some(a=>types.includes(a.type)&&(lc(a.name)===lc(v)||lc(a.name)===k)))};
+  for(const s of got.m.scenes){const b=String(s.background??'').trim();if(isPic(b)&&!mfFile(got,b)&&!has(b,['background']))out.add(baseName(b));
+    for(const e of Array.isArray(s.cast)?s.cast:[])if(e&&typeof e.image==='string'&&e.image&&!mfFile(got,e.image)&&!has(String(e.character||e.name||''),['prop','vehicle']))out.add(baseName(e.image))}return[...out]}
+// adds the scenes to project p and returns them, with a list of things to look at
+async function buildManifest(p,{m,dir,files}){
+  const warn=[],scenes=[],made=new Map();
+  const fileFor=v=>mfFile({dir,files},v);
+  const asset=async(f,type,name,rolls)=>{const key=type+'|'+f.path+'|'+lc(name);if(made.has(key))return made.get(key);if(!f.ref)f.ref=await upload(f.file,'image',type);if(!f.ref)return null;
+    let ref=f.ref;if(f.used)ref=await copyRef(f.ref,f.path,type)||ref;f.used=1;const a={id:rid(),name,type,rolls:!!rolls,img:ref,created:Date.now()};p.assets.push(a);made.set(key,a);return a};
+  // every asset owns its picture file, so deleting one project never breaks another
+  const copyRef=async(ref,name,type)=>{try{const b=await(await fetch(ref.url)).blob();return await upload(new File([b],baseName(ref.id||name),{type:b.type}),'image',type)}catch(e){return null}};
+  const named=async(v,types)=>{const k=lc(noExt(baseName(v))),hit=q=>(q.assets||[]).find(a=>types.includes(a.type)&&(lc(a.name)===lc(v)||lc(a.name)===k)),own=hit(p);if(own)return own;
+    for(const q of S.projects){if(q===p)continue;const o=hit(q);if(!o||!o.img)continue;const ref=await copyRef(o.img,o.name,o.type);if(!ref)return null;const a={...o,id:rid(),img:ref,created:Date.now()};p.assets.push(a);return a}return null};
+  for(const [i,s] of m.scenes.entries()){
+    const nm=String(s.name||'').trim().slice(0,80)||'Scene '+(p.scenes.length+scenes.length+1),sc={id:rid(),name:nm,bg:'park',color:'#bfe3ee',cast:[],script:'',sfx:[]},W1=t=>warn.push(`${nm}: ${t}`);
+    const bg=String(s.background??'').trim(),b=lc(bg);
+    if(/^#[0-9a-f]{6}$/.test(b)){sc.bg='plain';sc.color=b}
+    else if(b==='plain'){sc.bg='plain';if(/^#[0-9a-f]{6}$/i.test(s.color||''))sc.color=s.color}
+    else if(b==='night'||b==='night city')sc.bg='night';
+    else if(b&&b!=='park'){const f=fileFor(bg),a=f?await asset(f,'background',nice(noExt(baseName(f.path)))):await named(bg,['background']);
+      if(a)sc.bg=a.id;else W1(`background "${bg}" was not found, so Park is used. Put the picture in the zip next to manifest.json.`)}
+    const tr=lc(s.transition);if(tr&&tr!=='none'&&tr!=='cut'){const t=TRANS.find(x=>x[0]===tr||lc(x[1])===tr);if(t)sc.trans=t[0];else W1(`transition "${s.transition}" is not known. Use ${TRANS.map(x=>x[0]).join(', ')}.`)}
+    if(s.transition_seconds!==undefined)sc.transD=num(s.transition_seconds,.6,.1,3);
+    sc.script=(Array.isArray(s.script)?s.script:[s.script??'']).map(x=>String(x)).join('\n');
+    for(const raw of Array.isArray(s.cast)?s.cast:[]){const e=typeof raw==='string'?{character:raw}:raw||{},who=String(e.character||e.name||'').trim(),k=lc(who);if(!who){W1('a cast entry has no character name.');continue}
+      let id=null,alias=who;const type=e.type==='vehicle'?'vehicle':'prop';
+      if(e.image){const f=fileFor(e.image),a=f&&await asset(f,type,who,e.rolls);if(a)id=a.id;else W1(`picture "${e.image}" for ${who} was not found.`)}
+      if(!id){const f=findChar(p,k);if(f){if(f.add)p.chars.push(f.ch);id=f.ch.id;alias=f.alias}}
+      if(!id){const q=PROPS.find(x=>x[0]===k||lc(x[1])===k);if(q){id='prop:'+q[0];alias=q[1]}}
+      if(!id){const a=await named(who,['prop','vehicle']);if(a){id=a.id;alias=a.name}}
+      if(!id&&(k==='ravi'||k==='meera')){const c=newProject('').chars.find(x=>lc(x.name)===k);p.chars.push(c);id=c.id;alias=c.name}
+      if(!id){W1(`no saved character or prop is called "${who}", so it was left out.`);continue}
+      sc.cast.push({charId:id,alias:String(e.as||alias).trim(),x:e.x===undefined?freeSpot(sc.cast):num(e.x,50,1,100),size:num(e.size,100,20,300)})}
+    autoCast(p,sc);
+    const known=new Set([...(SOUNDS.mine||[]),...(SOUNDS.builtin||[])].map(x=>lc(x&&x.name||x)));
+    for(const x of Array.isArray(s.sounds)?s.sounds:[]){if(!x||!x.file)continue;const file=String(x.file).trim();sc.sfx.push({t:num(x.time,0,0,3600),file,vol:num(x.volume,1,0,3)});if(LOCAL&&!known.has(lc(file)))W1(`sound "${file}" is not on this computer. Upload it in the Audio tab.`)}
+    if(s.say_like&&typeof s.say_like==='object'&&!Array.isArray(s.say_like))sc.pron=Object.fromEntries(Object.entries(s.say_like).map(([a,b])=>[a,String(b)]));
+    compile(sc,p).errs.forEach(W1);scenes.push(sc)}
+  files.forEach(f=>{if(f.ref&&!f.used)dropAsset(f.ref)});
+  p.scenes.push(...scenes);if(p.scenes.length>1)p.playAll=1;return{scenes,warn}}
+let mfBusy=0,mfPend=null;
+const mfFail=e=>{toast('Import failed');$('mbody').innerHTML=`<h2>Could not import</h2><p>${esc(e.message)}</p><div class="flex"><button class="main" data-act="closem">OK</button></div>`;$('modal').hidden=false};
+async function importManifest(fl,into){if(mfBusy)return;mfBusy=1;toast('Reading the manifest…');let got=null;
+  try{got=await readManifest(fl);try{checkManifest(got.m)}catch(e){got.files.forEach(f=>f.ref&&dropAsset(f.ref));throw e}}catch(e){got=null;mfFail(e)}
+  mfBusy=0;if(got)await askPictures(got,into)}
+// a page can't open files by itself, so ask for the pictures that were not picked along with manifest.json
+async function askPictures(got,into){const miss=mfMissing(got);if(!miss.length)return finishManifest(got,into);mfPend={got,into};toast('');
+  $('mbody').innerHTML=`<h2>${miss.length} picture${miss.length>1?'s':''} needed</h2><p>This story uses ${miss.length>1?'these pictures':'this picture'}. Choose ${miss.length>1?'them':'it'} from the manifest's folder (often inside <b>images</b>):</p><ul class="implist">${miss.slice(0,30).map(x=>`<li><b>${esc(x)}</b></li>`).join('')}</ul>
+    <div class="flex"><label class="btn main" style="flex-direction:row;align-items:center">Choose pictures<input type="file" data-mfpics accept="image/*" multiple hidden></label><button class="ghost" data-act="mfskip">Continue without</button><button class="ghost" data-act="closem">Cancel</button></div><p class="hint">Next time you can pick the zip, which already has the pictures.</p>`;$('modal').hidden=false}
+async function finishManifest(got,into){if(mfBusy)return;mfBusy=1;mfPend=null;toast('Making the scenes…');
+  try{
+    const m=got.m,p=into||{id:rid(),name:String(m.name||'').trim().slice(0,80)||'My story',aspect:m.aspect==='16:9'?'16:9':'9:16',updated:Date.now(),chars:[],bgs:[],assets:[],scenes:[]};
+    const {scenes,warn}=await buildManifest(p,got);if(!into)S.projects.push(p);
+    if(into&&m.aspect&&m.aspect!==p.aspect)warn.unshift(`The manifest is made for ${esc(m.aspect)}, but this project is ${p.aspect}. You can change Shape at the top.`);
+    save(p,1);S.pid=p.id;S.sid=scenes[0].id;S.tab='scenes';S.view='project';render();
+    $('mbody').innerHTML=`<h2>${scenes.length} scene${scenes.length>1?'s':''} ready</h2><ul class="implist">${scenes.map(s=>`<li><b>${esc(s.name)}</b>: ${esc(s.cast.map(c=>c.alias).join(', ')||'no cast')}</li>`).join('')}</ul>
+      ${warn.length?`<p><b>Please check:</b></p><ul class="err">${warn.slice(0,15).map(w=>`<li>${esc(w)}</li>`).join('')}${warn.length>15?`<li>and ${warn.length-15} more</li>`:''}</ul>`:''}
+      <div class="flex"><button class="main" data-act="mfplay">Play all scenes</button><button class="ghost" data-act="closem">OK</button></div>`;$('modal').hidden=false}
+  catch(e){mfFail(e)}
+  mfBusy=0}
+function makeManifest(p){const files=[],paths=new Map(),r1=v=>Math.round(v*10)/10;
+  const pic=a=>{if(!a.img||!a.img.id||!LOCAL)return null;if(paths.has(a.id))return paths.get(a.id);const ext=(/\.\w+$/.exec(a.img.id)||['.png'])[0],b=a.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'picture';let n=b,i=2;while(files.some(f=>f.path===`images/${n}${ext}`))n=b+'-'+i++;
+    const path=`images/${n}${ext}`;files.push({id:a.img.id,path});paths.set(a.id,path);return path};
+  const scenes=p.scenes.map(s=>{const o={name:s.name},a=p.assets.find(x=>x.id===s.bg);
+    o.background=s.bg==='plain'?(s.color||'#bfe3ee'):s.bg==='night'?'night':a?(pic(a)||a.name):'park';
+    o.transition=s.trans||'none';if(s.trans&&s.trans!=='none')o.transition_seconds=+s.transD||.6;
+    o.cast=s.cast.map(c=>{const t=thing(p,c.charId);if(!t)return null;const e={character:t.name},q=p.assets.find(x=>x.id===c.charId);if(c.alias&&c.alias!==t.name)e.as=c.alias;e.x=r1(+c.x||50);e.size=r1(+c.size||100);
+      if(q){e.type=q.type;const f=pic(q);if(f)e.image=f;if(q.rolls)e.rolls=true}return e}).filter(Boolean);
+    o.script=String(s.script||'').split('\n');
+    const fx=(s.sfx||[]).filter(x=>x.file);if(fx.length)o.sounds=fx.map(x=>({time:+x.t||0,file:x.file,volume:+x.vol||1}));
+    const pr=Object.entries(s.pron||{}).filter(([,v])=>v);if(pr.length)o.say_like=Object.fromEntries(pr);return o});
+  return{manifest:{puppet_studio_manifest:1,name:p.name,aspect:p.aspect,scenes},files}}
+async function exportManifest(p){const {manifest,files}=makeManifest(p),n=(p.name||'story').replace(/[^\w\- ]+/g,'').trim()||'story';
+  try{let blob,name;if(files.length){const r=await fetch('/api/manifest_zip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({manifest,files})});
+      if(!r.ok)throw new Error(r.status===404?'please close Puppet Studio and start it again':(await r.json().catch(()=>({}))).error||'error '+r.status);blob=await r.blob();name=n+'-manifest.zip'}
+    else{blob=new Blob([JSON.stringify(manifest,null,2)],{type:'application/json'});name=n+'-manifest.json'}
+    if(DL)await DL.save({filename:name,data:blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+    toast('Saved '+name+' in Downloads')}catch(e){toast('Export failed: '+e.message)}}
+const MGROUPS=[['moves','Moves'],['face','Face & body'],['poses','Saved poses'],['camera','Camera'],['fx','Effects']];
+function scriptLen(){const el=$('s-len');const sg=player&&(player.segs.find(x=>x.sc===curScene())||player.segs[0]);if(!el||!sg)return;const c=sg.comp;el.textContent=`${c.lines.length} line${c.lines.length===1?'':'s'}, ${c.total.toFixed(1)}s`}
+function moveItems(){const p=cur(),sc=curScene(),who=(sc.cast.find(c=>c.alias===S.mwho)||sc.cast[0]||{alias:'Name'}).alias,ent=sc.cast.find(c=>c.alias===who),ch=ent&&thing(p,ent.charId);
+  const other=(sc.cast.find(c=>c.alias!==who)||{alias:who}).alias,nm=h=>h.replace(/\bName\b/g,other===who?who:other);
+  return{who,ch,groups:{
+    moves:Object.entries(DEF).filter(([k])=>k!=='face'&&!FACE[k]&&!['hands','sleep','raise_brows'].includes(k)).map(([,d])=>`${who}: ${d.help}`),
+    face:[...Object.entries(FACE).filter(([k])=>k!=='pose').map(([,d])=>`${who}: ${d.help}`),`${who}: pose reset`],
+    poses:(ch&&ch.poses||[]).map(z=>`${who}: pose ${z.name}`),
+    camera:Object.values(CAMDEF).map(d=>`Camera: ${nm(d.help)}`).concat([`Camera: zoom 2 1s`,`Camera: zoom out 1s`,`Camera: pan left 1.5s`]),
+    fx:Object.values(FXDEF).map(d=>`FX: ${d.help}`)}}}
+function renderMoves(){const el=$('m-list');if(!el)return;const {who,ch,groups}=moveItems(),q=(S.mfind||'').trim().toLowerCase(),g=S.mgrp||'moves';
+  document.querySelectorAll('.mtabs [data-act=mgrp]').forEach(b=>b.setAttribute('aria-selected',String(!q&&b.dataset.id===g)));
+  const list=q?Object.values(groups).flat().filter(x=>x.toLowerCase().includes(q)):groups[g]||[];
+  el.innerHTML=list.length?list.map(x=>`<button data-act="insline" data-id="${esc(x)}">${esc(x.replace(/^[^:]+:\s*/,''))}</button>`).join('')
+    :`<p class="hint">${q?'No move matches.':g==='poses'?`${esc(who)} has no saved poses yet. Make one in Characters, Edit${ch&&ch.kind==='image'?' (body-part or cartoon characters only)':''}, Poses, or with Pose mode under the stage.`:'Nothing here.'}</p>`}
+function stageHtml(p){return`<canvas id="stage" class="${p.aspect==='16:9'?'wide':''}" aria-label="Animation stage"></canvas>
+  <div class="bar"><button class="main" id="play">Play</button><button class="ghost" id="restart">Restart</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Timeline"><span class="time" id="time"></span><span class="rec" id="recbadge" hidden>REC</span></div>
+  ${LOCAL?`<div class="bar"><button class="ghost" id="prep">Prepare audio</button><label class="row"><input type="checkbox" id="snd-on" checked>Sound on</label><span class="hint" id="prep-msg" style="margin:0"></span></div>`:''}
+  ${S.tab==='scenes'&&p.scenes.length>1?`<div class="bar"><label class="row"><input type="checkbox" id="playall"${p.playAll?' checked':''}>Play all scenes, one after another</label></div>`:''}
+  ${S.tab==='scenes'?`<div class="bar"><label class="row">Drag on stage adds<select id="dragmode"><option value="auto">walk / drive</option><option value="run">run</option><option value="place">place (jump there)</option></select></label><label class="row"><input type="checkbox" id="posemode">Pose mode</label><span class="hint" style="margin:0" id="drag-hint">Drag a character sideways to add a move, or upward for a jump.</span></div>
+  <div class="bar" id="posebar" hidden><b id="pose-who"></b><label class="row">Takes<input type="number" id="pose-dur" value="1" min="0.2" max="10" step="0.1" style="width:80px">s</label><button class="main" id="pose-add">Add pose to script</button><button class="ghost" id="pose-save">Save as named pose</button><button class="ghost" id="pose-undo">Undo changes</button><button class="ghost" id="pose-reset">Back to normal</button></div>`:''}<div id="now"></div>`}
+function rebuild(reset){if(!player)return;const p=cur();let t=0;player.segs=[];
+  for(const sc of player.scenes){const comp=compile(sc,p);const dur=Math.max(comp.total,.5)+(player.scenes.length>1?.5:0);player.segs.push({sc,comp,start:t,dur});t+=dur}
+  player.total=t;if(reset)player.t=0;player.t=Math.min(player.t,t);stopAudio();setTimeout(prepStatus,0);
+  const er=$('errs');const es=er&&player.segs.find(x=>x.sc===curScene());if(es){er.innerHTML='';es.comp.errs.forEach(x=>{const li=document.createElement('li');li.textContent=x;er.appendChild(li)})}}
+// ---------- sound while playing (local version) ----------
+const AUD={ctx:null,dest:null,gain:null,buf:new Map(),busy:false,srcs:[],on:false,t0:0,a0:0};
+function audioItems(){if(!player||!LOCAL)return[];const p=cur(),d=dialogue(p,player.scenes).items;
+  return d.map(x=>x.sound?{kind:'sound',start:x.start,vol:x.volume||1,key:'snd:'+x.file,file:x.file}:{kind:'voice',start:x.start,vol:1,key:'tts:'+x.voice+'\n'+(x.speak||x.text),text:x.speak||x.text,voice:x.voice})}
+function prepStatus(){const b=$('prep');if(!b||!player)return;if(AUD.busy)return;const it=audioItems(),miss=[...new Map(it.filter(x=>!AUD.buf.has(x.key)).map(x=>[x.key,x])).values()];
+  const lines=miss.filter(x=>x.kind==='voice').length,snd=miss.length-lines;
+  b.textContent=!it.length?'No sounds in this scene':miss.length?`Prepare audio (${[lines?lines+' voice line'+(lines>1?'s':''):'',snd?snd+' sound'+(snd>1?'s':''):''].filter(Boolean).join(', ')} new)`:'Audio ready';
+  b.className=miss.length?'main':'ghost';b.disabled=!miss.length}
+function ensureCtx(){if(!AUD.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AUD.ctx=new C();AUD.gain=AUD.ctx.createGain();AUD.gain.connect(AUD.ctx.destination);
+  try{AUD.dest=AUD.ctx.createMediaStreamDestination();AUD.gain.connect(AUD.dest)}catch(e){AUD.dest=null}}if(AUD.ctx.state==='suspended')AUD.ctx.resume();return AUD.ctx}
+async function prepareAudio(){const ctx=ensureCtx(),m=$('prep-msg'),b=$('prep');if(!ctx){m.textContent='This browser cannot play sound here.';return}
+  const it=audioItems(),miss=[...new Map(it.filter(x=>!AUD.buf.has(x.key)).map(x=>[x.key,x])).values()];AUD.busy=true;b.disabled=true;const notes=new Set();let n=0,fail=0;
+  for(const x of miss){n++;b.textContent=`Preparing ${n} of ${miss.length}…`;
+    try{let url;if(x.kind==='voice'){const r=await api('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:x.text,voice:x.voice})});url=r.url;if(r.note)notes.add(r.note)}
+      else url='/files/sounds/'+encodeURIComponent(x.file);
+      const res=await fetch(url);if(!res.ok)throw new Error(x.kind==='sound'?`sound "${x.file}" not found`:'voice failed');AUD.buf.set(x.key,await ctx.decodeAudioData(await res.arrayBuffer()))}
+    catch(e){fail++;notes.add(e.message)}}
+  AUD.busy=false;m.textContent=(fail?`${fail} could not be made. `:'')+[...notes].join(' ');prepStatus();if(player&&player.playing){stopAudio();}}
+function stopAudio(){for(const s of AUD.srcs){try{s.stop()}catch(e){}}AUD.srcs=[];AUD.on=false}
+function startAudio(T){stopAudio();const ctx=AUD.ctx;if(!ctx||!LOCAL)return;if($('snd-on')&&!$('snd-on').checked)return;
+  if(ctx.state==='suspended')ctx.resume();const now=ctx.currentTime+.05;
+  for(const x of audioItems()){const b=AUD.buf.get(x.key);if(!b||x.start+b.duration<=T)continue;const src=ctx.createBufferSource();src.buffer=b;const g=ctx.createGain();g.gain.value=x.vol;src.connect(g);g.connect(AUD.gain);
+    if(x.start>=T)src.start(now+(x.start-T));else src.start(now,T-x.start);AUD.srcs.push(src)}
+  AUD.on=true;AUD.t0=T;AUD.a0=now}
+let raf=0,last=0;
+function startStage(scenes,auto){
+  const p=cur(),c=$('stage');const [w,h]=dims(p.aspect);c.width=w;c.height=h;
+  player={scenes,t:0,playing:!!auto,segs:[],total:0,ctx:c.getContext('2d'),canvas:c,rec:null};rebuild(true);
+  $('play').onclick=()=>{if(player.rec)return;if(!player.playing&&player.t>=player.total)player.t=0;player.playing=!player.playing;if(player.playing)ensureCtx()};
+  $('restart').onclick=()=>{if(player.rec)return;stopAudio();player.t=0;player.playing=true;ensureCtx()};
+  $('seek').oninput=e=>{if(player.rec)return;player.playing=false;stopAudio();player.t=e.target.value/1000*player.total};
+  const pb=$('prep');if(pb){pb.onclick=prepareAudio;$('snd-on').onchange=()=>stopAudio();prepStatus()}
+  cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(loop);
+  if(S.tab==='scenes')setupDrag();
+}
+let drag=null;
+function dragLine(d){const dx=d.x-d.x0,dy=d.y-d.y0,a=d.ent.c.alias||d.ent.ch.name,ch=d.ent.ch,mode=($('dragmode')||{}).value||'auto';
+  if(Math.abs(dx)<15&&Math.abs(dy)<15)return null;
+  if(dy<-60&&Math.abs(dy)>Math.abs(dx))return`${a}: jump`;
+  if(dy>60&&Math.abs(dy)>Math.abs(dx))return ch.kind==='prop'?`${a}: bounce 1s`:`${a}: ${d.pp.sitK>.5?'stand':'sit'}`;
+  if(Math.abs(dx)<15)return null;
+  if(mode==='place')return`${a}: place ${Math.round(clamp((d.pp.x+dx)/W*100,5,95))}%`;
+  const veh=ch.kind==='prop'&&(['bike','cycle','car'].includes(ch.shape)||ch.vtype==='vehicle'),round=ch.kind==='prop'&&(ch.shape==='ball'||ch.rolls);
+  const verb=mode==='run'?(ch.kind==='prop'?(veh?'drive':'roll'):'run'):ch.kind==='prop'?(veh?'drive':round?'roll':'move'):'walk';
+  const sp={walk:SPEED,run:240,drive:220,roll:170,move:140}[verb];
+  return`${a}: ${verb} ${dx>0?'right':'left'} ${Math.max(.3,Math.round(Math.abs(dx)/sp*10)/10)}s`}
+// ---------- pose mode: drag each body part ----------
+const rot2=(dx,dy,a)=>[dx*Math.cos(a)-dy*Math.sin(a),dx*Math.sin(a)+dy*Math.cos(a)];
+function rigJoints(p){const hs=[p.hL,p.hR],ks=[p.kL,p.kR],drop=i=>U*Math.cos(hs[i])+L*Math.cos(hs[i]+ks[i]),hipY=-p.lift-Math.max(drop(0),drop(1))-8,J={hipY};
+  [-1,1].forEach((sd,i)=>{const x0=sd*18,kx=x0+U*Math.sin(hs[i]),ky=hipY+U*Math.cos(hs[i]),a2=hs[i]+ks[i];J['hip'+i]=[x0,hipY];J['knee'+i]=[kx,ky];J['foot'+i]=[kx+L*Math.sin(a2),ky+L*Math.cos(a2)]});
+  const [nx,ny0]=rot2(0,-TOR,p.lean);J.neck=[nx,hipY+ny0+p.bob*.6];const [hdx,hdy]=rot2(0,-58,p.lean);J.head=[J.neck[0]+hdx,J.neck[1]+hdy+p.nod*.4];
+  [-1,1].forEach((sd,i)=>{const s0=i?p.sR:p.sL,e0=i?p.eR:p.eL,[ox,oy]=rot2(sd*SH,14-(p.shrug||0),p.lean),sx=J.neck[0]+ox,sy=J.neck[1]+oy,a1=s0+p.lean,ex=sx+68*Math.sin(a1),ey=sy+68*Math.cos(a1),a2=a1+e0;
+    J['sh'+i]=[sx,sy];J['el'+i]=[ex,ey];J['hand'+i]=[ex+62*Math.sin(a2),ey+62*Math.cos(a2)]});return J}
+const HANDLES=[['el0','sL','left upper arm'],['hand0','eL','left forearm'],['el1','sR','right upper arm'],['hand1','eR','right forearm'],['knee0','hL','left thigh'],['foot0','kL','left shin'],['knee1','hR','right thigh'],['foot1','kR','right shin'],['head','headTilt','head'],['neck','lean','body']];
+function poseCtx(){if(!POSE_EDIT||!player)return null;const sg=player.segs[0],ent=sg&&sg.comp.cast[POSE_EDIT.who];if(!ent)return null;const p=poseAt(POSE_EDIT.who,player.t,sg.comp),s=(+ent.c.size||100)/100;
+  const toStage=([x,y])=>[p.x+x*s,G+y*s],toLocal=(X,Y)=>[(X-p.x)/s,(Y-G)/s];return{p,s,J:rigJoints(p),toStage,toLocal,ent}}
+function poseCalc(key,p,J,x,y,v){const r=n=>Math.round(n*100)/100;
+  if(key==='sL'||key==='sR'){const sh=J[key==='sL'?'sh0':'sh1'];v[key]=r(Math.atan2(x-sh[0],y-sh[1])-p.lean)}
+  else if(key==='eL'||key==='eR'){const el=J[key==='eL'?'el0':'el1'],s0=key==='eL'?(v.sL??p.sL):(v.sR??p.sR);v[key]=r(Math.atan2(x-el[0],y-el[1])-s0-p.lean)}
+  else if(key==='hL'||key==='hR'){const hp=J[key==='hL'?'hip0':'hip1'];v[key]=r(Math.atan2(x-hp[0],y-hp[1]))}
+  else if(key==='kL'||key==='kR'){const kn=J[key==='kL'?'knee0':'knee1'],h=key==='kL'?(v.hL??p.hL):(v.hR??p.hR);v[key]=r(Math.atan2(x-kn[0],y-kn[1])-h)}
+  else if(key==='lean')v.lean=r(clamp(Math.atan2(x,-(y-J.hipY)),-1.2,1.2));
+  else if(key==='headTilt')v.headTilt=r(clamp(Math.atan2(x-J.neck[0],-(y-J.neck[1]))-p.lean,-.9,.9))}
+function poseSet(key,X,Y){const k=poseCtx();if(!k)return;const [x,y]=k.toLocal(X,Y);poseCalc(key,k.p,k.J,x,y,POSE_EDIT.vals);posebar()}
+function posebar(){const b=$('posebar');if(!b)return;b.hidden=!POSE_EDIT;if(POSE_EDIT){const n=Object.keys(POSE_EDIT.vals).length;$('pose-who').textContent=`Posing ${POSE_EDIT.alias}${n?` (${n} part${n>1?'s':''} moved)`:': drag the yellow dots'}`;$('pose-add').disabled=!n}}
+function drawHandles(){const k=poseCtx();if(!k)return;cx=player.ctx;cx.save();camApply(cx,player.cam);
+  for(const [j,key] of HANDLES){const [X,Y]=k.toStage(k.J[j]);const on=POSE_EDIT.drag===key,moved=key in POSE_EDIT.vals;
+    cx.beginPath();cx.arc(X,Y,on?17:14,0,7);cx.fillStyle=on?'#ff5a36':moved?'#2bb673':'#ffd23f';cx.fill();cx.lineWidth=3;cx.strokeStyle='#1d1b22';cx.stroke()}cx.restore()}
+window.__poseEdit=()=>POSE_EDIT;
+function setupDrag(){const c=player.canvas;
+  const pt=e=>{const r=c.getBoundingClientRect(),q={x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height},cm=player&&player.cam;
+    return camOn(cm)?{x:(q.x-W/2)/cm.z+cm.x,y:(q.y-HGT/2)/cm.z+cm.y}:q};
+  const pm=$('posemode');if(pm)pm.onchange=()=>{if(!pm.checked){POSE_EDIT=null;posebar()}$('drag-hint').textContent=pm.checked?'Click a cartoon or body-part character, then drag its yellow dots.':'Drag a character sideways to add a move, or upward for a jump.';player.playing=false};
+  const pa=$('pose-add');if(pa){pa.onclick=()=>{if(!POSE_EDIT)return;const v=POSE_EDIT.vals,ks=Object.keys(v);if(!ks.length)return;const inv=Object.fromEntries(Object.entries(POSEKEYS).map(([a,b])=>[b,a]));
+      const d=clamp(+$('pose-dur').value||1,.2,10),line=`${POSE_EDIT.alias}: pose ${d}s ${ks.map(k=>`${({sl:'sL',el:'eL',sr:'sR',er:'eR',hl:'hL',kl:'kL',hr:'hR',kr:'kR'})[inv[k]]||inv[k]}=${v[k]}`).join(' ')}`;
+      POSE_EDIT.vals={};addLine(line);const sg=player.segs[0];POSE_EDIT.comp=sg.comp;player.playing=false;const l=sg.comp.lines[sg.comp.lines.length-1];if(l)player.t=l.start+l.dur;posebar()};
+    $('pose-undo').onclick=()=>{if(POSE_EDIT){POSE_EDIT.vals={};posebar()}};
+    $('pose-save').onclick=()=>{const k=poseCtx();if(!k)return;const pr=cur(),ch=pr.chars.find(c=>c.id===k.ent.ch.id);if(!ch){toast('Only characters can have saved poses');return}
+      const v={};for(const key of Object.values(POSEKEYS)){if(key in POSE_EDIT.vals)v[key]=POSE_EDIT.vals[key];else if(Math.abs((k.p[key]||0)-POSE0[key])>.06)v[key]=Math.round(k.p[key]*100)/100}
+      if(!Object.keys(v).length){toast('Drag a yellow dot first');return}
+      const name=(prompt(`Name for this pose of ${ch.name}, like hands up`)||'').toLowerCase().replace(/[:=#+]/g,' ').replace(/\s+/g,' ').trim().slice(0,30);if(!name||name==='reset')return;
+      ch.poses=(ch.poses||[]).filter(z=>z.name!==name).concat({name,v});save(pr,1);libPut(ch);libSync();renderMoves();toast(`Saved pose "${name}" for ${ch.name}. In a script: ${POSE_EDIT.alias}: pose ${name}`)};
+    $('pose-reset').onclick=()=>{if(!POSE_EDIT)return;const a=POSE_EDIT.alias;POSE_EDIT.vals={};addLine(`${a}: pose reset`);POSE_EDIT.comp=player.segs[0].comp;player.playing=false;posebar()}}
+  c.onpointerdown=e=>{if(!player||player.rec||player.scenes.length!==1)return;const sg=player.segs[0];if(!sg)return;const q=pt(e);
+    if($('posemode')&&$('posemode').checked){player.playing=false;
+      if(POSE_EDIT){POSE_EDIT.comp=sg.comp;const k=poseCtx();if(k)for(const [j,key] of HANDLES){const [X,Y]=k.toStage(k.J[j]);if(Math.hypot(q.x-X,q.y-Y)<28){POSE_EDIT.drag=key;try{c.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}}}
+      for(const key of Object.keys(sg.comp.cast)){const ent=sg.comp.cast[key];if(ent.ch.kind==='prop'||ent.ch.kind==='image')continue;const pp=poseAt(key,player.t,sg.comp),sz=(+ent.c.size||100)/100;
+        if(Math.abs(q.x-pp.x)<95*sz&&q.y<G+25&&q.y>G-(410*sz+pp.lift)){POSE_EDIT={who:key,alias:ent.c.alias||ent.ch.name,vals:{},comp:sg.comp,drag:null};posebar();return}}
+      const any=Object.values(sg.comp.cast).some(x=>x.ch.kind==='image');toast(any?'Pose mode works on cartoon and body-part characters, not one-image ones.':'Click on a character to pose it.');return}
+    let hit=null;
+    for(const k of Object.keys(sg.comp.cast)){const ent=sg.comp.cast[k],pp=poseAt(k,player.t,sg.comp),sz=(+ent.c.size||100)/100;
+      const hg=ent.ch.kind==='prop'?({car:260,bike:170,cycle:150}[ent.ch.shape]||120):410;
+      if(Math.abs(q.x-pp.x)<95*sz&&q.y<G+25&&q.y>G-(hg*sz+pp.lift))hit={k,ent,pp}}
+    if(!hit)return;player.playing=false;drag={...hit,x0:q.x,y0:q.y,x:q.x,y:q.y};try{c.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()};
+  c.onpointermove=e=>{const q=pt(e);if(POSE_EDIT&&POSE_EDIT.drag){poseSet(POSE_EDIT.drag,q.x,q.y);return}if(!drag)return;drag.x=q.x;drag.y=q.y};
+  c.onpointerup=c.onpointercancel=()=>{if(POSE_EDIT&&POSE_EDIT.drag){POSE_EDIT.drag=null;return}if(!drag)return;const line=dragLine(drag);drag=null;if(line)addLine(line)};
+}
+function addLine(line){const ta=$('s-script');if(!ta)return;ta.value=ta.value.replace(/\s*$/,'')+'\n'+line;const sc=curScene();sc.script=ta.value;save(cur());rebuild(false);
+  const sg=player.segs[0],l=sg&&sg.comp.lines[sg.comp.lines.length-1];if(l){stopAudio();player.t=l.start;player.playing=true}toast('Added: '+line)}
+function drawDrag(){if(!drag)return;const t=dragLine(drag);cx=player.ctx;cx.save();camApply(cx,player.cam);cx.strokeStyle='#ffd23f';cx.lineWidth=6;cx.setLineDash([14,10]);
+  cx.beginPath();cx.moveTo(drag.x0,drag.y0);cx.lineTo(drag.x,drag.y);cx.stroke();cx.setLineDash([]);cx.fillStyle='#ffd23f';cx.beginPath();cx.arc(drag.x,drag.y,12,0,7);cx.fill();
+  if(t){cx.font='800 28px Nunito,sans-serif';const w=cx.measureText(t).width+28,x=clamp(drag.x-w/2,8,player.canvas.width-w-8),y=Math.max(10,drag.y-80);
+    cx.fillStyle='rgba(29,27,34,.85)';rr(x,y,w,44,12);cx.fill();cx.fillStyle='#fff';cx.textBaseline='middle';cx.fillText(t,x+14,y+22)}cx.restore()}
+function stopStage(){POSE_EDIT=null;stopAudio();cancelAnimationFrame(raf);cancelAnimationFrame(heroRaf);if(player&&player.rec)stopRec(true);player=null}
+function loop(now){
+  if(!player||!document.body.contains(player.canvas))return;
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(player.playing&&!AUD.on&&AUD.ctx&&LOCAL&&AUD.buf.size)startAudio(player.t);
+  if(!player.playing&&AUD.on)stopAudio();
+  if(player.playing){if(AUD.on)player.t=Math.max(player.t,AUD.t0+(AUD.ctx.currentTime-AUD.a0));else player.t+=dt;if(player.t>=player.total){player.t=player.total;player.playing=false;if(player.rec)setTimeout(()=>stopRec(false),250)}}
+  const T=player.t,fr=drawFrame(player.ctx,player.segs,cur(),T),sg=fr&&fr.sg;player.cam=fr&&fr.cam;drawDrag();if(POSE_EDIT&&$('posemode')&&$('posemode').checked){POSE_EDIT.comp=player.segs[0].comp;drawHandles()}
+  $('time').textContent=`${T.toFixed(1)} / ${player.total.toFixed(1)}s`;$('seek').value=player.total?Math.round(T/player.total*1000):0;
+  const act=sg?sg.comp.lines.filter(l=>T-sg.start>=l.start&&T-sg.start<l.start+l.dur).map(l=>l.text):[];
+  $('now').textContent=(player.scenes.length>1&&sg?sg.sc.name+(act.length?': ':''):'')+(act.length?act.join('  ·  '):'');
+  $('play').textContent=player.playing?'Pause':(T>=player.total&&player.total?'Play again':'Play');
+  raf=requestAnimationFrame(loop);
+}
+
+// ----- audio tab -----
+function dialogue(p,scenes){const out=[];let t=0;
+  for(const sc of scenes){const comp=compile(sc,p),dur=Math.max(comp.total,.5)+(scenes.length>1?.5:0);
+    for(const l of comp.lines)if(l.name==='say'){const ch=comp.cast[l.who].ch;const sp=(sc.pron||{})[l.args.text];out.push({scene:sc.name,scene_id:sc.id,start:+(t+l.start).toFixed(2),end:+(t+l.start+l.dur).toFixed(2),character:comp.cast[l.who].c.alias||ch.name,text:l.args.text,speak:sp||'',voice:ch.voice||defVoice()})}
+    for(const s of sc.sfx||[])if(s.file)out.push({scene:sc.name,sound:1,start:+(t+(+s.t||0)).toFixed(2),file:s.file,volume:+s.vol||1});
+    t+=dur}
+  return{items:out,total:+t.toFixed(2)}}
+let audioEl=null;
+function playUrl(u){try{if(audioEl)audioEl.pause();audioEl=new Audio(u);audioEl.play().catch(()=>{})}catch(e){}}
+function customCard(){
+  const dev=CUSTOM.device,warn=!CUSTOM.ready?'Natural and copied voices are not set up on this computer yet. Until then, those characters speak with a normal Piper voice.'
+    :dev==='cuda'?'Ready, using your NVIDIA graphics card.':dev==='mps'?'Ready on this Mac. Each line can take a while; the Windows laptop with the NVIDIA card is much faster.':'Ready, but running on the processor only, so each line can take a minute or more.';
+  return`<div class="card"><h2>Custom voices</h2><p class="hint" style="margin-top:0">Record 8 to 15 seconds of clear speech, and a character can speak in that voice. It runs on this computer with Chatterbox (free for commercial use, MIT license).</p>
+   <p class="note">Only use your own voice, or the voice of someone who has said yes. Every clip made this way carries a hidden watermark.</p>
+   <p class="hint">${esc(warn)}</p>
+   ${!CUSTOM.ready?`<div class="note" id="sv-box"><b>One-time setup</b><br>Press the button and Puppet Studio downloads the free voice tools (PyTorch and Chatterbox, MIT license) into its own folder: about 4 GB on the Windows laptop, about 3 GB on the Mac. It can take 10 to 30 minutes. Keep Puppet Studio open while it runs.
+     <div class="flex" style="margin-top:8px"><button class="main small" id="sv-go">Set up natural voices</button><span class="hint" id="sv-msg" style="margin:0"></span></div><pre id="sv-log" hidden></pre></div>`:''}
+   <p class="hint"><b>Natural Hindi voice:</b> after setup, every character speaks with "Hindi, natural" unless you pick another voice. It is Chatterbox's own built-in voice, free for monetized videos.</p>
+   <div class="flex"><input id="cv-name" placeholder="Voice name, like Ramu" aria-label="Voice name" autocomplete="off"><label>Language<select id="cv-lang"><option value="hi">Hindi</option><option value="en">English</option></select></label>
+     <label>Use it for<select id="cv-for"><option value="">No character yet</option>${(cur()?cur().chars:[]).filter(c=>c.kind!=='prop').map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label></div>
+   <label class="row" style="margin-top:8px"><input type="checkbox" id="cv-ok">This is my own voice, or I have permission to use this voice.</label>
+   <p class="hint">Read this out loud: "Namaste doston! Aaj hum ek nayi kahani banayenge. Ye meri awaaz hai, aur main isse apne cartoon ke liye use karunga."</p>
+   <div class="flex"><button class="main" id="cv-rec">Record my voice (15 seconds)</button><label class="btn ghost">Upload a clip<input type="file" id="cv-file" accept="audio/*,.wav,.mp3,.m4a" hidden></label></div><p class="hint" id="cv-msg"></p>
+   ${CUSTOM.voices.length?`<table><tbody>${CUSTOM.voices.map(v=>`<tr><td>${esc(v.name)}</td><td>${v.language==='en'?'English':'Hindi'}, ${(+v.seconds).toFixed(0)}s</td><td class="flex"><button class="small" data-act="playref" data-id="${esc(v.id)}">Play</button><button class="small danger" data-act="delcv" data-id="${esc(v.id)}">Delete</button></td></tr>`).join('')}</tbody></table><p class="hint">Pick "My voice: …" for a character in Voices below.</p>`:''}</div>`}
+async function sendCustom(blob){const m=$('cv-msg');if(!$('cv-ok').checked){m.textContent='Please tick the permission box first.';return}
+  m.textContent='Saving the voice…';
+  const forId=($('cv-for')||{}).value,pr=cur();
+  try{const r=await api(`/api/custom_voices?consent=1&language=${$('cv-lang').value}&name=${encodeURIComponent($('cv-name').value.trim()||'My voice')}`,{method:'POST',body:blob});await loadCustom();
+    const ch=forId&&pr&&pr.chars.find(c=>c.id===forId);if(ch){ch.voice='clone:'+r.id;save(pr,1);if(ch.libId)libPut(ch)}
+    tabAudio();toast(`Saved voice ${r.name} (${r.seconds}s)${ch?', now used by '+ch.name:''}`)}
+  catch(e){m.textContent='Could not save it: '+e.message}}
+function wireCustom(){const rb=$('cv-rec');if(!rb)return;
+  $('cv-file').onchange=e=>{const f=e.target.files[0];if(f)sendCustom(f)};
+  rb.onclick=async()=>{const m=$('cv-msg');if(!$('cv-ok').checked){m.textContent='Please tick the permission box first.';return}
+    let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){m.textContent='The microphone was blocked. Allow it in Chrome, or upload a clip instead.';return}
+    const mr=new MediaRecorder(st),ch=[];mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
+    mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());rb.disabled=false;rb.textContent='Record 12 seconds';sendCustom(new Blob(ch,{type:mr.mimeType||'audio/webm'}))};
+    mr.start();rb.disabled=true;let left=15;rb.textContent='Recording… 15';const iv=setInterval(()=>{left--;rb.textContent='Recording… '+left;if(left<=0){clearInterval(iv);mr.stop()}},1000)};
+  const sv=$('sv-go');if(sv){sv.onclick=async()=>{sv.disabled=true;try{svShow(await api('/api/setup_voices',{method:'POST'}))}catch(e){$('sv-msg').textContent='Could not start: '+e.message;sv.disabled=false}};api('/api/setup_voices').then(st=>{if(st.running||st.done)svShow(st)}).catch(()=>{})}
+}
+let svTimer=0;
+function svShow(st){const m=$('sv-msg'),lg=$('sv-log'),b=$('sv-go');if(!m)return;clearTimeout(svTimer);
+  m.textContent=st.running?st.step+'…':st.ok||st.ready?'Done. Natural and copied voices are ready.':st.done?st.step+': '+((st.log||[]).slice(-1)[0]||'it did not finish'):'';
+  if(lg&&st.log&&st.log.length){lg.hidden=false;lg.textContent=st.log.join('\n')}
+  if(b)b.disabled=!!st.running;if(b&&st.done&&!st.ok)b.textContent='Try again';
+  if(st.running)svTimer=setTimeout(async()=>{try{svShow(await api('/api/setup_voices'))}catch(e){}},3000);
+  else if(st.ok||st.ready){loadCustom().then(()=>{if(S.tab==='audio')tabAudio()})}}
+function soundCard(){
+  const row=(n,mine)=>`<tr><td>${esc(n)}</td><td>${mine?'Yours':'Built in'}</td><td class="flex"><button class="small" data-act="playsnd" data-id="${esc(n)}">Play</button>${mine?`<button class="small danger" data-act="delsnd" data-id="${esc(n)}">Delete</button>`:''}</td></tr>`;
+  return`<div class="card"><h2>Sound library</h2><p class="hint" style="margin-top:0">Built-in sounds were made by Puppet Studio itself, so they are free to use. Add your own MP3 or WAV files too. Type a sound's name in a scene's sound list below.</p>
+   <div class="flex"><label class="btn ghost">Upload sounds<input type="file" accept="audio/*,.wav,.mp3" id="snd-file" multiple hidden></label></div>
+   <div class="scroll" style="max-height:260px;margin-top:8px"><table><thead><tr><th>Sound</th><th>From</th><th></th></tr></thead><tbody>${SOUNDS.mine.map(n=>row(n,1)).join('')}${SOUNDS.builtin.map(n=>row(n,0)).join('')}</tbody></table></div></div>`}
+async function loadCustom(){if(!LOCAL)return;try{CUSTOM=await api('/api/custom_voices')}catch(e){}}
+async function loadSounds(){if(!LOCAL)return;try{SOUNDS=await api('/api/sounds')}catch(e){}}
+async function loadCatalog(){if(!LOCAL||CATALOG)return;try{const v=await api('/api/voices');CATALOG=v.catalog||[];if(S.tab==='audio')tabAudio()}catch(e){CATALOG=[]}}
+function tabAudio(){
+  const p=cur();if(LOCAL&&!CATALOG)loadCatalog();
+  const hindi=(CATALOG||[]).filter(v=>v.code&&v.code.startsWith('hi'));
+  $('tab').innerHTML=`<div class="stack">${LOCAL?customCard()+soundCard():''}
+   <datalist id="voicelist">${(CATALOG||[]).map(v=>`<option value="${esc(v.key)}">${esc(v.lang)} ${esc(v.region)}</option>`).join('')}</datalist>
+   <datalist id="soundlist">${[...SOUNDS.mine,...SOUNDS.builtin].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+   <div class="card"><h2>Voices</h2><p class="hint" style="margin-top:0">Each character's "say" lines become speech made on your computer.${LOCAL?' New characters start with "Hindi, natural" (Chatterbox).':''} You can also pick a Piper voice, which is faster but sounds more like a machine. A new Piper voice downloads once, the first time it speaks. Hindi voices turn your Roman Hinglish into Hindi on their own; if a word sounds wrong, write it the way it sounds in "Say it like".${LOCAL?(CATALOG===null?' Loading the voice list…':hindi.length?` Hindi voices: ${hindi.map(v=>esc(v.key)).join(', ')}.`:''):''}</p>
+    <div class="scroll"><table><thead><tr><th>Character</th><th>Voice</th><th>Voice name</th></tr></thead><tbody>${p.chars.map(c=>`<tr><td>${esc(c.name)}</td><td>${voiceSel(`data-vsel="${esc(c.id)}" aria-label="Voice for ${esc(c.name)}"`,c.voice||defVoice())}</td><td><input data-voice="${esc(c.id)}" list="voicelist" value="${esc(c.voice||defVoice())}" aria-label="Voice name for ${esc(c.name)}" autocomplete="off"></td></tr>`).join('')}</tbody></table></div><div class="flex" style="margin-top:8px"><button class="small" id="hindi-all">Use ${LOCAL?'the natural Hindi voice':'Hindi voices'} for everyone</button></div></div>
+   ${p.scenes.map((sc,si)=>{const comp=compile(sc,p),says=comp.lines.filter(l=>l.name==='say');return`<div class="card"><h2>${si+1}. ${esc(sc.name)}</h2>
+    <h3>Dialogue (from the script)</h3>${says.length?`<div class="scroll"><table><thead><tr><th>At</th><th>Who</th><th>Line</th>${LOCAL?'<th>Say it like (optional)</th><th></th>':''}</tr></thead><tbody>${says.map(l=>`<tr><td>${l.start.toFixed(1)}s</td><td>${esc(comp.cast[l.who].c.alias)}</td><td>${esc(l.args.text)}</td>${LOCAL?`<td><input data-pron="${si}" data-text="${esc(l.args.text)}" value="${esc((sc.pron||{})[l.args.text]||'')}" placeholder="same as the line" aria-label="Say it like" autocomplete="off"></td><td><button class="small" data-act="hear" data-id="${esc(comp.cast[l.who].ch.id)}" data-scene="${si}" data-text="${esc(l.args.text)}">Hear</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<p class="hint">No say lines in this scene yet.</p>'}
+    <h3>Sound effects</h3><div class="scroll"><table><thead><tr><th>At (s)</th><th>Sound file</th><th>Volume</th><th></th></tr></thead><tbody>
+    ${(sc.sfx||[]).map((s,i)=>`<tr><td><input type="number" step="0.1" min="0" data-sfx="${si}:${i}" data-k="t" value="${esc(s.t)}" style="width:90px" aria-label="Time"></td><td><input data-sfx="${si}:${i}" data-k="file" value="${esc(s.file)}" placeholder="jump.wav" list="soundlist" aria-label="Sound file" autocomplete="off"></td><td><input type="number" step="0.1" min="0" max="3" data-sfx="${si}:${i}" data-k="vol" value="${esc(s.vol??1)}" style="width:80px" aria-label="Volume"></td><td class="flex">${LOCAL?`<button class="small" data-act="playsnd" data-id="${esc(s.file)}">Play</button>`:''}<button class="small danger" data-act="delsfx" data-id="${si}:${i}" aria-label="Remove sound">✕</button></td></tr>`).join('')}
+    </tbody></table></div><div class="flex" style="margin-top:8px"><button class="small" data-act="addsfx" data-id="${si}">Add sound</button><button class="small" data-act="autosfx" data-id="${si}">Add sounds for jumps, claps and walks</button></div>
+    <p class="hint">Times are from the start of this scene (it runs ${comp.total.toFixed(1)}s). ${LOCAL?'Pick a sound from the library by name.':'The file names point to files in a "sounds" folder on your computer.'}</p></div>`}).join('')}
+   </div>`;
+  wireCustom();
+  const sf=$('snd-file');if(sf)sf.onchange=async e=>{for(const f of e.target.files){toast('Uploading '+f.name+'…');await upload(f,'sound')}toast('Uploaded');await loadSounds();tabAudio()};
+  document.querySelectorAll('[data-voice]').forEach(el=>el.oninput=()=>{const c=p.chars.find(x=>x.id===el.dataset.voice);c.voice=el.value.trim();save(p);el.onchange=()=>{if(c.libId)libPut(c)}});
+  document.querySelectorAll('[data-vsel]').forEach(el=>el.onchange=()=>{const c=p.chars.find(x=>x.id===el.dataset.vsel);if(el.value==='__other'){const i=document.querySelector(`[data-voice="${CSS.escape(c.id)}"]`);i&&i.focus();el.value=c.voice;return}c.voice=el.value;save(p);if(c.libId)libPut(c);tabAudio()});
+  document.querySelectorAll('[data-pron]').forEach(el=>el.oninput=()=>{const sc=p.scenes[+el.dataset.pron];sc.pron=sc.pron||{};const v=el.value.trim();if(v)sc.pron[el.dataset.text]=v;else delete sc.pron[el.dataset.text];save(p)});
+  const hv=$('hindi-all');if(hv)hv.onclick=()=>{const m=['hi_IN-rohan-medium','hi_IN-priyamvada-medium','hi_IN-pratham-medium'];p.chars.forEach((c,i)=>{if(keepVoice(c.voice))return;if(LOCAL)c.voice=defVoice();else if(!String(c.voice||'').startsWith('hi'))c.voice=m[i%3];if(c.libId)libPut(c)});save(p,1);tabAudio()};
+  document.querySelectorAll('[data-sfx]').forEach(el=>el.oninput=()=>{const [si,i]=el.dataset.sfx.split(':').map(Number),s=p.scenes[si].sfx[i];s[el.dataset.k]=el.type==='number'?+el.value:el.value.trim();save(p)});
+}
+
+// ----- export tab -----
+let rec=null;
+function tabExport(){
+  const p=cur();
+  $('tab').innerHTML=`<div class="two"><div class="stagewrap">${stageHtml(p)}</div>
+   <div class="stack">
+    <div class="card"><h2>1. Record the video</h2><p class="hint" style="margin-top:0">Plays the scenes and records them as they play. Keep this tab open and in front until it finishes.</p>
+     <div class="flex"><label>What to record<select id="x-what"><option value="all">All scenes in order</option>${p.scenes.map((s,i)=>`<option value="${esc(s.id)}">Only ${i+1}. ${esc(s.name)}</option>`).join('')}</select></label>
+     <button class="main" id="x-rec">Record</button><button class="ghost" id="x-stop" disabled>Stop</button></div><p class="hint" id="x-msg"></p></div>
+    ${LOCAL?`<div class="card"><h2>2. Add voices and sounds</h2><p class="hint" style="margin-top:0">After you record, press <b>Make final video</b> in the review window. Puppet Studio makes every voice with Piper, adds the sounds and saves an MP4 in the data/renders folder.</p>
+     <div class="flex"><button class="ghost" id="x-audio">Make the sound track only</button></div><p class="hint" id="x-amsg"></p></div>
+    <div class="card"><h2>Your finished videos</h2><div id="x-renders" class="hint">Loading…</div></div>`:''}
+    <div class="card" ${LOCAL?'hidden':''}><h2>2. Get the audio script</h2><p class="hint" style="margin-top:0">A small file with every say line and sound effect, with its time in the video.</p>
+     <div class="flex"><button class="main" id="x-json">Download audio script</button><button class="ghost" id="x-copyjson">Copy it</button></div><p class="hint" id="x-jmsg"></p></div>
+    <div class="card" ${LOCAL?'hidden':''}><h2>3. Make voices and merge, on your computer</h2>
+     <ol class="steps"><li>Install Python and ffmpeg, then run <code>pip install piper-tts</code> once.</li>
+     <li>Make a folder with <b>make_audio.py</b> (copy it below), the audio script, and your video.</li>
+     <li>Inside it, make a <b>voices</b> folder and download each voice: <code>python -m piper.download_voices en_US-lessac-medium</code></li>
+     <li>Put sound effect files in a <b>sounds</b> folder.</li>
+     <li>Run <code>python make_audio.py audio_script.json --video your-video.webm</code></li></ol>
+     <p class="hint">You get final_audio.wav and final_video.mp4 with sound, ready for YouTube.</p>
+     <div class="flex"><button class="ghost" id="x-copypy">Copy make_audio.py</button></div>
+     <pre id="x-py"></pre></div>
+   </div></div>`;
+  const what=$('x-what');const pick=()=>what.value==='all'?p.scenes:p.scenes.filter(s=>s.id===what.value);
+  startStage(pick(),false);what.onchange=()=>{player.scenes=pick();rebuild(true)};
+  $('x-py').textContent=$('pycode').textContent.trim();
+  $('x-rec').onclick=()=>startRec();$('x-stop').onclick=()=>stopRec(true);
+  const js=()=>{const d=dialogue(p,p.scenes);return JSON.stringify({project:p.name,aspect:p.aspect,duration:d.total,dialogue:d.items.filter(x=>!x.sound),sounds:d.items.filter(x=>x.sound).map(({sound,...r})=>r)},null,2)};
+  const xa=$('x-audio');if(xa)xa.onclick=async()=>{const m=$('x-amsg');xa.disabled=true;m.textContent='Making voices and mixing sounds…';
+    try{const r=await api('/api/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:p.name,project:p.id,script:JSON.parse(js())})});
+      m.innerHTML=`Done: <a href="${esc(r.audio)}" download>download the sound track</a> (also saved in data/renders).${r.notes.length?' '+esc(r.notes.join('. ')):''}`;playUrl(r.audio)}catch(e){m.textContent='Could not make it: '+e.message}xa.disabled=false};
+  window.__js=js;
+  if(LOCAL)api('/api/renders?project='+encodeURIComponent(p.id)).then(list=>{const el=$('x-renders');if(!el)return;
+    el.innerHTML=list.length?`<table><tbody>${list.map(r=>`<tr><td>${esc(new Date(r.created*1000).toLocaleString())}</td><td>${r.video?`<a href="${esc(r.video)}" target="_blank" rel="noopener">Video</a> · `:''}<a href="${esc(r.audio)}" target="_blank" rel="noopener">Sound</a></td><td>${(+r.duration).toFixed(1)}s</td></tr>`).join('')}</tbody></table>`:'Nothing made yet.'}).catch(()=>{});
+  $('x-json').onclick=async()=>{const msg=$('x-jmsg');if(!DL){msg.textContent='Downloads are not available in this view. Use Copy it and save the text as audio_script.json.';return}
+    try{await DL.save({filename:'audio_script.json',data:js()});msg.textContent='Saved audio_script.json'}catch(e){msg.textContent=e&&e.code==='declined'?'Download cancelled.':'Could not download: '+(e&&e.code||'error')}};
+  $('x-copyjson').onclick=()=>copy(js(),$('x-jmsg'),'Copied. Save it as audio_script.json.');
+  $('x-copypy').onclick=()=>copy($('pycode').textContent.trim(),$('x-jmsg'),'Copied make_audio.py.');
+}
+async function copy(text,el,ok){try{await navigator.clipboard.writeText(text);el.textContent=ok}catch(e){el.textContent='Copy was blocked here. Select the text and copy it by hand.'}}
+function pickMime(snd){const M=window.MediaRecorder;if(!M)return null;for(const m of[...(snd?['video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus']:[]),'video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'])if(M.isTypeSupported&&M.isTypeSupported(m))return m;return''}
+function startRec(){
+  const msg=$('x-msg');ensureCtx();const withSnd=!!(LOCAL&&AUD.dest&&AUD.buf.size&&(!$('snd-on')||$('snd-on').checked)),mime=pickMime(withSnd);
+  if(mime===null||!player.canvas.captureStream){msg.textContent='This browser cannot record. Try Chrome or Edge on a computer.';return}
+  let stream;try{stream=player.canvas.captureStream(30);if(withSnd)stream=new MediaStream([...stream.getVideoTracks(),...AUD.dest.stream.getAudioTracks()])}catch(e){msg.textContent='Recording was blocked: '+e.message;return}
+  const mr=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:8e6}:{videoBitsPerSecond:8e6});const chunks=[];
+  mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  mr.onstop=()=>{const type=mr.mimeType||mime||'video/webm';const blob=new Blob(chunks,{type});stream.getVideoTracks().forEach(t=>t.stop());blob.hasSound=withSnd;
+    const rb=$('recbadge'),xr=$('x-rec'),xs=$('x-stop');if(rb)rb.hidden=true;if(xr)xr.disabled=false;if(xs)xs.disabled=true;if(rec&&rec.cancel){if($('x-msg'))$('x-msg').textContent='Recording stopped.';rec=null;return}rec=null;review(blob,type)};
+  rec=mr;player.rec=mr;stopAudio();player.t=0;player.playing=true;last=performance.now();mr.start(250);
+  $('recbadge').hidden=false;$('x-rec').disabled=true;$('x-stop').disabled=false;msg.textContent=withSnd?'Recording with sound…':'Recording… (press Prepare audio first to record sound too)';
+}
+function stopRec(cancel){if(!rec)return;rec.cancel=cancel;if(player){player.rec=null;player.playing=false}try{rec.stop()}catch(e){}}
+function review(blob,type){
+  const ext=type.includes('mp4')?'mp4':'webm',url=URL.createObjectURL(blob),p=cur(),name=(p.name||'video').replace(/[^\w\- ]+/g,'').trim()||'video';
+  $('mbody').innerHTML=`<h2>Review your recording</h2><video controls src="${url}"></video>
+   <p class="hint">${(blob.size/1048576).toFixed(1)} MB, ${ext.toUpperCase()}. ${ext==='webm'?'YouTube takes WebM. The local script also turns it into MP4 when it adds the sound.':''}</p>
+   ${LOCAL?`<div class="flex"><button class="main" id="r-final">Make final video with voices and sounds</button><a class="btn ghost" href="${url}" download="${esc(name)}${blob.hasSound?'':'-silent'}.${ext}">${blob.hasSound?'Download this recording (with sound)':'Download without sound'}</a><button class="ghost" data-act="rerec">Record again</button><button class="ghost" data-act="closem">Close</button></div>`
+   :`<div class="flex"><button class="main" id="r-dl">Download video</button><button class="ghost" data-act="rerec">Record again</button><button class="ghost" data-act="closem">Close</button></div>`}<p class="hint" id="r-msg"></p>`;
+  $('modal').hidden=false;
+  const rf=$('r-final');if(rf)rf.onclick=async()=>{const m=$('r-msg');rf.disabled=true;
+    try{m.textContent='Sending the video…';const v=await api('/api/video',{method:'POST',headers:{'Content-Type':type},body:blob});
+      m.textContent='Making voices, adding sounds and building the MP4. This can take a minute…';
+      const r=await api('/api/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:p.name,project:p.id,video:v.id,script:JSON.parse(window.__js())})});
+      $('mbody').querySelector('video').src=r.video;
+      m.innerHTML=`Done. The final video is playing above, and it's saved in data/renders. <a href="${esc(r.video)}" download>Download the MP4</a>${r.notes.length?'<br>'+esc(r.notes.join('. ')):''}`;rf.hidden=true}
+    catch(e){m.textContent='Could not make it: '+e.message;rf.disabled=false}};
+  if($('r-dl'))$('r-dl').onclick=async()=>{const m=$('r-msg');if(!DL){m.textContent='Downloads are not available in this view.';return}
+    try{await DL.save({filename:`${name}.${ext}`,data:blob});m.textContent='Saved '+name+'.'+ext}catch(e){m.textContent=e&&e.code==='declined'?'Download cancelled.':e&&e.code==='too_large'?'The file is too big for this view.':'Could not download: '+(e&&e.code||'error')}};
+}
+
+// ---------- actions ----------
+document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||el.dataset.mfpics===undefined||!mfPend)return;const {got,into}=mfPend;got.files.push(...[...el.files].map(f=>({path:f.name,file:f})));el.value='';askPictures(got,into)});
+document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.manifest||!el.files.length)return;const fl=[...el.files],mode=el.dataset.manifest;el.value='';importManifest(fl,mode==='add'?cur():null)});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,p=cur();
+  if(a==='home'){S.view='home';render()}
+  else if(a==='nyp'){const np=newYearProject($('np-aspect').value);S.projects.push(np);save(np,1);S.pid=np.id;S.sid=np.scenes[0].id;S.tab='scenes';S.view='project';render()}
+  else if(a==='open'){S.pid=id;S.view='project';S.tab='scenes';S.sid=cur().scenes[0].id;render()}
+  else if(a==='dupp'){const o=S.projects.find(x=>x.id===id),c=JSON.parse(JSON.stringify(o));c.id=rid();c.name=o.name+' copy';S.projects.push(c);save(c,1);renderHome()}
+  else if(a==='delp'){const o=S.projects.find(x=>x.id===id);confirmBox(`Delete "${esc(o.name)}"? Its scenes and uploaded pictures go too.`,async()=>{S.projects=S.projects.filter(x=>x.id!==id);const used=r=>libUses(r)||S.projects.some(q=>q.chars.some(c=>[c.img,...Object.values(c.parts||{})].some(x=>x&&r&&x.id&&x.id===r.id)));for(const c of o.chars){[c.img,...Object.values(c.parts||{})].forEach(r=>{if(r&&!used(r))dropAsset(r)})}(o.bgs||[]).forEach(b=>dropAsset(b.img));(o.assets||[]).forEach(b=>dropAsset(b.img));await removeProjectDoc(id);renderHome()})}
+  else if(a==='tab'){S.tab=id;render()}
+  else if(a==='newc')openEditor({id:rid(),name:'New friend',kind:'rig',colors:{...RIGDEF,shirt:'#2bb673'},voice:defVoice(),isNew:true});
+  else if(a==='editc')openEditor(p.chars.find(c=>c.id===id));
+  else if(a==='savec'){if(!edit.name.trim()){$('ed-name').focus();return}delete edit.isNew;const keep=edit,i=p.chars.findIndex(c=>c.id===keep.id);if(i<0)p.chars.push(keep);else p.chars[i]=keep;libPut(keep);save(p,1);libSync();closeModal();render()}
+  else if(a==='delc'){const id2=edit.id;confirmBox('Remove this character from this project? It leaves every scene here, but stays in your saved characters.',()=>{p.chars=p.chars.filter(x=>x.id!==id2);p.scenes.forEach(s=>s.cast=s.cast.filter(x=>x.charId!==id2));save(p,1);closeModal();render()},'Remove')}
+  else if(a==='pdel'){delete edit.parts[id];if(jed&&jed.key===id){jed=null;$('jed').hidden=true}pcList();edPreview()}
+  else if(a==='pjoint'){openJed(id)}
+  else if(a==='jreset'){if(jed){const r=edit.parts[jed.key];r.j=r.j&&r.j.mode?{mode:r.j.mode}:{};openJed(jed.key)}}
+  else if(a==='jdone'){jed=null;$('jed').hidden=true;$('jed').innerHTML='';pcList();edPreview()}
+  else if(a==='pzsave'){const name=($('pz-name').value||'').toLowerCase().replace(/[:=#+]/g,' ').replace(/\s+/g,' ').trim().slice(0,30);if(!name){$('pz-name').focus();toast('Type a name for the pose first');return}
+    const v={};for(const [k] of POSE_SL){const val=edPose[k];if(val!==undefined&&Math.abs(val-POSE0[k])>.005)v[k]=Math.round(val*100)/100}if(!Object.keys(v).length){toast('Move a body part first');return}
+    if(name==='reset'){toast('Pick another name');return}edit.poses=edit.poses.filter(z=>z.name!==name).concat({name,v});pzList();pzKeep();$('pz-name').value='';toast(`Saved pose "${name}". In a script: ${edit.name}: pose ${name}`)}
+  else if(a==='pzshow'){const z=edit.poses[+id];if(z){edPose={...z.v};pzSync();$('pz-name').value=z.name;edPreview()}}
+  else if(a==='pzdel'){const z=edit.poses[+id];if(z){edit.poses.splice(+id,1);pzList();pzKeep();toast(`Deleted pose "${z.name}"`)}}
+  else if(a==='pzclear'){edPose={};pzSync();edPreview()}
+  else if(a==='libadd'){const l=LIB.find(x=>x.id===id);if(!l)return;const c={...JSON.parse(JSON.stringify(l)),id:rid(),libId:l.id};p.chars.push(c);save(p,1);toast(`Added ${l.name} to this project`);render()}
+  else if(a==='libdel'){const l=LIB.find(x=>x.id===id);if(!l)return;confirmBox(`Delete ${esc(l.name)} from your saved characters for good? Projects that already use it keep their copy.`,async()=>{await libDel(id);render()})}
+  else if(a==='insline'){const ta=$('s-script');if(!ta)return;ta.value=ta.value.replace(/\s*$/,'')+'\n'+id;ta.dispatchEvent(new Event('input'));ta.focus()}
+  else if(a==='mgrp'){S.mgrp=id;S.mfind='';const f=$('m-find');if(f)f.value='';renderMoves()}
+  else if(a==='prevtrans'){const s=curScene(),i=p.scenes.indexOf(s);if(i<1||!player)return;if(!p.playAll)player.scenes=[p.scenes[i-1],s];rebuild(true);POSE_EDIT=null;const pm=$('posemode');if(pm)pm.checked=false;posebar();
+    player.t=Math.max(0,player.segs.find(x=>x.sc===s).start-1);player.playing=true;stopAudio();toast('Showing the end of scene '+i+' and the transition. Press Restart to play from the start.')}
+  else if(a==='mfexport'){exportManifest(p)}
+  else if(a==='mfplay'){closeModal();if(player&&!player.playing)$('play').click()}
+  else if(a==='mfskip'){if(mfPend)finishManifest(mfPend.got,mfPend.into)}
+  else if(a==='closem'){closeModal()}
+  else if(a==='delasset'){confirmBox('Delete this asset? Scenes that use it stop showing it.',()=>{const as=p.assets.find(x=>x.id===id);dropAsset(as&&as.img);p.assets=p.assets.filter(x=>x.id!==id);p.scenes.forEach(s=>{if(s.bg===id)s.bg='park';s.cast=s.cast.filter(c=>c.charId!==id)});save(p,1);closeModal();render()})}
+  else if(a==='pick'){S.sid=id;tabScenes();snap()}
+  else if(a==='adds'){const s={id:rid(),name:'Scene '+(p.scenes.length+1),bg:'park',color:'#bfe3ee',cast:p.chars.slice(0,2).map((c,i)=>({charId:c.id,alias:c.name,x:i?75:25,size:100})),script:'',sfx:[]};
+    s.script=s.cast.map(c=>`${c.alias}: say Hello! 1.5s`).join('\n');p.scenes.push(s);S.sid=s.id;save(p,1);tabScenes()}
+  else if(a==='dups'){const s=curScene(),c=JSON.parse(JSON.stringify(s));c.id=rid();c.name=s.name+' copy';p.scenes.splice(p.scenes.indexOf(s)+1,0,c);S.sid=c.id;save(p,1);tabScenes()}
+  else if(a==='dels'){const s=curScene();confirmBox(`Delete "${esc(s.name)}"?`,()=>{p.scenes=p.scenes.filter(x=>x!==s);S.sid=p.scenes[0].id;save(p,1);closeModal();tabScenes()})}
+  else if(a==='ups'||a==='downs'){const s=curScene(),i=p.scenes.indexOf(s),j=i+(a==='ups'?-1:1);if(j<0||j>=p.scenes.length)return;p.scenes.splice(i,1);p.scenes.splice(j,0,s);save(p);tabScenes()}
+  else if(a==='addcast'){const s=curScene(),used=new Set(s.cast.map(c=>c.charId)),ch=p.chars.find(c=>!used.has(c.id))||p.chars[0];if(!ch)return;s.cast.push({charId:ch.id,alias:ch.name,x:50,size:100});save(p);tabScenes()}
+  else if(a==='delcast'){const s=curScene();s.cast.splice(+id,1);save(p);tabScenes()}
+  else if(a==='playsnd'){if(!LOCAL)return;if(!id){toast('Type a sound name first');return}playUrl('/files/sounds/'+encodeURIComponent(id))}
+  else if(a==='delsnd'){confirmBox(`Delete the sound "${esc(id)}"?`,async()=>{await fetch('/api/sounds/'+encodeURIComponent(id),{method:'DELETE'});await loadSounds();tabAudio()})}
+  else if(a==='hear'){const ch=p.chars.find(c=>c.id===id),old=b.textContent;b.disabled=true;b.textContent='Making voice…';
+    try{const r=await api('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:((p.scenes[+b.dataset.scene]||{}).pron||{})[b.dataset.text]||b.dataset.text,voice:(ch&&ch.voice)||defVoice()})});playUrl(r.url);if(r.note)toast(r.note)}catch(err){toast('Voice failed: '+err.message)}
+    b.disabled=false;b.textContent=old}
+  else if(a==='playref'){playUrl('/files/custom/'+encodeURIComponent(id)+'.wav')}
+  else if(a==='delcv'){confirmBox('Delete this custom voice? Characters using it go back to a normal voice.',async()=>{await fetch('/api/custom_voices/'+encodeURIComponent(id),{method:'DELETE'});
+    S.projects.forEach(pr=>{let ch=0;pr.chars.forEach(c=>{if(c.voice==='clone:'+id){c.voice=defVoice();ch=1}});if(ch)save(pr,1)});await loadCustom();tabAudio()})}
+  else if(a==='insfx'){const ta=$('s-script');ta.value=ta.value.replace(/\s*$/,'')+`\nFX: ${id}`;ta.dispatchEvent(new Event('input'));ta.focus()}
+  else if(a==='ins'){const s=curScene(),ta=$('s-script'),who=s.cast[0]?s.cast[0].alias:'Name';ta.value=ta.value.replace(/\s*$/,'')+`\n${who}: ${id}`;ta.dispatchEvent(new Event('input'));ta.focus()}
+  else if(a==='addsfx'){p.scenes[+id].sfx=p.scenes[+id].sfx||[];p.scenes[+id].sfx.push({t:0,file:'',vol:1});save(p);tabAudio()}
+  else if(a==='delsfx'){const [si,i]=id.split(':').map(Number);p.scenes[si].sfx.splice(i,1);save(p);tabAudio()}
+  else if(a==='autosfx'){const sc=p.scenes[+id],comp=compile(sc,p);sc.sfx=sc.sfx||[];const add=(t,f)=>{t=+t.toFixed(2);if(!sc.sfx.some(s=>s.file===f&&Math.abs(s.t-t)<.05))sc.sfx.push({t,file:f,vol:1})};
+    for(const l of comp.lines){if(l.name==='jump')add(l.start+.18,'jump.wav');if(l.name==='clap')add(l.start,'clap.wav');if(l.name==='walk'||l.name==='run')add(l.start,'steps.wav');
+      if(l.fx&&l.name==='fireworks')for(let k=0;k*1.6<l.dur;k++)add(l.start+k*1.6,'fireworks.wav');if(l.fx&&l.name==='confetti')add(l.start,'party_horn.wav');if(l.fx&&l.name==='text')add(l.start,'tada.wav')}
+    sc.sfx.sort((x,y)=>x.t-y.t);save(p);tabAudio()}
+  else if(a==='rerec'){closeModal();startRec()}
+  else if(a==='ok'){const f=confirmFn;confirmFn=null;closeModal();f&&f()}
+});
+let confirmFn=null;
+function confirmBox(text,fn,label){confirmFn=fn;$('mbody').innerHTML=`<h2>Are you sure?</h2><p>${text}</p><div class="flex"><button class="danger" data-act="ok">${label||'Delete'}</button><button class="ghost" data-act="closem">Cancel</button></div>`;$('modal').hidden=false}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden&&!rec)closeModal()});
+
+// ---------- boot ----------
+function snap(){window.claude?.hot?.snapshot?.(()=>({view:S.view,pid:S.pid,tab:S.tab,sid:S.sid}))}
+function migrate(p){p.assets=p.assets||[];for(const b of p.bgs||[])if(!p.assets.some(a=>a.id===b.id))p.assets.push({id:b.id,name:b.name,type:'background',img:b.img});p.bgs=[];return p}
+function fixProjects(l){return(Array.isArray(l)?l:[]).filter(p=>p&&p.id&&Array.isArray(p.scenes)&&p.scenes.length&&Array.isArray(p.chars)).map(p=>({aspect:'9:16',bgs:[],assets:[],...p,scenes:p.scenes.map(s=>({cast:[],sfx:[],script:'',...s}))})).map(migrate)}
+async function boot(h){
+  h=h||{};
+  if(location.protocol.startsWith('http')&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname)){
+    try{LOCAL=await api('/api/ping');}catch(e){LOCAL=null}}
+  if(LOCAL){saveMode='server';try{S.projects=fixProjects(await api('/api/projects'))}catch(e){S.projects=[]}await loadSounds();await loadCustom();await loadLib();libSync();S.ready=true;
+    if(h.pid&&S.projects.some(p=>p.id===h.pid))Object.assign(S,{view:h.view||'home',pid:h.pid,tab:h.tab||'scenes',sid:h.sid});
+    if(!LOCAL.piper||!LOCAL.ffmpeg)setTimeout(()=>setSaved('Voices need setup: run  pip install -r requirements.txt'),500);
+    render();return}
+  try{DL=await Promise.race([window.claude?.use?.('downloads'),new Promise(r=>setTimeout(()=>r(null),8000))])||null}catch(e){DL=null}
+  try{ASSETS=await Promise.race([window.claude?.use?.('assets'),new Promise(r=>setTimeout(()=>r(null),8000))])||null}catch(e){ASSETS=null}
+  try{DB=await Promise.race([window.claude?.use?.('db'),new Promise(r=>setTimeout(()=>r(null),8000))])||null}catch(e){DB=null}
+  if(DB){try{const q=await Promise.race([DB.collection('projects').get(),new Promise((_,j)=>setTimeout(()=>j({code:'timeout'}),10000))]);
+      S.projects=q.docs.filter(d=>d.exists).map(d=>JSON.parse(JSON.stringify(d.data())));saveMode='db'}
+    catch(e){DB=null}}
+  if(!DB){saveMode='local';try{S.projects=JSON.parse(localStorage.getItem('puppet-projects')||'[]')}catch(e){S.projects=[]}}
+  S.projects=fixProjects(S.projects);await loadLib();libSync();S.ready=true;
+  if(h.pid&&S.projects.some(p=>p.id===h.pid)){Object.assign(S,{view:h.view||'home',pid:h.pid,tab:h.tab||'scenes',sid:h.sid})}
+  render();
+}
+window.__app={S,render,compile,newProject,dialogue,groupChars,partOf,importChars,lib:()=>LIB,libSync,openEditor,openJed,edit:()=>edit,edPose:()=>edPose,renderMoves,importManifest,makeManifest};
+const start=d=>{const go=()=>boot(d);(document.fonts?.load?Promise.race([document.fonts.load('800 26px Nunito'),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(go,go)};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

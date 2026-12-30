@@ -1,0 +1,428 @@
+{
+  "puppet_studio_manifest": 1,
+  "name": "Dadi gayab!",
+  "aspect": "9:16",
+  "scenes": [
+    {
+      "name": "Dadi gayab!",
+      "background": "ghar.png",
+      "transition": "none",
+      "cast": [
+        {
+          "character": "Rahul",
+          "x": 20,
+          "size": 95
+        },
+        {
+          "character": "Mummy",
+          "x": 50,
+          "size": 100
+        },
+        {
+          "character": "Papa",
+          "x": 81,
+          "size": 100
+        }
+      ],
+      "script": [
+        "# Hook",
+        "Rahul: say Mummy! Papa! Dadi gayab hai! 3.5s",
+        "+Rahul: raise arms 2s",
+        "+Camera: zoom in on Rahul 1.4 0.4s",
+        "Camera: reset 0.3s",
+        "FX: text Dadi gayab! 1.5s",
+        "+Camera: shake 0.8s",
+        "+Mummy: surprised 1.2s",
+        "+Papa: surprised 1.2s",
+        "Mummy: say Kya? Subah se chai bhi nahi maangi unhone! 3.7s",
+        "+Mummy: shrug 2s",
+        "Papa: say Aaj mera janamdin hai, aur Maa hi gayab! 3.3s",
+        "+Papa: sad 3s",
+        "Rahul: say Ruko! Takiye ke neeche ek chitthi hai! 3.6s",
+        "+Rahul: point right 2.5s",
+        "Camera: zoom in on Rahul 1.4 0.5s",
+        "+Rahul: face front",
+        "Rahul: say Main ja rahi hoon. Dhoondh sako to dhoondh lo. Dadi. 4.4s",
+        "+Rahul: look down 4s",
+        "Camera: shake 0.8s",
+        "+Camera: reset 0.1s",
+        "+Mummy: tense 0.8s",
+        "Mummy: say Hey Bhagwan! Akeli kahan chali gayi? 3.1s",
+        "+Mummy: shake head 2s",
+        "Papa: say Kal maine unki mithai chhupa di thi. Isliye naraaz hain? 4.1s",
+        "+Papa: scratch head 3s",
+        "Rahul: say Unka thaila aur chashma bhi gayab hai! 2.9s",
+        "+Rahul: shrug 2s",
+        "Papa: say Main Maa ko dhoondh kar hi laaunga! 2.5s",
+        "+Papa: raise right arm 2s",
+        "Rahul: face front",
+        "+Camera: zoom in on Rahul 1.4 0.5s",
+        "Rahul: say Dadi kahan gayi hongi? Comment mein guess karo! 3.6s",
+        "+Rahul: point right 1.5s"
+      ],
+      "sounds": [
+        {
+          "time": 0.0,
+          "file": "whoosh.wav",
+          "volume": 0.5
+        },
+        {
+          "time": 3.8,
+          "file": "punch.wav",
+          "volume": 0.5
+        },
+        {
+          "time": 12.3,
+          "file": "ding.wav",
+          "volume": 0.6
+        },
+        {
+          "time": 20.8,
+          "file": "punch.wav",
+          "volume": 0.4
+        }
+      ]
+    },
+    {
+      "name": "Dadi Don ke saath?!",
+      "background": "park",
+      "transition": "slide",
+      "transition_seconds": 0.6,
+      "cast": [
+        {
+          "character": "Rahul",
+          "x": 14,
+          "size": 95
+        },
+        {
+          "character": "Bunty",
+          "x": 40,
+          "size": 82
+        },
+        {
+          "character": "Pinky",
+          "x": 63,
+          "size": 82
+        },
+        {
+          "character": "Golu",
+          "x": 87,
+          "size": 82
+        }
+      ],
+      "script": [
+        "# Hook",
+        "Bunty: say Rahul bhaiya! Dadi ko Don le gaya! 3.6s",
+        "+Bunty: raise arms 2.4s",
+        "+Camera: zoom in on Bunty 1.4 0.4s",
+        "Camera: shake 0.8s",
+        "+Rahul: surprised 0.8s",
+        "Camera: reset 0.5s",
+        "+Rahul: turn right",
+        "Rahul: say Kya? Kaun Don? 2.0s",
+        "+Rahul: hands on hips 1.8s",
+        "Pinky: say Dadi bada sa thaila leke yahan baithi thi. 3.0s",
+        "+Pinky: point right 2s",
+        "Golu: say Mujhe laga thaile mein laddoo honge! 2.5s",
+        "+Golu: laugh 2.5s",
+        "Bunty: say Phir kaale jacket wala Don bike par aaya! 2.9s",
+        "+Bunty: tense 2.5s",
+        "Rahul: say Dadi ne shor nahi machaya? 2.2s",
+        "+Rahul: scratch head 2s",
+        "Pinky: say Nahi! Dadi hansi, aur uski bike par chali gayi! 4.4s",
+        "+Pinky: shake head 1.2s",
+        "Camera: zoom in on Rahul 1.6 0.3s",
+        "+Rahul: surprised 1.2s",
+        "Camera: shake 1s",
+        "+Rahul: face front",
+        "Rahul: say Meri Dadi, Don ki bike par? 2.9s",
+        "+Rahul: raise arms 2s",
+        "Camera: reset 0.5s",
+        "Bunty: say Wo log shehar ki taraf gaye hain! 2.4s",
+        "+Bunty: point right 2.4s",
+        "Rahul: say Papa ko bulata hoon. Gaadi nikalo! 3.1s",
+        "+Rahul: raise right arm 2s",
+        "Rahul: face front",
+        "+Camera: zoom in on Rahul 1.4 0.5s",
+        "Rahul: say Dadi aur Don ka raaz kya hai? Agle part mein dekho! 4.1s",
+        "+Rahul: shrug 1.5s"
+      ],
+      "sounds": [
+        {
+          "time": 0.0,
+          "file": "whoosh.wav",
+          "volume": 0.5
+        },
+        {
+          "time": 3.6,
+          "file": "punch.wav",
+          "volume": 0.5
+        },
+        {
+          "time": 9.9,
+          "file": "laugh.wav",
+          "volume": 0.3
+        },
+        {
+          "time": 21.9,
+          "file": "punch.wav",
+          "volume": 0.6
+        }
+      ]
+    },
+    {
+      "name": "Raat ka peecha",
+      "background": "night",
+      "transition": "black",
+      "transition_seconds": 0.8,
+      "cast": [
+        {
+          "character": "Bike",
+          "x": 74,
+          "size": 78
+        },
+        {
+          "character": "Don",
+          "x": 74,
+          "size": 84
+        },
+        {
+          "character": "Car",
+          "x": 9,
+          "size": 80
+        },
+        {
+          "character": "Papa",
+          "x": 9,
+          "size": 85
+        },
+        {
+          "character": "Rahul",
+          "x": 9,
+          "size": 80
+        },
+        {
+          "character": "Cycle",
+          "x": 59,
+          "size": 72
+        },
+        {
+          "character": "Inspector",
+          "x": 59,
+          "size": 76
+        }
+      ],
+      "script": [
+        "# Hook",
+        "Don: ride Bike 0.1s",
+        "+Papa: ride Car 0.1s",
+        "+Rahul: ride Car 0.1s",
+        "Rahul: say Papa, wo rahi Don ki bike! 2.6s",
+        "+Bike: drive right 1.6s",
+        "+Car: drive right 0.4s",
+        "Papa: say Ruk ja Don! Meri Maa kahan hai? 3.0s",
+        "+Camera: zoom in on Car 1.4 0.4s",
+        "Don: say Himmat hai to pakad lo! Ha ha ha! 3.4s",
+        "+Don: laugh 3s",
+        "+Camera: zoom in on Don 1.4 0.4s",
+        "Camera: reset 0.4s",
+        "Inspector: say Ruko! Gaadi side mein lagao! 2.9s",
+        "+Inspector: raise right arm 2.4s",
+        "+Camera: shake 0.6s",
+        "Papa: say Sir, Don meri Maa ko le gaya hai! 2.9s",
+        "+Inspector: turn left",
+        "Inspector: say Kya? Dadi ko? Main bhi saath chalta hoon! 3.9s",
+        "+Inspector: tense 1.5s",
+        "Inspector: ride Cycle",
+        "Rahul: say Sir, cycle par? 2.0s",
+        "Inspector: say Ye police ki cycle hai, hawa se tez! 3.2s",
+        "# Peecha phir shuru",
+        "FX: flash",
+        "+Bike: place 60%",
+        "+Cycle: place 40%",
+        "+Car: place 9%",
+        "Bike: drive right 1.6s",
+        "+Cycle: drive right 0.5s",
+        "+Car: drive right 0.2s",
+        "+Camera: shake 1.4s",
+        "Rahul: say Dekho! Bike bazaar ke paas ruk gayi! 3.3s",
+        "+Don: get off",
+        "Don: say Shhh! Kisi ko pata nahi chalna chahiye! 3.1s",
+        "+Don: look left 2.5s",
+        "+Camera: zoom in on Don 1.4 0.4s",
+        "FX: flash",
+        "+Camera: shake 0.8s",
+        "Camera: reset 0.4s",
+        "+Rahul: get off",
+        "Inspector: say Dukaan ke andar kuch gadbad hai! 2.8s",
+        "Rahul: face front",
+        "+Camera: zoom in on Rahul 1.4 0.5s",
+        "Rahul: say Andar kya hoga? Agle part mein dekho! 3.3s",
+        "+Rahul: shrug 1.5s"
+      ],
+      "sounds": [
+        {
+          "time": 0.1,
+          "file": "rocket.wav",
+          "volume": 0.35
+        },
+        {
+          "time": 5.7,
+          "file": "laugh.wav",
+          "volume": 0.35
+        },
+        {
+          "time": 9.5,
+          "file": "punch.wav",
+          "volume": 0.5
+        },
+        {
+          "time": 25.0,
+          "file": "whoosh.wav",
+          "volume": 0.6
+        },
+        {
+          "time": 25.4,
+          "file": "rocket.wav",
+          "volume": 0.35
+        },
+        {
+          "time": 33.4,
+          "file": "firecracker.wav",
+          "volume": 0.4
+        }
+      ]
+    },
+    {
+      "name": "Asli raaz",
+      "background": "bazaar.png",
+      "transition": "circle",
+      "transition_seconds": 0.8,
+      "cast": [
+        {
+          "character": "Inspector",
+          "x": 9,
+          "size": 82
+        },
+        {
+          "character": "Papa",
+          "x": 25,
+          "size": 82
+        },
+        {
+          "character": "Rahul",
+          "x": 41,
+          "size": 76
+        },
+        {
+          "character": "Cake",
+          "x": 57,
+          "size": 80,
+          "image": "cake.png",
+          "type": "prop"
+        },
+        {
+          "character": "Dabba",
+          "x": 57.3,
+          "size": 80,
+          "image": "dabba.png",
+          "type": "prop"
+        },
+        {
+          "character": "Dadi",
+          "x": 75,
+          "size": 78
+        },
+        {
+          "character": "Don",
+          "x": 91,
+          "size": 82
+        }
+      ],
+      "script": [
+        "# Hook",
+        "Inspector: say Don, haath upar! 2.2s",
+        "+Inspector: point right 2s",
+        "Don: pose hands up 0.5s",
+        "+Camera: zoom in on Don 1.4 0.4s",
+        "Don: say Arre sir, maine kiya kya hai? 2.5s",
+        "Camera: reset 0.4s",
+        "Papa: say Maa! Aap theek ho? 2.3s",
+        "+Papa: raise arms 1.6s",
+        "Dadi: say Arre pagle, ye mera purana student hai! 3.1s",
+        "+Dadi: laugh 2.5s",
+        "+Camera: zoom in on Dadi 1.4 0.4s",
+        "Camera: reset 0.2s",
+        "+Camera: shake 0.8s",
+        "+Papa: surprised 1s",
+        "+Inspector: surprised 1s",
+        "+Rahul: raise arms 1s",
+        "+Don: pose reset 0.8s",
+        "Don: say Bees saal pehle Dadi ne mujhe padhaya tha. 3.4s",
+        "+Don: pose namaste 1s",
+        "Dadi: say Maths mein zero, par dil ka hero! 2.7s",
+        "+Dadi: thumbs up 2s",
+        "+Don: pose reset",
+        "Don: say Ab main shehar ka sabse achha cake banata hoon! 2.9s",
+        "+Don: hands on hips 3s",
+        "Inspector: say To phir is dabbe mein kya hai? 2.2s",
+        "+Inspector: point right 2s",
+        "Dadi: say Khol do Don! 1.5s",
+        "+Dadi: raise arms 1.6s",
+        "+Camera: shake 1s",
+        "# Surprise!",
+        "FX: flash",
+        "+Dabba: place 100%",
+        "FX: text Happy Birthday Papa! 3.5s",
+        "+FX: confetti 7s",
+        "+Dadi: clap 3.5s",
+        "+Don: dance 3.5s",
+        "+Rahul: clap 3.5s",
+        "+Inspector: clap 3.5s",
+        "+Papa: jump",
+        "Papa: say Maa! Ye sab mere liye? 2.5s",
+        "+Papa: surprised 1.2s",
+        "Dadi: say Haan beta! Janamdin mubarak ho! 2.9s",
+        "+Dadi: pose arms open 1s",
+        "Inspector: say Case band! Ab cake kaato! 2.7s",
+        "+Inspector: laugh 2s",
+        "Dadi: pose reset 0.4s",
+        "+Camera: zoom in on Dadi 1.4 0.5s",
+        "Dadi: say Aapke ghar ki sabse mazedaar Dadi kaun hai? Comment karo! 4.6s",
+        "+Dadi: point left 1.5s"
+      ],
+      "sounds": [
+        {
+          "time": 0.0,
+          "file": "whoosh.wav",
+          "volume": 0.5
+        },
+        {
+          "time": 2.2,
+          "file": "punch.wav",
+          "volume": 0.5
+        },
+        {
+          "time": 7.9,
+          "file": "laugh.wav",
+          "volume": 0.3
+        },
+        {
+          "time": 24.9,
+          "file": "tada.wav",
+          "volume": 0.8
+        },
+        {
+          "time": 25.3,
+          "file": "party_horn.wav",
+          "volume": 0.6
+        },
+        {
+          "time": 25.3,
+          "file": "cheer.wav",
+          "volume": 0.5
+        }
+      ]
+    }
+  ]
+}
