@@ -58,7 +58,7 @@ Meera: nod 1s             <- uske baad Meera sar hilayegi
 | say | `Ravi: say Arre yaar, kya baat hai! 2s` |
 | say, bhaav ke saath | `Ravi (gusse mein): say Tum kahan the? 2s` (section 13 mein poora format) |
 
-Bubble dikhta hai, muh chalta hai, aur Prepare audio dabane par awaaz banti hai.
+Bubble dikhta hai, muh chalta hai, aur Prepare audio dabane par awaaz banti hai. Awaaz likhe hue time se lambi ho to line apne aap utni lambi ho jaati hai, taaki agli line uske upar na bole. Sound effects bhi saath mein khisak jaate hain.
 Lambi line ke liye zyada time do (lagbhag 3-4 shabd = 1 second).
 
 ### Narrator (poori video par ek awaaz)
@@ -185,7 +185,7 @@ Park, Night city. Apne background Characters & backgrounds mein upload kar sakte
 
 Sab characters, naye bhi, shuru se `Hindi, natural` mein bolte hain. Jise `My voice` di hai wo waisi hi rehti hai.
 Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
-- `Hindi, natural (Chatterbox)`: sabse natural Hindi awaaz, monetized videos ke liye free (MIT license). Ek baar Audio tab mein "Set up natural voices" dabana padta hai.
+- `Hindi, natural (Chatterbox)`: sabse natural Hindi awaaz, monetized videos ke liye free (MIT license). Ek baar Audio tab mein "Set up natural voices" dabana padta hai. Ye model kabhi kabhi aakhri shabd ke baad bhi badbadata hai, isliye app use wahin rok kar clip ko chuppi par kaat deti hai.
 - `My voice: ...`: Audio tab mein "Record my voice (15 seconds)" se apni awaaz copy karo, aur "Use it for" mein character chuno. Sirf apni awaaz, ya jiski permission ho.
 - Dhyan do: `Hindi, natural` ek hi awaaz hai, to sab characters ek jaise sunte hain. Alag awaaz ke liye `My voice` ya Piper chuno.
 - `Hindi, Rohit / Divya / Aman / Rani (Parler)`: chaar alag Hindi awaazein (Rohit, Aman mard; Divya, Rani aurat), monetized videos ke liye free (Apache 2.0). Kaise bole ye bhi likh sakte ho:
@@ -221,7 +221,7 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
   - `Only the narrator`: poori video mein sirf narrator ki awaaz. Characters ki `say` lines sirf bubble mein dikhti hain, awaaz nahi aati. Characters ki voices badalti nahi, wapas pehla option chuno to phir bolne lagte hain.
   - Wahin **Narrator's voice** chuno (characters wali saari voices hain), Parler ho to "How this voice speaks" likho, aur "Listen" se suno. Shuru mein `Hindi, natural` hoti hai.
   - "Show the narrator's words at the bottom of the video": narrator ke shabd neeche caption mein dikhte hain. Nahi chahiye to tick hata do.
-  - Record se pehle Prepare audio dabao, tabhi scenes ko pata chalta hai narrator kitna lamba bolega. Bhool jao to Record yaad dilata hai.
+  - Record se pehle Prepare audio dabao, tabhi scenes ko pata chalta hai narrator aur characters kitna lamba bolenge. Bhool jao to Record yaad dilata hai.
 - Awaaz sunkar dekhna: character ke Edit mein Voice ke neeche "Try the voice" mein koi line likho aur "Listen" dabao. Jo voice upar chuni hai usi mein bolega, Save se pehle bhi.
   Voice badalkar phir Listen dabao to dono compare kar sakte ho. Rakhni ho to Save, warna Cancel. Ek baar bani line usi voice mein dobara turant chalti hai.
 - Voice test page: Audio tab mein "Open the voice test page", ya `http://127.0.0.1:8765/voice-test`. Ek line likho aur Rohit, Divya, Aman, Rani, IndicF5, Chatterbox aur Microsoft Edge (Swara, Madhur) mein sunkar compare karo. Isse kisi character ki voice nahi badalti.
@@ -271,6 +271,8 @@ Import se pehle page purana ho (app update hui par tab khula raha) to app "Reloa
 **Export:** Scenes tab mein "Export manifest". Project mein apni images hain to zip banti hai, warna .json file.
 
 Ready example: `stories/dadi-ki-dawai.zip` (4 scenes). Khuli files `stories/dadi-ki-dawai/` mein hain.
+Saare bhaav ek saath sunne ke liye `stories/saare-tone-test.zip` import karo: 26 lines, har line par screen par bhaav ka naam aata hai.
+
 `stories/` ki sabhi stories mein ab bhaav hai: `dadi-gayab`, `dadi-ki-dawai`, `band-ghar-ka-raaz`, `new-year-surprise`, `awaaz-test` aur `hindi-awaaz-test`.
 Bhaav wala example: `stories/new-year-surprise.zip` (3 scenes). Har dialogue mein bracket mein likha hai ki line kaise bolni hai, jaise `Bunty (dukhi): say Iss saal New Year akele? 2.5s`.
 Awaaz jaanchne ke liye: `stories/awaaz-test.zip` (1 scene, 7 chhoti-badi lines, bhaav ke saath). Ravi, Meera aur Priya apni saved voice mein bolte hain. Ye saaf sunai de par koi purani story nahi, to dikkat us story ke shabdon mein hai, voice mein nahi. Bina bhaav ke sunna ho to bracket hata do. Galat bola shabd Audio tab ke "Say it like" mein Hindi letters mein likhkar theek karo.

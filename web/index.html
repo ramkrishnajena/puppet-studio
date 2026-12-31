@@ -412,6 +412,8 @@ const NARR=new Set(['narrator','sutradhar','voiceover','voice over']),narrOnly=p
 const narrVoice=(p,how)=>howVoice(voiceOf(p.narr||{}),how),narrKey=(p,sc,t,how)=>narrVoice(p,how)+'\n'+((sc.pron||{})[t]||t);
 // how long the finished voice clip is, in seconds, once it has been made
 const narrLen=(p,sc,t,how)=>p.narr&&p.narr.len?p.narr.len[narrKey(p,sc,t,how)]||0:0;
+// the same for a character's say line
+const sayLen=(p,sc,ch,t,how)=>((p.narr||{}).len||{})[howVoice(voiceOf(ch),how)+'\n'+((sc.pron||{})[t]||t)]||0;
 function drawCaption(ctx,proj,comp,T){if(proj.narr&&proj.narr.captions===false)return;const l=comp.lines.find(x=>x.narr&&T>=x.start&&T<x.start+x.dur);if(!l)return;
   const fs1=W>1000?38:30,lh=fs1+8;ctx.save();ctx.font=`800 ${fs1}px Nunito,sans-serif`;const max=Math.min(W-70,1300),rows=[];let cur='';for(const w of l.args.text.split(/\s+/)){const t=cur?cur+' '+w:w;if(cur&&ctx.measureText(t).width>max){rows.push(cur);cur=w}else cur=t}rows.push(cur);
   // two rows at a time, each shown for as long as its share of the words
@@ -468,6 +470,8 @@ function compile(scene,proj){
     if(how&&name==='say')args.how=how;
     if(name==='ride'){const tg=cast[args.target];if(!tg||tg.ch.kind!=='prop'){errs.push(`Line ${i+1}: "${args.target}" is not a bike, cycle or car in this scene`);return}
       if(cast[who].ch.kind==='prop'){errs.push(`Line ${i+1}: only characters can ride`);return}}
+    // the written time is the shortest: the line lasts until its voice has finished, so that the next one does not speak over it
+    if(name==='say'&&!narrOnly(proj)){const real=sayLen(proj,scene,cast[who].ch,args.text,how);if(real)dur=Math.max(dur,real+.2)}
     // a character who is heard waits until the narrator has finished
     const start=together?prevStart:name==='say'&&!narrOnly(proj)?Math.max(cursor,narrEnd):cursor;
     lines.push({who,name,def,args,dur,start,line:i,text:s});
@@ -1451,11 +1455,17 @@ function rebuild(reset){if(!player)return;const p=cur();let t=0;player.segs=[];
 const AUD={ctx:null,dest:null,gain:null,buf:new Map(),asked:new Set(),auto:false,busy:false,srcs:[],on:false,t0:0,a0:0};
 function audioItems(){if(!player||!LOCAL)return[];const p=cur(),d=dialogue(p,player.scenes).items;
   return d.map(x=>x.sound?{kind:'sound',start:x.start,vol:x.volume||1,key:'snd:'+x.file,file:x.file}:{kind:'voice',start:x.start,vol:1,key:'tts:'+x.voice+'\n'+(x.speak||x.text),text:x.speak||x.text,show:x.text,voice:x.voice,narr:x.narr})}
-// the narrator's clips decide how long the scenes are, so their real lengths are kept in the project
-function narrKeep(p,got){if(!got.length||player&&player.rec)return;const n=p.narr=p.narr||{},len=n.len=n.len||{};let ch=0;for(const [k,d] of got)if(Math.abs((len[k]||0)-d)>.02){len[k]=+d.toFixed(2);ch=1}if(!ch)return;
-  const used=new Set(dialogue(p,p.scenes).items.filter(x=>x.narr).map(x=>x.voice+'\n'+(x.speak||x.text)));for(const k in len)if(!used.has(k))delete len[k];save(p);if($('x-msg'))$('x-msg').textContent='';if(player&&cur()===p){rebuild(false);scriptLen()}}
-const narrHeard=()=>audioItems().filter(x=>x.narr&&AUD.buf.has(x.key)).map(x=>[x.key.slice(4),AUD.buf.get(x.key).duration]);
-const narrMissing=(p,scenes)=>dialogue(p,scenes).items.filter(x=>x.narr&&!((p.narr||{}).len||{})[x.voice+'\n'+(x.speak||x.text)]);
+// the voice clips decide how long the scenes are, so their real lengths are kept in the project (in narr.len, for the characters too)
+const lineStarts=(sc,p)=>compile(sc,p).lines.map(l=>l.start);
+// sound effects have fixed times: when the lines move, each one moves along with the line it was next to
+function moveSfx(sc,was,now){if(was.length!==now.length)return;for(const s of sc.sfx||[]){const t=+s.t||0;let k=-1;was.forEach((x,i)=>{if(x<=t+.01&&(k<0||x>was[k]))k=i});if(k>=0)s.t=+Math.max(0,t+now[k]-was[k]).toFixed(2)}}
+// the script without its tones: a new tone means a new clip, but the sounds stay where they were put
+const sfxKey=sc=>(sc.script||'').replace(/^([^:\n(]+)\([^)\n]*\)/gm,'$1').replace(/[ \t]+:/g,':');
+function narrKeep(p,got){if(!got.length||player&&player.rec)return;const n=p.narr=p.narr||{},len=n.len=n.len||{},was=p.scenes.map(sc=>sc.sfxAt&&sc.sfxAt.key===sfxKey(sc)?sc.sfxAt.at:lineStarts(sc,p));let ch=0;for(const [k,d] of got)if(Math.abs((len[k]||0)-d)>.02){len[k]=+d.toFixed(2);ch=1}if(!ch)return;
+  const used=new Set(dialogue(p,p.scenes).items.filter(x=>!x.sound).map(x=>x.voice+'\n'+(x.speak||x.text)));for(const k in len)if(!used.has(k))delete len[k];
+  p.scenes.forEach((sc,i)=>{const at=lineStarts(sc,p);moveSfx(sc,was[i],at);if((sc.sfx||[]).length)sc.sfxAt={key:sfxKey(sc),at};else delete sc.sfxAt});save(p);if($('x-msg'))$('x-msg').textContent='';if(player&&cur()===p){rebuild(false);scriptLen()}}
+const narrHeard=()=>audioItems().filter(x=>x.kind==='voice'&&AUD.buf.has(x.key)).map(x=>[x.key.slice(4),AUD.buf.get(x.key).duration]);
+const narrMissing=(p,scenes)=>dialogue(p,scenes).items.filter(x=>!x.sound&&!((p.narr||{}).len||{})[x.voice+'\n'+(x.speak||x.text)]);
 function prepStatus(){const b=$('prep');if(!b||!player)return;if(AUD.busy)return;const it=audioItems(),miss=[...new Map(it.filter(x=>!AUD.buf.has(x.key)).map(x=>[x.key,x])).values()];
   if(!AUD.auto&&miss.some(x=>!AUD.asked.has(x.key)))loadSaved(miss.filter(x=>!AUD.asked.has(x.key)));
   if(AUD.auto){b.textContent='Loading saved audio…';b.className='ghost';b.disabled=true;return}
@@ -1737,7 +1747,7 @@ function pickMime(snd){const M=window.MediaRecorder;if(!M)return null;for(const 
 let recAnyway=0;
 function startRec(){
   const msg=$('x-msg'),wait=LOCAL&&narrMissing(cur(),player.scenes).length;ensureCtx();
-  if(wait&&Date.now()-recAnyway>60000){recAnyway=Date.now();msg.textContent=`${wait} narrator line${wait>1?'s have':' has'} no voice yet, so the scenes do not know how long to wait. Press Prepare audio under the picture first, then Record. To record anyway, press Record again.`;return}recAnyway=0;const withSnd=!!(LOCAL&&AUD.dest&&AUD.buf.size&&(!$('snd-on')||$('snd-on').checked)),mime=pickMime(withSnd);
+  if(wait&&Date.now()-recAnyway>60000){recAnyway=Date.now();msg.textContent=`${wait} spoken line${wait>1?'s have':' has'} no voice yet, so the scenes do not know how long to wait and voices may overlap. Press Prepare audio under the picture first, then Record. To record anyway, press Record again.`;return}recAnyway=0;const withSnd=!!(LOCAL&&AUD.dest&&AUD.buf.size&&(!$('snd-on')||$('snd-on').checked)),mime=pickMime(withSnd);
   if(mime===null||!player.canvas.captureStream){msg.textContent='This browser cannot record. Try Chrome or Edge on a computer.';return}
   let stream;try{stream=player.canvas.captureStream(30);if(withSnd)stream=new MediaStream([...stream.getVideoTracks(),...AUD.dest.stream.getAudioTracks()])}catch(e){msg.textContent='Recording was blocked: '+e.message;return}
   const mr=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:8e6}:{videoBitsPerSecond:8e6});const chunks=[];

@@ -48,11 +48,79 @@ def device():
     return _device
 
 
+# Chatterbox often goes on after the last word: mumbling, noise, or the sentence once more. It follows which letter it is speaking
+# (AlignmentStreamAnalyzer), 25 times a second, so it is stopped soon after the last one, and the clip is cut where that word has faded.
+STEP = 25  # speech tokens in a second
+AFTER = 20  # tokens it may still make after reaching the end of the text
+
+
+def _stop_in_time():
+    from chatterbox.models.t3.inference.alignment_stream_analyzer import AlignmentStreamAnalyzer as A
+    if hasattr(A, "puppet_step"):
+        return
+    A.puppet_step = A.step
+
+    def step(self, logits, next_token=None):
+        own = logits.clone()
+        logits = self.puppet_step(logits, next_token=next_token)
+        if self.completed_at is None and logits[..., self.eos_idx].max() > 2 ** 14 and not (len(self.generated_tokens) == 8 and len(set(self.generated_tokens)) == 1):
+            # Chatterbox stops as soon as one sound comes twice in a row, which a long vowel does too: the sentence would end in the middle
+            logits = own
+            logits[..., self.eos_idx] = -2 ** 15
+        if self.completed_at is not None and self.alignment.shape[0] - self.completed_at >= AFTER:
+            logits = -(2 ** 15) * logits.new_ones(logits.shape)
+            logits[..., self.eos_idx] = 2 ** 15
+        return logits
+
+    A.step = step
+
+
+def _drop_old_hooks(m):
+    """Chatterbox adds hooks to its model for every line and never takes them away, so each line would be slower than the one before."""
+    for layer in getattr(getattr(m.t3, "tfmr", None), "layers", ()):
+        layer.self_attn._forward_hooks.clear()
+
+
+def cut_tail(data, rate, done):
+    """data without what comes after the last word. done: the second at which the model reached the end of the text."""
+    import numpy as np
+    n = int(rate * 0.04)
+    level = np.array([np.sqrt(np.mean(data[i:i + n] ** 2)) for i in range(0, len(data) - n + 1, n)])
+    first = int(done / 0.04)
+    if first >= len(level) or not level[:first].size:
+        return data
+    quiet = level < np.sort(level[:first])[-max(1, first // 4):].mean() * 0.06  # 24 dB below the loud parts of the line
+    end = next((k for k in range(first, len(level) - 2) if quiet[k:k + 3].all()), None)
+    if end is None:  # no pause after the last word: the softest spot shortly after it
+        end = first + int(level[first:first + AFTER].argmin())
+    out = data[:min(len(data), (end + 2) * n)].copy()
+    fade = min(len(out), n)
+    out[-fade:] *= np.linspace(1, 0, fade)
+    return out
+
+
+FILES = ("ve.pt", "t3_mtl23ls_v2.safetensors", "s3gen.pt", "grapheme_mtl_merged_expanded_v1.json", "conds.pt", "Cangjie5_TC.json")
+
+
+def _stay_offline():
+    """Chatterbox asks Hugging Face for a newer model at every start. On a bad connection that waits for minutes with nothing on the screen,
+    so it is not asked when the whole model is on this computer already."""
+    from huggingface_hub import constants, try_to_load_from_cache
+    if all(isinstance(try_to_load_from_cache("ResembleAI/chatterbox", x), str) for x in FILES):
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        constants.HF_HUB_OFFLINE = True
+
+
 def _get():
     global _model
     with _lock:
         if _model is None:
             from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+            for prepare in (_stay_offline, _stop_in_time):
+                try:
+                    prepare()
+                except Exception:
+                    pass  # another version of Chatterbox: it works as before
             try:
                 _model = ChatterboxMultilingualTTS.from_pretrained(device=device())
             except Exception:
@@ -86,13 +154,17 @@ def speak(text, ref_wav, out_path, language="hi", expressive=0.5, cfg=0.5):
         text = to_devanagari(text)
     m = _get()
     with _lock:
+        _drop_old_hooks(m)
         if ref_wav:
             wav = m.generate(text, language_id=language, audio_prompt_path=ref_wav,
                              exaggeration=float(expressive), cfg_weight=float(cfg))
         else:
             wav = m.generate(text, language_id=language, exaggeration=float(expressive), cfg_weight=float(cfg))
+        done = getattr(getattr(getattr(m.t3, "patched_model", None), "alignment_stream_analyzer", None), "completed_at", None)
     data = wav.squeeze().detach().cpu().numpy()
     import numpy as np
+    if done:
+        data = cut_tail(data, m.sr, done / STEP)
     pcm = (np.clip(data, -1, 1) * 32767).astype("<i2").tobytes()
     tmp = out_path + ".part"
     with wave.open(tmp, "wb") as w:

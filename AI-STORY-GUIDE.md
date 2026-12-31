@@ -213,7 +213,7 @@ A zoom stays until `reset` or `zoom out`. While it is on, people at the sides ma
 ```
 
 - `line`: `Name: say words time`. Roman Hinglish. A speech bubble shows the words and the mouth moves.
-- **Time = number of words ÷ 2.3 + 0.5 seconds.** 5 words need about 2.7 s. If it is too short, the voice runs into the next line. Slow tones (sad, tired, calm, mysterious) need about 20% more.
+- **Time = number of words ÷ 2.3 + 0.5 seconds.** 5 words need about 2.7 s. If the voice turns out longer, the app makes the line longer by itself, but the moves then fit less well. Slow tones (sad, tired, calm, mysterious) need about 20% more.
 - 3 to 10 words in one line. Split long speech into more lines.
 - Do not end the words with something like `5s`: it is read as a time.
 - Let the body act while someone speaks: `+Golu: point right 1.5s`.

@@ -29,7 +29,7 @@ FEEL = {
 VOLUME = {"loud": (1.0, 1.0, 5, 4, 0), "soft": (0.0, 0.97, -6, -3, 0), "whispering": (0.0, 0.94, -3, 0, 0)}
 # how the voices that drift normally speak: (pitch in Hz, seconds per letter, loudness in dB), the middle of many clips without a tone
 HOME = {"parler:Rohit": (148, 0.140, -20.5), "parler:Aman": (124, 0.135, -18.7), "parler:Divya": (160, 0.103, -34.2), "parler:Rani": (238, 0.128, -16.7),
-        "natural:hi": (204, 0.18, -19.9), "natural:hi-lively": (204, 0.18, -19.9)}
+        "natural:hi": (164, 0.102, -17.2), "natural:hi-lively": (164, 0.102, -17.2)}
 FAR = 5  # the most semitones a clip is moved: more sounds like a cartoon
 PACE = {"very slowly": 0.75, "slowly": 0.85, "fast": 1.18, "very fast": 1.32}
 

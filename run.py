@@ -182,6 +182,8 @@ def clip_path(text, voice):
         voice = base if speed_of(how) == 1 else f"{base}||{speed_of(how)}"
     kind = "parler" if voice.startswith("parler:") else "nat" if voice.startswith("natural:") else "clone" if voice.startswith("clone:") else "edge" if voice.startswith("edge:") else "tts"
     new = hinglish.respelt(text) if reads_hindi(voice) else ""
+    if kind in ("nat", "clone"):
+        new += "\ncut"  # clips from before the cut in studio/clone.py have stray sounds after the last word, so they are made again
     key = hashlib.sha1((f"{voice}\n{text}" + (f"\n{new}" if new else "")).encode("utf-8")).hexdigest()[:16]
     return os.path.join(DIRS["work"], f"{kind}_{key}.wav")
 
