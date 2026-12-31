@@ -4,6 +4,8 @@ Ye file Puppet Studio ki script likhne ke saare rules aur moves batati hai.
 Kisi bhi insaan ya AI ko ye file aur ek normal Hindi/English kahani do,
 aur bolo: "Is guide ke hisaab se Puppet Studio script banao."
 
+**Kisi AI (ChatGPT, Gemini, Claude...) se poori story ki zip banwani ho to use `AI-STORY-GUIDE.md` do**, ye file nahi. Section 16 dekho.
+
 ## 1. Basic rules
 
 - Har line: `Naam: move [details] [time]`  jaise `Ravi: walk right 2s`
@@ -416,3 +418,16 @@ Tone har voice mein sunai deta hai: model bhaav ke saath bolta hai, phir app cli
 `.gitignore` in cheezon ko git se bahar rakhti hai: `data/` (projects, images, recorded awaaz, bani clips, videos, voice models), `.venv` folders, `__pycache__`, `*.new`, logs, login/key files aur Mac/editor ki files. Story git mein rakhni ho to "Export manifest" karke file `stories/` mein rakho.
 
 Koi file git se hatani ho to use sirf git ki list se hatao (`git rm --cached`) aur turant commit karo. File computer par rehti hai.
+
+## 16. Kisi bhi AI se ready zip banwana (`AI-STORY-GUIDE.md`)
+
+`AI-STORY-GUIDE.md` mein AI ke liye sab kuch hai: manifest ka format, saare characters, moves, tone, Hindi `voice_text`, narrator, transitions, sounds, images ke niyam, ek poora example, aur ek chhota program jo galtiyan pakadta hai aur zip banata hai.
+
+1. AI ki chat mein `AI-STORY-GUIDE.md` attach karo.
+2. Likho, jaise: `Is file ke hisaab se ek 45 second ki funny story banao: Golu aur gayab laddoo. 9:16. Mujhe ready zip do.` Narrator chahiye to likho: `sirf narrator ki awaaz mein`.
+3. Zip download karo, app mein "Import manifest" se chuno, phir Prepare audio, Record aur "Make final video".
+
+- AI file na bana paye to wo manifest.json aur Python program chat mein dega, aur chalane ke steps bhi.
+- Import ke baad "Please check" mein kuch aaye to wahi list AI ko wapas do, wo theek karke nayi zip dega.
+- Naya character app mein joda ho to uska naam aur roop `AI-STORY-GUIDE.md` ke section 4 ki table mein likho, aur naam (chhote akshar mein) section 13 ke program ki `CHARS` list mein bhi.
+- App mein nayi move, tone, sound ya transition jude to `AI-STORY-GUIDE.md` bhi badalna hai.
