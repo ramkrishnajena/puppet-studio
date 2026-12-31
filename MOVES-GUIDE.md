@@ -276,6 +276,9 @@ Saare bhaav ek saath sunne ke liye `stories/saare-tone-test.zip` import karo: 26
 
 `stories/` ki sabhi stories mein ab bhaav hai: `dadi-gayab`, `dadi-ki-dawai`, `band-ghar-ka-raaz`, `new-year-surprise`, `awaaz-test` aur `hindi-awaaz-test`.
 Bhaav wala example: `stories/new-year-surprise.zip` (3 scenes). Har dialogue mein bracket mein likha hai ki line kaise bolni hai, jaise `Bunty (dukhi): say Iss saal New Year akele? 2.5s`.
+Train wali story: `stories/hilta-hua-bag.zip` ("Hilta hua bag", 9:16, 6 scenes, lagbhag 73 second). Dadi ke bag mein "achaar" hai, par bag khud hil raha hai. Dadi, Golu, Sharma Uncle aur Verma Ji (TT Babu bane hain) apni saved voice mein bolte hain. Har line mein bhaav aur Hindi `voice_text` hai.
+- Iske 4 backgrounds: `Platform Subah`, `Platform Shaam`, `Train Ke Andar`, `Khet Aur Patri`. Iske 6 items: chai ka thela, band bag, khula bag (bakri ke saath), ticket khaati bakri, suitcase, train (vehicle).
+- Import ke baad ye us project ke "Characters & backgrounds" mein dikhte hain. Doosri story ke manifest mein bhi `"background": "Train Ke Andar"` likh sakte ho, jab tak ye project app mein hai.
 Awaaz jaanchne ke liye: `stories/awaaz-test.zip` (1 scene, 7 chhoti-badi lines, bhaav ke saath). Ravi, Meera aur Priya apni saved voice mein bolte hain. Ye saaf sunai de par koi purani story nahi, to dikkat us story ke shabdon mein hai, voice mein nahi. Bina bhaav ke sunna ho to bracket hata do. Galat bola shabd Audio tab ke "Say it like" mein Hindi letters mein likhkar theek karo.
 
 ```json
