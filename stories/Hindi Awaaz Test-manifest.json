@@ -1,0 +1,60 @@
+{
+  "puppet_studio_manifest": 1,
+  "name": "Hindi Awaaz Test",
+  "aspect": "9:16",
+  "scenes": [
+    {
+      "name": "Hindi awaaz test",
+      "background": "park",
+      "transition": "none",
+      "cast": [
+        {
+          "character": "Golu",
+          "x": 20,
+          "size": 85
+        },
+        {
+          "character": "Meera",
+          "x": 50,
+          "size": 85
+        },
+        {
+          "character": "Rahul",
+          "x": 80,
+          "size": 85
+        }
+      ],
+      "script": [
+        "# Har line ka voice_text Hindi letters mein hai",
+        {
+          "line": "Golu (khush): say Namaste Meera! 2s",
+          "voice_text": "नमस्ते मीरा!"
+        },
+        {
+          "line": "Meera (hairan): say Arre Golu, tum kab aaye? 3s",
+          "voice_text": "अरे गोलू, तुम कब आए?"
+        },
+        {
+          "line": "Golu (thak kar): say Bas abhi aaya hoon. Raste mein bahut traffic tha, isliye thodi der ho gayi. 6.5s",
+          "voice_text": "बस अभी आया हूँ। रास्ते में बहुत ट्रैफ़िक था, इसलिए थोड़ी देर हो गई।"
+        },
+        {
+          "line": "Meera (pyaar se): say Koi baat nahi. Chalo, pehle garam chai peete hain. 5s",
+          "voice_text": "कोई बात नहीं। चलो, पहले गरम चाय पीते हैं।"
+        },
+        {
+          "line": "Rahul (josh mein): say Mere liye bhi! 2s",
+          "voice_text": "मेरे लिए भी!"
+        },
+        {
+          "line": "Rahul (khush): say Main bazaar se samose laya hoon. Sab milkar khate hain, warna thande ho jayenge. 7s",
+          "voice_text": "मैं बाज़ार से समोसे लाया हूँ। सब मिलकर खाते हैं, वरना ठंडे हो जाएँगे।"
+        },
+        {
+          "line": "Golu (josh mein): say Wah, maza aa gaya! 2.5s",
+          "voice_text": "वाह, मज़ा आ गया!"
+        }
+      ]
+    }
+  ]
+}

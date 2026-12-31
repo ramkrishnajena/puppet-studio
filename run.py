@@ -29,6 +29,7 @@ from studio import clone  # noqa: E402
 from studio import parler  # noqa: E402
 from studio import indicf5  # noqa: E402
 from studio import hinglish  # noqa: E402
+from studio import tone  # noqa: E402
 
 WEB = os.path.join(ROOT, "web")
 BUILTIN_SOUNDS = os.path.join(ROOT, "sounds")
@@ -96,14 +97,24 @@ def acting(voice, how):
     return level, cfg
 
 
+def toned(path, how):
+    """The clip with the tone of the line made easy to hear (studio/tone.py). path is what the voice model made; it is kept, so this takes no time."""
+    name = os.path.basename(path)
+    e = tone.effect(parler.delivery(how)[0], paced=name.startswith(("tts_", "f5_")))  # Piper and IndicF5 are asked for the speed itself
+    if not e:
+        return path
+    out = os.path.join(DIRS["work"], "tone_" + hashlib.sha1(f"{name}\n{tone.key(e)}".encode("utf-8")).hexdigest()[:16] + ".wav")
+    if not os.path.isfile(out) or os.path.getmtime(out) < os.path.getmtime(path):
+        tone.shape(path, out, e)
+    return out
+
+
 def how_note(voice, how):
-    """What the page should say when a voice can't do what the script asks."""
-    got, odd = parler.delivery(how)
+    """What the page should say when a tone is not understood."""
+    _, odd = parler.delivery(how)
     out = []
     if odd:
         out.append(f'"({how})": not understood, so left out: {", ".join(odd)}.')
-    if set(got) - {"pace"} and not voice.startswith(("parler:", "natural:", "clone:")):
-        out.append(f'{"IndicF5" if voice.startswith("f5:") else "A Piper voice"} cannot act a feeling like "({how})", only faster or slower. A Parler voice can.')
     return " ".join(out)
 
 
@@ -134,7 +145,12 @@ def clip_path(text, voice):
 
 
 def saved_clip(text, voice):
-    """The clip that is already on disk for this line, or None. Never makes a new one."""
+    """The clip that is already on disk for this line, in its tone, or None. Never loads a voice model."""
+    p = saved_voice(text, voice)
+    return p and toned(p, parler.split_how(voice)[1])
+
+
+def saved_voice(text, voice):
     p = clip_path(text, voice)
     if os.path.isfile(p):
         return p
@@ -245,7 +261,7 @@ def test_f5(text, rid, ref_text, how=""):
     rid, ref_text = f5_split(f"f5:{rid}|{ref_text}")
     if rid != "sample" and ref_text:
         save_ref_text(rid, text=ref_text)
-    return f5_make(text, rid, ref_text, speed_of(how))
+    return toned(f5_make(text, rid, ref_text, speed_of(how)), how)
 
 
 # ---- IndicF5, for the test page and for characters. A voice is "f5:<sample clip>|<what is said in it>" ----
@@ -309,6 +325,9 @@ def tts_file(text, voice):
         lock = CLIP_LOCKS.setdefault(clip_path(text, voice), threading.Lock())
     with lock:
         path, secs, note = make_clip(text, voice)
+        out = toned(path, parler.split_how(voice)[1])
+    if out != path:
+        path, secs = out, audio.wav_seconds(out)
     return path, secs, " ".join(x for x in (note, how_note(*parler.split_how(voice))) if x)
 
 

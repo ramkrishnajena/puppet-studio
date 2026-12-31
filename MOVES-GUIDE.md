@@ -183,7 +183,7 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
 - Awaaz sunkar dekhna: character ke Edit mein Voice ke neeche "Try the voice" mein koi line likho aur "Listen" dabao. Jo voice upar chuni hai usi mein bolega, Save se pehle bhi.
   Voice badalkar phir Listen dabao to dono compare kar sakte ho. Rakhni ho to Save, warna Cancel. Ek baar bani line usi voice mein dobara turant chalti hai.
 - Voice test page: Audio tab mein "Open the voice test page", ya `http://127.0.0.1:8765/voice-test`. Ek line likho aur Rohit, Divya, Aman, Rani, IndicF5 aur Chatterbox mein sunkar compare karo. Isse kisi character ki voice nahi badalti.
-  - **Tone**: dropdown se bhaav chuno (jaise `Angry (gusse mein)`) aur Make dabao. Pehle "Normal" banao, phir doosra bhaav: har bhaav ka player voice ke card par rehta hai, to farak sun sakte ho. "Play all" sabko ek ke baad ek bajata hai. Bracket wale shabd hi script mein likhne hain. Parler mein farak sabse zyada, IndicF5 sirf tez ya dheere bolta hai.
+  - **Tone**: dropdown se bhaav chuno (jaise `Angry (gusse mein)`) aur Make dabao. Pehle "Normal" banao, phir doosra bhaav: har bhaav ka player voice ke card par rehta hai, to farak sun sakte ho. "Play all" sabko ek ke baad ek bajata hai. Bracket wale shabd hi script mein likhne hain. Farak har voice mein sunai deta hai.
   - "What the voices will read" mein line Hindi script mein dikhti hai. Galat shabd wahin theek karo, warna har voice galat padhegi. Number shabdon mein likho.
   - IndicF5 (MIT license, sirf Apple Silicon Mac) ek chhoti clip ki awaaz copy karta hai. Clip 5 se 12 second ki ho, aur uske shabd bilkul wahi likho jo clip mein bole hain. Sirf apni awaaz, ya jiski permission ho.
   - Clip ke shabd page Hindi script mein dikhata hai. Roman mein likho to "Change to Hindi letters" dabao (ya Make dabate hi badal jayega), phir clip sunkar galat shabd theek karo aur Make dobara dabao.
@@ -202,7 +202,11 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
   - Bhaav: gusse mein, dukhi, rote hue, khush, hanste hue, josh mein, darte hue, ghabra kar, pareshan, hairan, pyaar se, sharma kar, taana maarte hue, garv se, thak kar, gidgida kar, shaant, gambhir, raaz bhari. English bhi chalta hai: angry, sad, happy, excited, scared, worried, sarcastic, tired.
   - Raftaar aur zor: dheere, bahut dheere, jaldi, bahut tez, zor se, chilla kar, dheemi awaaz mein, phusphusa ke. Comma se jod sakte ho: `(gusse mein, zor se)`.
   - Bracket ka shabd screen ke bubble mein nahi dikhta aur bola bhi nahi jaata. Jo shabd app na samjhe, use chhod kar note mein bata deta hai.
-  - Kaunsi voice kitna karti hai: **Parler** ko bhaav seedha bataya jaata hai, isliye bhaav ke liye yahi chuno. **Chatterbox** (natural aur "My voice") ko sirf itna pata chalta hai ki kitne josh ya kitni shaanti se bolna hai. **IndicF5 aur Piper** sirf raftaar badalte hain; IndicF5 ka bhaav uski sample clip se aata hai.
+  - Tone do hisson mein lagta hai, har voice mein (Parler, Chatterbox, IndicF5, Piper, "My voice"):
+    1. Voice model ko bhaav bataya jaata hai: Parler ko shabdon mein, Chatterbox ko josh ya shaanti ke roop mein, IndicF5 aur Piper ko sirf raftaar. Hindi mein model bhaav thoda hi dikhata hai.
+    2. Isliye app bani hui clip ki pitch, raftaar, zor aur tez-pan bhi badalti hai. Gussa aur josh: oonchi, tez, zor se. Dukhi aur thaka: neechi, dheere, dheemi. Dara hua aur rota hua: kaanpti awaaz. Phusphusana: bina sur ki saans wali awaaz.
+  - Bina bhaav wali line mein kuch nahi badalta, aur character ki voice wahi rehti hai.
+  - Pehle bani clips dobara voice model se nahi banti: app unhi par tone laga deti hai. Kitna badalna hai, wo `studio/tone.py` ki `FEEL` list mein hai.
   - Character ke "How this voice speaks" aur line ke bhaav mein takraav ho to line ka bhaav chalta hai.
   - Sunkar dekhna: Edit ke "Try the voice" mein `(gusse mein) Tum kahan the?` likho aur Listen dabao. Audio tab ka Hear aur Prepare audio script se khud lete hain. Bhaav badloge to sirf wahi line nayi banegi.
 - `Hindi, IndicF5 (copies a sample clip)`: character ki awaaz ek chhoti clip jaisi (sirf Apple Silicon Mac, setup voice test page se). Purane characters apne aap isme nahi badalte, har character ke liye khud chuno.
@@ -320,7 +324,7 @@ Tones jo app samajhti hai (English ya Hinglish, dono chalte hain):
 Saath mein jodne wale: `whispering` (`phusphusa ke`), `loud` (`zor se`), `slow` (`dheere`), `fast` (`jaldi`).
 Ek line mein ek bhaav aur zyada se zyada ek-do jodne wale shabd rakho, jaise `angry, loud`.
 
-Kaunsi voice kya karti hai: **Parler** character ki description ke upar line ka tone jodta hai. **Chatterbox** josh ya shaanti kam-zyada karta hai. **IndicF5 aur Piper** sirf raftaar badalte hain (`urgent`, `fast`, `slow`), baaki tone chhod dete hain aur ek note dikhta hai. Tone ishaara hai, guarantee nahi: sunkar dekho.
+Tone har voice mein sunai deta hai: model bhaav ke saath bolta hai, phir app clip ki pitch, raftaar aur zor badalti hai (section 13). Asli acting jaisa rona ya hansna nahi hota: sunkar dekho.
 
 **Hindi voice text (`voice_text`), har line ke liye alag, zaroori nahi:**
 

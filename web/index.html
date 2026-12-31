@@ -1199,7 +1199,7 @@ function tabScenes(){
      <div class="mtabs" role="tablist">${MGROUPS.map(([k,l])=>`<button role="tab" aria-selected="${(S.mgrp||'moves')===k}" data-act="mgrp" data-id="${k}">${l}</button>`).join('')}</div>
      <div class="moves" id="m-list"></div>
      <details class="help"><summary>How to write a script</summary><p class="hint">One move per line as <b>Name: move</b>. Start a line with <b>+</b> to run it at the same time as the line above. Left and right mean the sides of the screen. Lines starting with # are notes. Add <b>2s</b> at the end to set how long a move takes.</p>
-      <p class="hint">To set how a line is spoken, write it after the name: <b>Name (gusse mein): say Tum kahan the? 2s</b>. Also dukhi, khush, darte hue, phusphusa ke, dheere, jaldi, or English words like excited, urgent, surprised, scared, calm. In a manifest.json this is the "tone" of the line. Parler voices act it best.</p>
+      <p class="hint">To set how a line is spoken, write it after the name: <b>Name (gusse mein): say Tum kahan the? 2s</b>. Also dukhi, khush, darte hue, phusphusa ke, dheere, jaldi, or English words like excited, urgent, surprised, scared, calm. In a manifest.json this is the "tone" of the line. It works in every voice.</p>
       <p class="hint"><b>Camera:</b> lines move the view: zoom in on Name, zoom 2, zoom out, pan left, follow Name, shake, reset. <b>FX:</b> lines add screen effects.</p>
       <p class="hint">Saved poses: <b>Name: pose hands up</b>. Make them in Characters, Edit, Poses, or with Pose mode under the stage. Face moves change the drawn cartoon face; on an uploaded head picture only tilt, tense, shiver, shrug, laugh and snore show.</p></details></div>
    </div></div>`;

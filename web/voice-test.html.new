@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voice test - Puppet Studio</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff6e3,#17181c);--ink:light-dark(#1d1b22,#f3efe6);--panel:light-dark(#fff,#22242a);--line:light-dark(#eadfc8,#363943);--soft:light-dark(#6b6457,#a9a49a);--hot:#ff5a36;--err:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1f7a3a,#7fd69a)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:26px;margin:0}h2{font-size:18px;margin:0 0 6px}a{color:inherit}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:16px}.grid .card{margin:0;display:flex;flex-direction:column;gap:8px}.grid .busy{border-color:var(--hot)}
+.hint{color:var(--soft);font-size:14px;margin:4px 0}.err{color:var(--err)}.ok{color:var(--ok)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}label{font-weight:700;font-size:14px}
+textarea,select,input[type=text]{width:100%;font-size:16px;font-family:inherit;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+button,.btn{font-weight:800;font-size:15px;font-family:inherit;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+button.main{background:var(--hot);border-color:var(--hot);color:#1d1b22}button:disabled{opacity:.5;cursor:default}
+audio{width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:var(--bg);border-radius:10px;padding:10px;max-height:260px;overflow:auto}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot)}.pick{display:flex;gap:8px;align-items:center;font-size:17px}
+</style></head><body><main>
+<div class="row" style="justify-content:space-between"><h1>Voice test</h1><a href="/">Back to Puppet Studio</a></div>
+<p class="hint">Type one sentence and hear it from each voice. This page changes nothing in your projects or characters.</p>
+<div class="card"><label for="text">Sentence</label>
+ <textarea id="text" rows="2" maxlength="400" placeholder="Like Arre bhai, tum yahan kya kar rahe ho? Chalo, ghar chalo!"></textarea>
+ <label for="read" style="display:block;margin-top:10px">What the voices will read</label><textarea id="read" rows="2" maxlength="400" lang="hi"></textarea>
+ <p class="hint" id="readmsg" role="status">The app turns Roman letters into Hindi ones, and gets some words wrong. Correct them here, so that every voice gets a fair test. This changes only this page.</p>
+ <div class="row"><button class="main" id="make">Make the ticked voices</button><button id="stop" hidden>Stop after this one</button><button id="playall" disabled>Play all, one after another</button><span class="hint" id="msg" role="status"></span></div>
+ <p class="hint">Voices are made one at a time, because this Mac cannot hold two big models in memory. Do not use it while Prepare audio is running. Finished lines are kept, so the same sentence plays at once next time.</p></div>
+<div class="grid" id="grid"></div>
+<div class="card" id="f5box"><h2>IndicF5: whose voice should it copy?</h2>
+ <div id="setup" hidden><p class="hint">IndicF5 needs a one-time setup: about 2 GB of download and disk. It checks the free space and your Hugging Face login first. Before that, open <a href="https://huggingface.co/ai4bharat/IndicF5" target="_blank" rel="noopener">the IndicF5 page</a> with the account you used for Parler and accept its terms.</p>
+  <div class="row"><button class="main" id="su">Set up IndicF5</button><span class="hint" id="sumsg" role="status"></span></div><pre id="sulog" hidden></pre></div>
+ <label for="ref">Sample clip</label><select id="ref"></select><audio id="refplay" controls hidden style="margin-top:8px"></audio>
+ <div id="rtbox"><label for="rt" style="display:block;margin-top:10px">Exactly what is said in the clip</label><textarea id="rt" rows="3" maxlength="600"></textarea><button id="rtfix" hidden style="margin-top:8px">Change to Hindi letters</button><p class="hint" id="rthint"></p></div>
+ <details style="margin-top:10px"><summary><b>Add a new sample clip</b></summary>
+  <p class="hint">5 to 12 seconds, one person, no music, spoken with feeling: the voice copies the feeling too. For example, say this like you are telling a friend: "Arre yaar, kal raat maine jo dekha na, tum yakeen nahi karoge! Sach mein, main to dar hi gaya tha."</p>
+  <label class="row"><input type="checkbox" id="consent">This is my own voice, or I have permission to use it.</label>
+  <div class="row" style="margin-top:8px"><button id="rec">Record</button><label class="btn">Upload a clip<input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a" hidden></label><span class="hint" id="refmsg" role="status"></span></div></details></div>
+</main><script>
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api=async(p,o={})=>{const r=await fetch(p,o);let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||'Error '+r.status);return j},post=(p,b)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+let D=null,V=[],busy=false,halt=false,made={},said={};
+const store={get:k=>{try{return localStorage.getItem('vt_'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('vt_'+k,v)}catch(e){}}};
+const text=()=>$('read').value.trim(),refOf=()=>D.refs.find(r=>r.id===$('ref').value)||D.refs[0];
+// what a finished clip belongs to: a changed sentence, or a changed sample for IndicF5, makes it old
+const sig=v=>v.f5?JSON.stringify([text(),$('ref').value,$('rt').value.trim()]):text();
+function build(){const on=JSON.parse(store.get('on')||'null');
+  V=(D.parler.names||[]).filter(n=>n[2]!=='Odia').map(([n,g])=>({id:'parler:'+n,name:n,sub:'Parler, '+g,ready:D.parler.ready,why:'Set up Parler in the Audio tab first.'}));
+  V.push({id:'f5',f5:1,name:'IndicF5',sub:'copies the sample clip below',ready:D.indicf5.ready,why:D.indicf5.supported?'Needs the one-time setup below.':'Only for Macs with Apple Silicon.'});
+  V.push({id:'natural:hi',name:'Hindi, natural',sub:'Chatterbox, already in the app',ready:D.natural,off:1,why:'Not set up.'});
+  $('grid').innerHTML=V.map((v,i)=>`<div class="card" id="c${i}"><label class="pick"><input type="checkbox" data-i="${i}"${v.ready&&(on?on.includes(v.id)||(v.f5&&!store.get('f5seen')):!v.off)?' checked':''}${v.ready?'':' disabled'}><b>${esc(v.name)}</b></label><span class="hint">${esc(v.sub)}</span><audio id="a${i}" controls hidden></audio><span class="hint" id="m${i}" role="status">${v.ready?'':esc(v.why)}</span></div>`).join('');
+  if(D.indicf5.ready)store.set('f5seen','1');
+  $('grid').querySelectorAll('input').forEach(c=>c.onchange=()=>store.set('on',JSON.stringify(V.filter((v,i)=>$('grid').querySelector(`[data-i="${i}"]`).checked).map(v=>v.id))));
+  $('setup').hidden=D.indicf5.ready||!D.indicf5.supported;fresh()}
+function refs(keep){const cur=keep||store.get('ref')||'sample';$('ref').innerHTML=D.refs.map(r=>`<option value="${esc(r.id)}"${r.id===cur?' selected':''}>${esc(r.name)}${r.seconds?` (${(+r.seconds).toFixed(0)}s)`:''}</option>`).join('');showRef()}
+function showRef(){const r=refOf(),p=$('refplay');store.set('ref',r.id);p.hidden=!r.url;if(r.url)p.src=r.url;else p.removeAttribute('src');$('rtbox').hidden=!!r.fixed;$('rt').value=r.fixed?'':r.text;latin();
+  $('rthint').textContent=r.fixed?'':r.sure?'If the voice comes out bad, check these words against the clip.':r.text?'This is the sentence the app suggests for recording. Play the clip and correct it if you said something else: wrong words here make the voice bad.':'Play the clip and write all its words here.';fresh()}
+// a player is shown only for the sentence that is typed now
+function fresh(){V.forEach((v,i)=>{const m=made[v.id],a=$('a'+i),ok=m&&m.sig===sig(v);if(!v.ready)return;if(ok){if(a.dataset.u!==m.url){a.src=m.url;a.dataset.u=m.url}a.hidden=false;$('m'+i).textContent=m.note;$('m'+i).className='hint ok'}else{a.pause();a.hidden=true;if(!busy){const n=said[v.id],on=n&&n.sig===sig(v);$('m'+i).textContent=on?n.t:'';$('m'+i).className=on&&n.err?'hint err':'hint'}}});
+  $('playall').disabled=!V.some((v,i)=>v.ready&&!$('a'+i).hidden)}
+let rt=0,wait=null;function preview(){store.set('text',$('text').value);clearTimeout(rt);const t=$('text').value.trim();$('read').value='';fresh();digits();if(!t){wait=null;return}
+  wait=new Promise(ok=>{rt=setTimeout(async()=>{let x=t;try{x=(await post('/api/parler_describe',{voice:'Rohit',text:t})).text||t}catch(e){}if($('text').value.trim()===t&&!$('read').value)$('read').value=x;fresh();digits();ok()},300)})}
+const NOTE=$('readmsg').textContent,digits=()=>{$('readmsg').textContent=/[0-9\u0966-\u096f]/.test(text())?'Write numbers as words here: IndicF5 cannot read digits well.':NOTE};
+$('read').oninput=()=>{fresh();digits()};$('text').oninput=preview;$('ref').onchange=showRef;const latin=()=>{$('rtfix').hidden=!/[a-z]/i.test($('rt').value)};
+$('rt').oninput=()=>{refOf().text=$('rt').value;latin();fresh()};
+// Roman words are changed where they can be seen: a wrong word here spoils the voice
+async function rtHindi(){const r=refOf(),t=$('rt').value.trim();if(r.fixed||!/[a-z]/i.test(t))return true;try{const x=(await post('/api/voice_test/words',{text:t})).text;if($('rt').value.trim()===t&&refOf()===r){$('rt').value=r.text=x;$('rthint').textContent='Changed to Hindi letters. Correct any wrong word, because a wrong word here spoils the voice.';latin();fresh()}}catch(e){return true}return false}
+$('rtfix').onclick=rtHindi;
+$('stop').onclick=()=>{halt=true;$('msg').textContent='Stopping after this voice…'};
+$('make').onclick=async()=>{if(!text()&&wait)await wait;const t=text();if(!t){$('text').focus();$('msg').textContent='Type a sentence first.';return}
+  const list=V.map((v,i)=>[v,i]).filter(([v,i])=>v.ready&&$('grid').querySelector(`[data-i="${i}"]`).checked);if(!list.length){$('msg').textContent='Tick at least one voice.';return}
+  if(list.some(([v])=>v.f5)&&!refOf().fixed&&!$('rt').value.trim()){$('rt').focus();$('msg').textContent='Write what is said in the sample clip, or untick IndicF5.';return}
+  if(list.some(([v])=>v.f5)&&!await rtHindi()){$('rt').focus();$('msg').textContent='The words of the sample clip are now in Hindi letters. Check them below, then press Make again.';return}
+  busy=true;halt=false;$('make').disabled=true;$('stop').hidden=false;$('msg').textContent='';let good=0,bad=0,left=0;const jobs=list.map(([v,i])=>[v,i,sig(v),refOf().id,$('rt').value.trim()]);
+  jobs.forEach(([v,i,s])=>{if(!(made[v.id]&&made[v.id].sig===s)){$('m'+i).className='hint';$('m'+i).textContent='Waiting…'}});
+  for(const [v,i,s,rid,rtx] of jobs){if(halt){left++;said[v.id]={sig:s,t:'Not made.'};$('m'+i).textContent='Not made.';continue}if(made[v.id]&&made[v.id].sig===s){good++;continue}
+    const m=$('m'+i),t0=Date.now(),sec=()=>Math.round((Date.now()-t0)/1000);$('c'+i).classList.add('busy');const tick=()=>{m.textContent=`Making… ${sec()}s`};tick();const iv=setInterval(tick,1000);
+    try{const r=v.f5?await post('/api/voice_test/f5',{text:t,ref:rid,ref_text:rtx}):await post('/api/tts',{text:t,voice:v.id});if(r.note)throw new Error(r.note.replace(/, so a normal voice was used\.?/,'.'));
+      const w=sec();made[v.id]={sig:s,url:r.url,note:`${(+r.seconds).toFixed(1)}s of speech, ${w<2?'already saved':'made in '+w+'s'}`};good++}
+    catch(e){bad++;clearInterval(iv);m.className='hint err';m.textContent='Failed: '+e.message;said[v.id]={sig:s,t:m.textContent,err:1}}
+    clearInterval(iv);$('c'+i).classList.remove('busy');if(made[v.id]&&made[v.id].sig===s)fresh()}
+  busy=false;$('make').disabled=false;$('stop').hidden=true;$('msg').textContent=`${good} ready${bad?`, ${bad} failed`:''}${left?`, ${left} not made`:''}.`;
+  if(jobs.some(([v,i,z])=>z!==sig(v)))$('msg').textContent+=' You changed something meanwhile. Press Make again for the new one.';fresh()};
+document.addEventListener('play',e=>{document.querySelectorAll('audio').forEach(a=>{if(a!==e.target)a.pause()})},true);
+$('playall').onclick=async()=>{const l=V.map((v,i)=>[$('a'+i),v]).filter(([a])=>!a.hidden);for(const [a,v] of l){$('msg').textContent='Playing: '+v.name;a.currentTime=0;try{await a.play()}catch(e){break}
+  const done=await new Promise(r=>{a.onended=()=>r(1);a.onpause=()=>{if(!a.ended)r(0)};a.onerror=()=>r(0)});a.onended=a.onpause=a.onerror=null;if(!done)break;await new Promise(r=>setTimeout(r,500))}$('msg').textContent=''};
+// one-time setup of IndicF5
+function su(st){$('sumsg').textContent=st.running?st.step+'…':st.done&&!st.ready?'Stopped. See below.':'';$('su').disabled=st.running;if(st.done&&!st.ready)$('su').textContent='Try again';const l=$('sulog');l.hidden=!(st.log||[]).length;l.textContent=(st.log||[]).join('\n');l.scrollTop=l.scrollHeight;
+  if(st.running)setTimeout(async()=>{try{su(await api('/api/setup_indicf5'))}catch(e){su(st)}},2000);else if(st.ready&&!D.indicf5.ready)load()}
+$('su').onclick=async()=>{$('su').disabled=true;try{su(await api('/api/setup_indicf5',{method:'POST'}))}catch(e){$('sumsg').textContent='Could not start: '+e.message;$('su').disabled=false}};
+// new sample clip
+async function sendRef(blob,name){if(!$('consent').checked){$('refmsg').textContent='Tick the box about permission first.';return}$('refmsg').textContent='Saving…';
+  try{const r=await api('/api/voice_test/ref?consent=1&name='+encodeURIComponent(name||''),{method:'POST',body:blob});D.refs=r.refs;refs(r.id);$('refmsg').textContent='Saved. Now write its words above.';$('rt').focus()}catch(e){$('refmsg').textContent=e.message}}
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)sendRef(f,f.name.replace(/\.[^.]+$/,''))};
+let mr=null;$('rec').onclick=async()=>{if(mr){mr.stop();return}if(!$('consent').checked){$('refmsg').textContent='Tick the box about permission first.';return}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true}}),ch=[];mr=new MediaRecorder(st);let n=0;const iv=setInterval(()=>{n++;$('refmsg').textContent=`Recording… ${n}s`;if(n>=12&&mr)mr.stop()},1000);
+    mr.ondataavailable=e=>ch.push(e.data);mr.onstop=()=>{clearInterval(iv);st.getTracks().forEach(x=>x.stop());const b=new Blob(ch,{type:mr.mimeType});mr=null;$('rec').textContent='Record';sendRef(b,'')};mr.start();$('rec').textContent='Stop recording';$('refmsg').textContent='Recording…'}
+  catch(e){mr=null;$('refmsg').textContent='The microphone is not available: '+e.message}};
+async function load(){try{D=await api('/api/voice_test')}catch(e){$('msg').innerHTML='<span class="err">Restart Puppet Studio, then reload this page.</span>';$('make').disabled=true;return}build();refs();if(D.indicf5.running||(D.indicf5.done&&!D.indicf5.ready))su(D.indicf5)}
+$('text').value=store.get('text')||'Arre bhai, tum yahan kya kar rahe ho? Chalo, ghar chalo!';load().then(preview);
+</script></body></html>
