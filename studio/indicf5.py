@@ -1,14 +1,17 @@
 """IndicF5 (ai4bharat/IndicF5, MIT) for the voice test page and for characters: speaks in the voice of a short sample clip.
 
-Only on Macs with Apple Silicon. The tools live in .venv-indicf5, and the model runs in a helper program
+On Macs with Apple Silicon, and on Windows with an NVIDIA card. The Mac tools live in .venv-indicf5. Windows uses the
+PyTorch of the natural voices in .venv, and keeps only two small files in .venv-indicf5. The model runs in a helper program
 (indicf5_worker.py) that closes itself when it is not used. Set it up with setup_indicf5.py or the button on the page.
 A character's voice is written "f5:cv_ab12|what is said in that clip", see f5_split in run.py.
 """
 import hashlib
+import importlib.util
 import json
 import os
 import platform
 import queue
+import shutil
 import subprocess
 import sys
 import threading
@@ -19,14 +22,15 @@ from .parler import parts
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENV = os.path.join(ROOT, ".venv-indicf5")
-PY = os.path.join(ENV, "bin", "python")
+WIN = os.name == "nt"
+PY = sys.executable if WIN else os.path.join(ENV, "bin", "python")
 READY = os.path.join(ENV, "ready.json")
 LOG = os.path.join(ENV, "worker.log")
 IDLE = 120  # seconds without a line before the helper closes
 
 
 def supported():
-    return sys.platform == "darwin" and platform.machine() == "arm64"
+    return shutil.which("nvidia-smi") is not None if WIN else sys.platform == "darwin" and platform.machine() == "arm64"
 
 
 def _ready():
@@ -39,7 +43,7 @@ def _ready():
 
 
 def available():
-    return supported() and os.path.isfile(PY) and _ready() is not None
+    return supported() and os.path.isfile(PY) and _ready() is not None and (not WIN or importlib.util.find_spec("torch") is not None)
 
 
 def sample_clip():
@@ -110,7 +114,7 @@ def _start():
     with open(LOG, "w", encoding="utf-8") as log:
         _proc = subprocess.Popen([PY, os.path.join(ROOT, "studio", "indicf5_worker.py"), r["model"], r["vocoder"]],
                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, text=True, encoding="utf-8",
-                                 env={**os.environ, "PYTHONUTF8": "1"})
+                                 env={**os.environ, "PYTHONUTF8": "1"}, creationflags=0x08000000 if WIN else 0)
     _out = queue.Queue()
     threading.Thread(target=_reader, args=(_proc.stdout, _out), daemon=True).start()
     try:
@@ -159,7 +163,7 @@ def start_setup():
         try:
             p = subprocess.Popen([sys.executable, "-u", os.path.join(ROOT, "setup_indicf5.py")], cwd=ROOT, stdin=subprocess.DEVNULL,
                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
-                                 env={**os.environ, "PYTHONUTF8": "1"})
+                                 env={**os.environ, "PYTHONUTF8": "1"}, creationflags=0x08000000 if WIN else 0)
             for line in p.stdout:
                 line = line.rstrip()
                 if line.startswith("== "):

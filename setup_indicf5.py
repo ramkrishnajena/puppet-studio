@@ -1,29 +1,32 @@
 #!/usr/bin/env python3
-"""One-time setup of IndicF5 for the voice test page (Macs with Apple Silicon).
+"""One-time setup of IndicF5 for the voice test page (Macs with Apple Silicon, and Windows with an NVIDIA card).
 
-Press the button on the voice test page, or run:  .venv/bin/python setup_indicf5.py
+Press the button on the voice test page, or run:  .venv/bin/python setup_indicf5.py  (Windows: .venv\\Scripts\\python setup_indicf5.py)
 It can be run again at any time: it carries on where it stopped. It never shows or saves your Hugging Face token.
 """
+import importlib.util
 import json
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import threading
 
-from setup_parler import DOWNLOAD, IPV4_FIRST, LOGIN, SPARE_GB, drive, hub_dir, run, step, stop
+from setup_parler import DOWNLOAD, IPV4_FIRST, LOGIN, SPARE_GB, WIN, drive, hub_dir, run, step, stop
+from studio.clone import TORCH
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 ENV = os.path.join(ROOT, ".venv-indicf5")
-PY = os.path.join(ENV, "bin", "python")
+PY = sys.executable if WIN else os.path.join(ENV, "bin", "python")  # Windows shares the PyTorch of the natural voices
 MODEL, MODEL_REV = "ai4bharat/IndicF5", "fb652a96e508091045890dae5bb99fe511facbcf"
 VOCODER, VOCODER_REV = "lucasnewman/vocos-mel-24khz", "ee89d00fac94b61e1235e0869f3e8d49711b7484"
 TOOLS = ["mlx==0.33.0", "einops==0.8.2", "numpy>=2,<3", "pyyaml>=6", "huggingface_hub>=0.34,<1"]
 PORTS = ["f5-tts-mlx==0.2.6", "vocos-mlx==0.0.7"]  # without their own lists: those ask for Chinese text tools that Hindi does not need
-MODEL_GB, TOOLS_GB = 1.5, 0.6
+MODEL_GB, TOOLS_GB = 1.5, 6.0 if WIN else 0.6
 FETCH = IPV4_FIRST + DOWNLOAD[len(IPV4_FIRST):DOWNLOAD.index("model = fetch(")] + r"""
 model = fetch(sys.argv[1], revision=sys.argv[2], allow_patterns=["model.safetensors", "checkpoints/vocab.txt", "prompts/PAN_F_HAPPY_00001.wav"])
-voc = fetch(sys.argv[3], revision=sys.argv[4], allow_patterns=["config.yaml", "model.safetensors"])
+voc = fetch(sys.argv[3], revision=sys.argv[4], allow_patterns=["config.yaml", "model.safetensors"]) if sys.platform == "darwin" else model  # PyTorch uses the one in the model file
 json.dump({"model": model, "vocoder": voc}, open(sys.argv[5] + ".part", "w", encoding="utf-8"))
 os.replace(sys.argv[5] + ".part", sys.argv[5])
 """
@@ -55,15 +58,36 @@ def progress(done):
             pass
 
 
+def windows_tools():
+    """PyTorch for the NVIDIA card. It is there already when the natural voices are set up."""
+    step("Checking the tools")
+    if any(importlib.util.find_spec(m) is None for m in ("torch", "torchaudio", "safetensors", "huggingface_hub", "requests")):
+        check_disk(TOOLS_GB)
+        step("Downloading PyTorch for your NVIDIA card (about 2.6 GB)")
+        run([PY, "-m", "pip", "install", *TORCH, "--index-url", "https://download.pytorch.org/whl/cu126"], "Could not install PyTorch.")
+        run([PY, "-m", "pip", "install", "numpy", "safetensors", "huggingface_hub>=0.34", "requests"], "Could not install the tools. Check your internet.")
+    p = subprocess.run([PY, "-c", "import torch, torchaudio; print('cuda' if torch.cuda.is_available() else 'no card')"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if "WinError 4551" in p.stderr:
+        stop("Windows (Smart App Control) does not let PyTorch start on this computer, so IndicF5 cannot run here.",
+             "Nothing is broken: the Microsoft Edge voices still work.")
+    if p.stdout.strip() != "cuda":
+        stop("PyTorch cannot use the NVIDIA card. Update the card's driver, then run this setup again.", *p.stderr.strip().splitlines()[-1:])
+    os.makedirs(ENV, exist_ok=True)
+
+
 def main():
-    if sys.platform != "darwin" or platform.machine() != "arm64":
-        stop("This IndicF5 setup is only for Macs with Apple Silicon (M1 or newer).")
+    if not WIN and (sys.platform != "darwin" or platform.machine() != "arm64") or WIN and not shutil.which("nvidia-smi"):
+        stop("IndicF5 needs a Mac with Apple Silicon (M1 or newer), or Windows with an NVIDIA card.")
     tools_done = os.path.join(ENV, "tools.json")
     try:
         with open(tools_done, encoding="utf-8") as f:
             have = json.load(f) == TOOLS + PORTS
     except (OSError, ValueError):
         have = False
+    if WIN:
+        windows_tools()
+        have = True
     step("Checking disk space")
     check_disk(0 if have else TOOLS_GB)
     if not have:
@@ -82,7 +106,7 @@ def main():
         code = subprocess.call([PY, "-c", LOGIN, MODEL])
         if code in (10, 12):
             stop("LOGIN NEEDED. " + ("You are not logged in to Hugging Face on this computer." if code == 10 else "Hugging Face did not accept the saved login."),
-                 f'Open Terminal and run:  "{os.path.join(ENV, "bin", "hf")}" auth login', "Paste a token with the Read type there, not here. Then press the button again.")
+                 f'Open Terminal and run:  "{os.path.join(os.path.dirname(PY), "hf")}" auth login', "Paste a token with the Read type there, not here. Then press the button again.")
         if code == 11:
             stop("TERMS NEEDED. Your Hugging Face account has not accepted the terms of IndicF5 yet.",
                  f"1. Open https://huggingface.co/{MODEL} with the same account you used for Parler.", "2. Read the terms and accept them there.",

@@ -1,4 +1,5 @@
-"""Runs inside .venv-indicf5 (never inside the app itself) and makes speech with ai4bharat/IndicF5 on Apple graphics (MLX).
+"""Runs as its own program (never inside the app itself) and makes speech with ai4bharat/IndicF5: on Apple graphics with MLX,
+and on Windows with an NVIDIA card with PyTorch (indicf5_torch.py).
 
 Reads one JSON request per line: {"text": [parts], "ref": "voice.wav", "ref_text": "what is said in it", "seed": 1, "speed": 1, "out": "file.wav"}
 Answers one JSON line: {"ok": true, "seconds": 2.1} or {"ok": false, "error": "..."}
@@ -94,14 +95,34 @@ def sample(net, cond, ids, frames, noise, steps=STEPS, cfg=CFG):
     return x[:, known:]
 
 
+class Mlx:
+    """The Mac side: hear() turns the sample into frames, say() speaks. indicf5_torch.Engine is the same for Windows."""
+
+    def __init__(self, model_dir, vocoder_dir):
+        mx, _, audio = f5_parts()
+        from vocos_mlx import Vocos
+        mx.set_cache_limit(256 * 1024 * 1024)  # give memory back between lines, for Macs with 8 GB
+        self.net = build(mx.load(os.path.join(model_dir, "model.safetensors")))
+        self.vocos, self.mel = Vocos.from_pretrained(vocoder_dir), audio.MelSpec()
+
+    def hear(self, a):
+        return sound_frames(self.mel, a)
+
+    def say(self, cond, ids, frames, seed, steps, cfg):
+        import mlx.core as mx
+        import numpy as np
+        mx.random.seed(seed)
+        got = sample(self.net, cond, mx.array([ids]), frames, mx.random.normal((1, frames, cond.shape[2])), steps, cfg)
+        return np.array(self.vocos.decode(got)).reshape(-1)
+
+
 def load(model_dir, vocoder_dir):
-    mx, _, audio = f5_parts()
-    from vocos_mlx import Vocos
-    mx.set_cache_limit(256 * 1024 * 1024)  # give memory back between lines, for Macs with 8 GB
     with open(os.path.join(model_dir, "checkpoints", "vocab.txt"), encoding="utf-8") as f:
         vocab = {line.rstrip("\n"): i for i, line in enumerate(f)}
-    net = build(mx.load(os.path.join(model_dir, "model.safetensors")))
-    return net, vocab, Vocos.from_pretrained(vocoder_dir), audio.MelSpec()
+    if sys.platform == "darwin":
+        return Mlx(model_dir, vocoder_dir), vocab
+    from indicf5_torch import Engine  # the file next to this one
+    return Engine(model_dir), vocab
 
 
 def sound_frames(mel, a):
@@ -122,9 +143,8 @@ def frames_for(known, ref_text, text, speed=1.0):
 
 
 def make(loaded, req):
-    import mlx.core as mx
     import numpy as np
-    net, vocab, vocos, mel = loaded
+    engine, vocab = loaded
     ref = read_wav(req["ref"])
     loud = float(np.sqrt(np.mean(ref ** 2))) if ref.size else 0
     if loud < 1e-4:
@@ -132,18 +152,16 @@ def make(loaded, req):
     if loud < 0.1:
         ref = ref * (0.1 / loud)
     ref = tidy(ref)
-    cond = sound_frames(mel, np.concatenate([ref, np.zeros(RATE // 20, dtype=np.float32)]))
+    cond = engine.hear(np.concatenate([ref, np.zeros(RATE // 20, dtype=np.float32)]))
     ref_text, pieces = ending(req["ref_text"]), []
     for part in req["text"]:
         text = ref_text + part
-        ids = mx.array([[vocab.get(c, 0) for c in text]])
+        ids = [vocab.get(c, 0) for c in text]
         frames = max(frames_for(cond.shape[1], ref_text, part, float(req.get("speed") or 1)), cond.shape[1] + 60, len(text) + 1)
         if frames > 3300:  # 35 seconds
             raise RuntimeError("the sample clip and the sentence are too long together")
         for again in (0, 1):
-            mx.random.seed(int(req["seed"]) + again)
-            got = sample(net, cond, ids, frames, mx.random.normal((1, frames, cond.shape[2])))
-            a = np.array(vocos.decode(got)).reshape(-1).astype(np.float32)
+            a = engine.say(cond, ids, frames, int(req["seed"]) + again, STEPS, CFG).astype(np.float32)
             good = a.size >= RATE // 10 and bool(np.isfinite(a).all()) and float(np.abs(a).max()) >= 1e-3
             share = float(voiced(a).mean()) if good else 0
             print(f"sample {ref.size / RATE:.1f}s, line {a.size / RATE:.1f}s, speech in {share:.0%} of it, try {again + 1}", file=sys.stderr, flush=True)

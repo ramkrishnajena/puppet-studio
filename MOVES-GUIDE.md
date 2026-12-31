@@ -227,7 +227,7 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
 - Voice test page: Audio tab mein "Open the voice test page", ya `http://127.0.0.1:8765/voice-test`. Ek line likho aur Rohit, Divya, Aman, Rani, IndicF5, Chatterbox aur Microsoft Edge (Swara, Madhur) mein sunkar compare karo. Isse kisi character ki voice nahi badalti.
   - **Tone**: dropdown se bhaav chuno (jaise `Angry (gusse mein)`) aur Make dabao. Pehle "Normal" banao, phir doosra bhaav: har bhaav ka player voice ke card par rehta hai, to farak sun sakte ho. "Play all" sabko ek ke baad ek bajata hai. Bracket wale shabd hi script mein likhne hain. Farak har voice mein sunai deta hai.
   - "What the voices will read" mein line Hindi script mein dikhti hai. Galat shabd wahin theek karo, warna har voice galat padhegi. Number shabdon mein likho.
-  - IndicF5 (MIT license, sirf Apple Silicon Mac) ek chhoti clip ki awaaz copy karta hai. Clip 5 se 12 second ki ho, aur uske shabd bilkul wahi likho jo clip mein bole hain. Sirf apni awaaz, ya jiski permission ho.
+  - IndicF5 (MIT license, Apple Silicon Mac ya NVIDIA card wala Windows) ek chhoti clip ki awaaz copy karta hai. Clip 5 se 12 second ki ho, aur uske shabd bilkul wahi likho jo clip mein bole hain. Sirf apni awaaz, ya jiski permission ho.
   - Clip ke shabd page Hindi script mein dikhata hai. Roman mein likho to "Change to Hindi letters" dabao (ya Make dabate hi badal jayega), phir clip sunkar galat shabd theek karo aur Make dobara dabao.
   - Shabd clip ki lambai se bahut kam ya zyada hon to IndicF5 line nahi banata aur card par wajah likhta hai ("The words do not match the sample clip"). Clip mein jo bhi bola hai sab likho, ya doosri clip chuno. Ye jaanch sirf lambai dekhti hai, isliye ek-do galat shabd khud hi pakadne honge.
   - Clip ke aage-peeche ki khamoshi aur lambe pause apne aap hat jaate hain (asli clip file nahi badalti). Bani hui line zyada khaali ho to app ek baar dobara banata hai, phir bhi khaali rahe to "Failed" dikhata hai.
@@ -252,12 +252,12 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
   - Pehle bani clips dobara voice model se nahi banti: app unhi par tone laga deti hai. Kitna badalna hai, wo `studio/tone.py` ki `FEEL` list mein hai.
   - Character ke "How this voice speaks" aur line ke bhaav mein takraav ho to line ka bhaav chalta hai.
   - Sunkar dekhna: Edit ke "Try the voice" mein `(gusse mein) Tum kahan the?` likho aur Listen dabao. Audio tab ka Hear aur Prepare audio script se khud lete hain. Bhaav badloge to sirf wahi line nayi banegi.
-- `Hindi, IndicF5 (copies a sample clip)`: character ki awaaz ek chhoti clip jaisi (sirf Apple Silicon Mac, setup voice test page se). Purane characters apne aap isme nahi badalte, har character ke liye khud chuno.
+- `Hindi, IndicF5 (copies a sample clip)`: character ki awaaz ek chhoti clip jaisi (Apple Silicon Mac ya NVIDIA card wala Windows, setup voice test page se). Purane characters apne aap isme nahi badalte, har character ke liye khud chuno.
   - Character ke Edit mein `Voice` mein ise chuno. Phir `Sample clip` mein clip chuno: model ki apni example (ek aurat), "My voice" wali awaaz, ya voice test page par jodi hui clip. Clip wahin sun sakte ho.
   - "Exactly what is said in the clip" mein clip ke saare shabd likho. Roman mein likhoge to Listen ya Save dabate hi Hindi letters mein badal kar rukta hai: galat shabd theek karo, phir button dobara dabao.
   - Listen aur Prepare audio dono isme chalte hain, aur bani hui lines save rehti hain. Clip ya uske shabd badloge to us character ki lines nayi banengi.
   - Jaanch wahi hai jo test page par hai: shabd clip ki lambai se match na karein to "Failed" aur wajah, khaali jagah apne aap hatti hai, kharab line ek baar dobara banti hai. Prepare audio mein Failed line khaali rehti hai aur button phir se dikhta hai.
-  - Final video banate waqt koi IndicF5 line fail ho to video nahi rukta: wo line normal Hindi voice bolti hai aur note mein wajah aati hai. IndicF5 ka setup na ho (jaise Windows par) to bhi normal voice bolti hai.
+  - Final video banate waqt koi IndicF5 line fail ho to video nahi rukta: wo line normal Hindi voice bolti hai aur note mein wajah aati hai. IndicF5 ka setup na ho (jaise bina NVIDIA card wale Windows par) to bhi normal voice bolti hai.
   - Audio tab ki Voices list mein bhi har clip ke naam se milta hai. Custom voice delete karoge to use copy karne wale character normal voice par laut jaate hain.
 
 ## 14. Manifest: poori story ek file se

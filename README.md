@@ -147,11 +147,11 @@ FX: confetti 3s
 ## Voice test page (Parler aur IndicF5 compare karna)
 `http://127.0.0.1:8765/voice-test` kholo (ya Audio tab > **Open the voice test page**). Ek Hindi line kai voices mein suno. Projects aur characters nahi badalte.
 
-IndicF5 ka setup ek baar hota hai, sirf Apple Silicon Mac par: https://huggingface.co/ai4bharat/IndicF5 par terms accept karo, phir page par **Set up IndicF5** dabao (ya `.venv/bin/python setup_indicf5.py`). Lagbhag 2 GB disk lagti hai. Tools `.venv-indicf5` folder mein jaate hain. Page par record ki hui clips `data/voice_test` mein rehti hain.
+IndicF5 ka setup ek baar hota hai, Apple Silicon Mac par ya NVIDIA card wale Windows par: https://huggingface.co/ai4bharat/IndicF5 par terms accept karo, phir page par **Set up IndicF5** dabao (ya `.venv/bin/python setup_indicf5.py`, Windows par `.venv\Scripts\python setup_indicf5.py`). Lagbhag 2 GB disk lagti hai. Mac par tools `.venv-indicf5` folder mein jaate hain. Windows par natural voices wala PyTorch hi chalta hai, isliye pehle wahi setup kar lo. Page par record ki hui clips `data/voice_test` mein rehti hain.
 
 Setup ke baad IndicF5 characters ko bhi de sakte ho: character ke Edit mein Voice = **Hindi, IndicF5 (copies a sample clip)**, phir clip aur uske shabd. Poori jaankari MOVES-GUIDE.md mein.
 
-IndicF5 AI4Bharat ka hai (MIT). Mac wala code indic-f5-mlx (Yogen Ghodke, MIT) aur f5-tts-mlx (Lucas Newman, MIT) par bana hai.
+IndicF5 AI4Bharat ka hai (MIT). Mac wala code indic-f5-mlx (Yogen Ghodke, MIT) aur f5-tts-mlx (Lucas Newman, MIT) par bana hai. Windows wala code (`studio/indicf5_torch.py`) F5-TTS, IndicF5 aur Vocos ke MIT code par bana hai.
 
 ## Parler voices (Hindi: Rohit, Divya, Aman, Rani. Odia: Manas, Debjani)
 Chaar Hindi awaazein aur do Odia awaazein (Manas, Debjani), AI4Bharat ke Indic Parler-TTS se (Apache 2.0). Har character ke Edit mein likh sakte ho ki awaaz kaisi ho, jaise "buzurg aurat, dheere bolti hai".
