@@ -979,7 +979,9 @@ function cleanPack(o){if(!o||typeof o!=='object')return null;const r={joints:{},
   if(o.joints&&typeof o.joints==='object')for(const [k,v] of Object.entries(o.joints)){if(PDEF[ptype(k)]&&/^[a-z]+(_[lr])?$/.test(k)){const j=cleanJ(v);if(j)r.joints[k]=j}}
   if(Array.isArray(o.poses))for(const z of o.poses.slice(0,40)){if(!z||typeof z.name!=='string'||!z.v)continue;const v={};for(const key of Object.values(POSEKEYS))if(typeof z.v[key]==='number'&&isFinite(z.v[key]))v[key]=clamp(z.v[key],-6.3,6.3);
     const name=z.name.toLowerCase().replace(/[:=#+]/g,' ').replace(/\s+/g,' ').trim().slice(0,30);if(name&&name!=='reset'&&Object.keys(v).length)r.poses.push({name,v})}
-  if(typeof o.voice==='string'&&/^[A-Za-z0-9_-]{1,60}$/.test(o.voice))r.voice=o.voice;if(o.look==='flat'||o.look==='3d')r.look=o.look;return r}
+  if(typeof o.voice==='string'&&/^[A-Za-z0-9_-]{1,60}$/.test(o.voice))r.voice=o.voice;if(o.look==='flat'||o.look==='3d')r.look=o.look;
+  // what it looks like and is good for: run.py writes these into AI-STORY-GUIDE.md
+  const ab={};for(const k of['looks_like','good_for'])if(typeof o[k]==='string'&&o[k].trim())ab[k]=o[k].trim().slice(0,200);if(Object.keys(ab).length)r.about=ab;return r}
 function groupChars(items){const G=new Map(),packs=new Map();
   for(const it of items.filter(x=>x.pack)){const parts=String(it.path).split('/').filter(Boolean),folder=parts.length>1?parts[parts.length-2]:'',base=(parts[parts.length-1]||'').replace(/\.[^.]+$/,'').toLowerCase();if(!packs.has(folder))packs.set(folder,[]);packs.get(folder).push({base,pack:it.pack})}
   for(const it of items.filter(x=>!x.pack)){const parts=String(it.path).split('/').filter(Boolean),file=parts[parts.length-1]||'',base=file.replace(/\.[^.]+$/,''),info=partOf(base),folder=parts.length>1?parts[parts.length-2]:'';
@@ -994,7 +996,7 @@ function groupChars(items){const G=new Map(),packs=new Map();
   return out}
 // a character made from imported pictures. pk is its json file: joints, poses, look
 const packParts=(f,pk)=>f.kind==='parts'?Object.fromEntries(Object.entries(f.parts).map(([k,r])=>[k,pk.joints[k]?{...r,j:pk.joints[k]}:r])):null;
-function newChar(f,pk,parts){const c={id:rid(),name:f.name,kind:f.kind,colors:{...RIGDEF},voice:pk.voice&&!(LOCAL&&pk.voice.startsWith('hi_'))?pk.voice:defVoice(),faces:'right',poses:pk.poses};if(pk.look)c.look=pk.look;if(parts)c.parts=parts;else c.img=f.img;return c}
+function newChar(f,pk,parts){const c={id:rid(),name:f.name,kind:f.kind,colors:{...RIGDEF},voice:pk.voice&&!(LOCAL&&pk.voice.startsWith('hi_'))?pk.voice:defVoice(),faces:'right',poses:pk.poses};if(pk.look)c.look=pk.look;if(pk.about)c.about=pk.about;if(parts)c.parts=parts;else c.img=f.img;return c}
 function importChars(items){const p=cur();if(!p)return;const found=groupChars(items);if(!found.length){toast('No characters found. Name pictures like arjun_head.png, arjun_body.png, arjun_arm.png, arjun_leg.png');return}
   const made=[],upd=[];
   for(const f of found){const pk=f.pack||{joints:{},poses:[]};
@@ -1002,7 +1004,7 @@ function importChars(items){const p=cur();if(!p)return;const found=groupChars(it
     let c=p.chars.find(x=>x.name.toLowerCase()===f.name.toLowerCase()&&x.kind!=='prop');
     if(!c){const l=LIB.find(x=>String(x.name).toLowerCase()===f.name.toLowerCase());if(l){c={...JSON.parse(JSON.stringify(l)),id:rid(),libId:l.id};p.chars.push(c)}}
     if(c){c.kind=f.kind;if(parts){c.parts=parts;delete c.img}else{c.img=f.img;c.parts={}}
-      const have=new Map((c.poses||[]).map(z=>[z.name,z]));for(const z of pk.poses)have.set(z.name,z);c.poses=[...have.values()];if(pk.look)c.look=pk.look;libPut(c);upd.push(c);continue}
+      const have=new Map((c.poses||[]).map(z=>[z.name,z]));for(const z of pk.poses)have.set(z.name,z);c.poses=[...have.values()];if(pk.look)c.look=pk.look;if(pk.about)c.about=pk.about;libPut(c);upd.push(c);continue}
     c=newChar(f,pk,parts);p.chars.push(c);libPut(c);made.push(c)}
   save(p,1);libSync();render();
   const all=[...made,...upd],pieces=c=>c.kind!=='parts'?'one image':Object.keys(c.parts).sort(pieceOrder).map(pieceName).join(', ');

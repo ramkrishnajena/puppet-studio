@@ -97,7 +97,7 @@ Sound files that exist (use no others): `applause.wav` `boing.wav` `cheer.wav` `
 
 ### Characters
 
-These 21 characters are saved in the app. Pick from this list and write the name exactly. Use someone else only if the user asks for a new character (section 16) or tells you the name of one they already added.
+These 27 characters are saved in the app. Pick from this list and write the name exactly. Use someone else only if the user asks for a new character (section 16) or tells you the name of one they already added.
 
 | Name | Looks like | Good for |
 |---|---|---|
@@ -122,6 +122,12 @@ These 21 characters are saved in the app. Pick from this list and write the name
 | `Bunty` | boy, curly hair, orange checked shirt | child, naughty friend |
 | `Golu` | boy, red t-shirt, blue shorts | child, foodie |
 | `Chintu` | boy, spiky hair, green t-shirt | child, prankster |
+| `Tenali` | man, orange turban, thin curled moustache, tilak, maroon kurta with a cream shawl, cream dhoti | clever hero, court poet, Tenali Rama |
+| `Raja Krishnadev` | king, gold crown, big moustache, red and purple royal clothes, gold necklace | king, judge |
+| `Sharda` | woman, hair bun, bindi, gold earrings, green sari, red blouse | wife, village woman |
+| `Kallu` | thief, black eye mask, red dotted headscarf, stubble, grey and white striped shirt | thief, villain's helper |
+| `Mallu` | thief, black eye mask, spiky hair, small beard, green striped shirt | thief, silly partner of Kallu |
+| `Lakshman` | young man, hair in a top bun, tilak, gold earrings, orange robe, bead necklace | prince, young sage, loyal brother |
 
 - Give someone another name in the story with `"as"`: `{ "character": "Don", "as": "Chor", "x": 20 }`. Then the script uses **only** the new name: `Chor: run right 1s`.
 - Children (`Meenu`, `Pinky`, `Bunty`, `Golu`, `Chintu`): size 80 to 85. Adults: 100.
@@ -333,7 +339,7 @@ If you cannot run Python, go through the rules by hand with the same care.
 # build_zip.py: checks manifest.json, then makes the zip. Run: python build_zip.py story-name.zip [names of new characters]
 import json, os, re, sys, zipfile
 
-CHARS = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu""".lower().split("|") + [x.lower() for x in sys.argv[2:]]
+CHARS = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman""".lower().split("|") + [x.lower() for x in sys.argv[2:]]
 BUILTIN = "bike cycle car ball circle box star".split()
 TRANS = "none fade black white zoom zoomout slide slideup wipe circle".split()
 SOUNDS = "applause boing cheer clap click countdown ding firecracker fireworks jump knock laugh party_horn pop punch rocket splash steps tada whoosh".split()
@@ -677,6 +683,8 @@ Same name as the folder. Plain JSON, under 64 KB. The example program below writ
 
 | Field | Meaning |
 |---|---|
+| `looks_like` | who it is and what it wears, in English, up to 120 letters: `"robot, teal body, red shoes, antenna"`. The app copies it into the character table of this file (section 4) |
+| `good_for` | roles that fit, up to 120 letters: `"helper, funny friend"`. Copied into the same table |
 | `look` | `"3d"` (soft shading, like the others) or `"flat"` |
 | `joints` | one entry for each picture, with the letters of the table above |
 | `joints` > `s` | optional, 0.3 to 3, normal 1: size of the head, hand or foot, thickness of the others. A child's head: 1.1 |
@@ -721,6 +729,8 @@ pic("upperarm", 84, 242, limb(84, 242, TEAL)); pic("forearm", 74, 219, limb(74, 
 pic("thigh", 94, 277, limb(94, 277, TEAL)); pic("shin", 84, 262, limb(84, 262, GREY)); pic("foot", 150, 84, foot)
 
 json.dump({
+  "looks_like": "robot, teal body, grey hands, red shoes, antenna",
+  "good_for": "helper, funny friend",
   "look": "3d",
   "joints": {
     "head": {"a": [0.5, 0.835], "s": 1},
@@ -746,14 +756,14 @@ Save as `check_character.py` next to the folder. Run `python check_character.py 
 - `ERROR`: fix it and run again. `CHECK`: look at it.
 - It draws `robo/preview.png`, the pieces put together the way the app does it, in three poses. **Look at it**: no gaps at the elbows and knees, the head sits on the neck, the feet are on the ground.
 - Then it makes `robo-character.zip`. The preview is not in the zip.
-- It cannot know which characters the user has added. Ask the user if you are not sure that the name is free.
+- It knows the characters that were in the app when the user gave you this file, not later ones. Ask the user if you are not sure that the name is free.
 
 ```python
 # check_character.py: checks one character folder, draws preview.png, makes the zip. Needs: pip install pillow. Run: python check_character.py robo
 import json, math, os, re, sys, zipfile
 from PIL import Image
 
-TAKEN = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu
+TAKEN = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman
 |Bike|Cycle|Car|Ball|Circle|Box|Star|Narrator|Sutradhar|Voiceover|Voice Over|Camera|FX""".replace("\n", "").lower().split("|")
 WORDS = """left right upper lower l r lft rgt lt rt head face body torso chest trunk arm arms upperarm bicep biceps forearm lowerarm hand hands palm fist
 leg legs thigh thighs upperleg shin shins calf lowerleg foot feet shoe shoes""".split()
@@ -773,6 +783,8 @@ try:
 except (OSError, ValueError) as e:
     pack = {}; bad.append(f"{base}.json: {e}")
 if "voice" in pack: warn.append("the voice is picked in the app (Edit > Voice). Leave voice out of the json")
+for k in ("looks_like", "good_for"):
+    if not isinstance(pack.get(k), str) or not 3 <= len(pack[k].strip()) <= 120: bad.append(f"{base}.json: write {k}, 3 to 120 letters, in English")
 if pack.get("look", "3d") not in ("3d", "flat"): bad.append('look must be "3d" or "flat"')
 for z in pack.get("poses", []):
     if not z.get("name") or not z.get("v") or any(k not in KEYS or not isinstance(v, (int, float)) for k, v in z["v"].items()): bad.append(f"pose {z.get('name')}: v can only have {', '.join(KEYS)}, with numbers")

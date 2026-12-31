@@ -31,6 +31,7 @@ from studio import indicf5  # noqa: E402
 from studio import edge  # noqa: E402
 from studio import hinglish  # noqa: E402
 from studio import tone  # noqa: E402
+from studio import guide  # noqa: E402
 
 WEB = os.path.join(ROOT, "web")
 BUILTIN_SOUNDS = os.path.join(ROOT, "sounds")
@@ -45,6 +46,16 @@ SAFE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 SAFE_FILE = re.compile(r"^[A-Za-z0-9 _.()-]{1,120}$")
 mimetypes.add_type("video/webm", ".webm")
 mimetypes.add_type("audio/wav", ".wav")
+
+
+def update_guide():
+    """New characters go into AI-STORY-GUIDE.md by themselves. A problem here never stops a character from being saved."""
+    try:
+        added = guide.sync(os.path.join(ROOT, "AI-STORY-GUIDE.md"), db.library(), DIRS["uploads"])
+        if added:
+            print("  AI-STORY-GUIDE.md: added " + ", ".join(added))
+    except Exception as e:
+        print(f"  AI-STORY-GUIDE.md was not updated: {e}")
 
 
 def safe_name(name, default="file"):
@@ -748,6 +759,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail("bad character")
             ch["id"] = lm.group(1)
             db.save_library(ch)
+            update_guide()
             return self.send_json({"ok": True})
         m = re.match(r"^/api/projects/([^/]+)$", urlparse(self.path).path)
         if not m or not SAFE_ID.match(m.group(1)):
@@ -959,6 +971,7 @@ def main():
     print(f"  Database: {os.path.join(DATA, 'puppet_studio.db')}")
     if IMPORTED:
         print(f"  Moved {IMPORTED} saved project(s) into the database.")
+    update_guide()
     print("  Keep this window open while you work. Press Ctrl+C to stop.\n")
     if audio.piper_ok() and not os.environ.get("PUPPET_FAKE_VOICE"):
         threading.Thread(target=audio.prepare_default_voices, args=(DIRS["voices"],), daemon=True).start()

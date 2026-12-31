@@ -159,6 +159,7 @@ None (cut), Fade, Fade through black, White flash, Zoom in, Zoom out, Slide left
 Purane (naye shading ke saath, same naam): Arjun, Priya, Verma Ji, Meenu, Kaka, Bunty, Golu, Pinky, Chintu, Sharma Uncle.
 Naye: Dadi (grandma), Papa, Mummy, Madam (teacher), Dr Mehta (doctor), Lala Ji (dukaandaar), Inspector (police), Don (villain), Rahul (teenager).
 Cartoon (drawn by the app): Ravi, Meera.
+Baad mein jode gaye: Tenali, Raja Krishnadev, Sharda, Kallu, Mallu, Lakshman. Poori aur taaza list `AI-STORY-GUIDE.md` ke section 4 mein hai, app use khud update karti hai.
 Bachche (Meenu, Bunty, Golu, Pinky, Chintu) ke liye cast mein Size 80-85% rakho, bade 100%.
 Har character ka "Look" Edit mein: 3D shading (default) ya Flat.
 
@@ -444,7 +445,11 @@ Koi file git se hatani ho to use sirf git ki list se hatao (`git rm --cached`) a
 
 - AI file na bana paye to wo manifest.json aur Python program chat mein dega, aur chalane ke steps bhi.
 - Import ke baad "Please check" mein kuch aaye to wahi list AI ko wapas do, wo theek karke nayi zip dega.
-- Naya character app mein joda ho to uska naam aur roop `AI-STORY-GUIDE.md` ke section 4 ki table mein likho, aur naam (chhote akshar mein) section 13 ke program ki `CHARS` list mein bhi.
+- **Naya character guide mein apne aap jud jaata hai.** Character save hote hi ("Import manifest", "Import a zip", "Import a folder" ya "Add character") app `AI-STORY-GUIDE.md` mein uska naam, roop aur kaam section 4 ki table mein likhti hai, aur naam section 13 ki `CHARS` aur section 16 ki `TAKEN` list mein. App start hote waqt bhi jaanchti hai, taaki koi chhoot na jaaye. Terminal mein `AI-STORY-GUIDE.md: added ...` dikhta hai.
+  - Roop aur kaam character ki json ke `looks_like` aur `good_for` se aate hain. Ye na hon to app pictures ke kapdon ke rang likhti hai.
+  - App sirf jodti hai. Table mein pehle se likhi line kabhi nahi badalti, to aap roop apne shabdon mein sudhaar sakte ho. Character delete karo ya naam badlo to purani line rehti hai: use khud hatao.
+  - Naam mein `|`, `"`, `:`, bracket, backtick, `<`, `>` ya backslash ho to wo guide mein nahi judta.
+  - AI ko har baar nayi `AI-STORY-GUIDE.md` do, purani chat wali file mein naye characters nahi honge.
 - Naya character bhi AI se banwa sakte ho. Likho, jaise: `Is file ke section 16 se ek naya character banao: Bholu, ek mota haathi. Mujhe character ki zip do.` AI `check_character.py` se jaanch karke `bholu-character.zip` dega. Pehle character ki zip import karo, phir story ki.
 - **Sab kuch ek hi zip mein:** naye characters aur story ek zip mein aa sakte hain. Home page par "Import manifest" se ek hi baar import karo: naye characters bhi jud jaate hain aur scenes bhi ban jaate hain. Us naam ka character pehle se ho to aapka wala hi rehta hai, badalta nahi. Import ke baad har naye character ki awaaz Edit > Voice mein chuno. Example: `stories/tenali-rama.zip` (5 naye characters, 5 scenes).
 - App mein nayi move, tone, sound ya transition jude to `AI-STORY-GUIDE.md` bhi badalna hai.
