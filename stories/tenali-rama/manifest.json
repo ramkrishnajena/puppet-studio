@@ -1,0 +1,281 @@
+{
+  "puppet_studio_manifest": 1,
+  "name": "Tenali Rama aur do chor",
+  "aspect": "9:16",
+  "voice_mode": "characters",
+  "scenes": [
+    {
+      "name": "Raja ka darbar",
+      "background": "images/full-darbar.png",
+      "cast": [
+        {
+          "character": "Tenali",
+          "x": 27
+        },
+        {
+          "character": "Raja Krishnadev",
+          "as": "Raja",
+          "x": 73
+        }
+      ],
+      "sounds": [
+        {
+          "file": "whoosh.wav",
+          "time": 0.1,
+          "volume": 0.5
+        }
+      ],
+      "script": [
+        "Raja: turn left 0.1s",
+        {
+          "line": "Raja: say Tenali! Nagar mein do chor aaye hain! 4s",
+          "tone": "worried",
+          "voice_text": "तेनाली! नगर में दो चोर आए हैं!"
+        },
+        "+Raja: point left 2s",
+        {
+          "line": "Tenali: say Chinta mat kijiye Maharaj. Unse main kaam karwaunga! 4.5s",
+          "tone": "proud",
+          "voice_text": "चिंता मत कीजिए महाराज। उनसे मैं काम करवाऊँगा!"
+        },
+        "+Tenali: pose namaste 0.6s",
+        "Tenali: pose reset 0.3s",
+        {
+          "line": "Raja: say Chor se kaam? 2s",
+          "tone": "surprised",
+          "voice_text": "चोर से काम?"
+        },
+        "+Raja: scratch head 1.8s"
+      ]
+    },
+    {
+      "name": "Raat ka jaal",
+      "background": "images/full-kuan-raat.png",
+      "transition": "black",
+      "cast": [
+        {
+          "character": "Tenali",
+          "x": 14
+        },
+        {
+          "character": "Sharda",
+          "x": 37
+        },
+        {
+          "character": "Kallu",
+          "x": 64
+        },
+        {
+          "character": "Mallu",
+          "x": 86
+        }
+      ],
+      "sounds": [
+        {
+          "file": "splash.wav",
+          "time": 15.2,
+          "volume": 0.9
+        }
+      ],
+      "script": [
+        "Sharda: turn left 0.1s",
+        "+Kallu: turn left 0.1s",
+        "+Mallu: turn left 0.1s",
+        {
+          "line": "Narrator: Usi raat, do chor Tenali ke bagiche mein chhup gaye.",
+          "tone": "mysterious",
+          "voice_text": "उसी रात, दो चोर तेनाली के बगीचे में छुप गए।"
+        },
+        "+Kallu: sit 0.6s",
+        "+Mallu: sit 0.6s",
+        {
+          "line": "Tenali: say Sharda! Saara sona is kuen mein daal do! 4.6s",
+          "tone": "loud",
+          "voice_text": "शारदा! सारा सोना इस कुएँ में डाल दो!"
+        },
+        "+Tenali: point right 3s",
+        {
+          "line": "Sharda: say Sona? Kuen mein? 2.4s",
+          "tone": "surprised",
+          "voice_text": "सोना? कुएँ में?"
+        },
+        "+Sharda: raise arms 1s",
+        {
+          "line": "Tenali: say Shh! Sandook mein sirf patthar hain. 3.4s",
+          "tone": "whisper",
+          "voice_text": "श्श! संदूक में सिर्फ़ पत्थर हैं।"
+        },
+        "+Tenali: tilt head right 1.5s",
+        "Camera: shake 0.5s",
+        {
+          "line": "Kallu: say Mallu! Sona kuen mein hai! 3.2s",
+          "tone": "excited",
+          "voice_text": "मल्लू! सोना कुएँ में है!"
+        },
+        "+Kallu: stand 0.4s",
+        "+Mallu: stand 0.4s"
+      ]
+    },
+    {
+      "name": "Raat bhar mehnat",
+      "background": "images/full-kuan-raat.png",
+      "transition": "wipe",
+      "cast": [
+        {
+          "character": "Kallu",
+          "x": 26
+        },
+        {
+          "character": "Balti",
+          "image": "images/full-balti.png",
+          "type": "prop",
+          "x": 52,
+          "size": 65
+        },
+        {
+          "character": "Mallu",
+          "x": 78
+        }
+      ],
+      "sounds": [
+        {
+          "file": "splash.wav",
+          "time": 1,
+          "volume": 0.7
+        },
+        {
+          "file": "splash.wav",
+          "time": 3,
+          "volume": 0.7
+        }
+      ],
+      "script": [
+        "Mallu: turn left 0.1s",
+        {
+          "line": "Narrator: Dono raat bhar kuen se paani nikaalte rahe. Balti par balti!",
+          "tone": "joking",
+          "voice_text": "दोनों रात भर कुएँ से पानी निकालते रहे। बाल्टी पर बाल्टी!"
+        },
+        "Kallu: rotate right arm 2s",
+        "+Mallu: rotate left arm 2s",
+        "+Balti: jump 0.9s",
+        "Kallu: rotate left arm 2s",
+        "+Mallu: rotate right arm 2s",
+        "+Balti: jump 0.9s",
+        {
+          "line": "Mallu: say Bhai, mere haath toot gaye! 3s",
+          "tone": "tired",
+          "voice_text": "भाई, मेरे हाथ टूट गए!"
+        },
+        "+Mallu: shiver 2s",
+        "+Kallu: point right 2s"
+      ]
+    },
+    {
+      "name": "Subah ka raaz",
+      "background": "images/full-kuan-subah.png",
+      "transition": "white",
+      "cast": [
+        {
+          "character": "Kallu",
+          "x": 50
+        },
+        {
+          "character": "Sandook",
+          "image": "images/full-sandook.png",
+          "type": "prop",
+          "x": 68,
+          "size": 65
+        },
+        {
+          "character": "Mallu",
+          "x": 86
+        },
+        {
+          "character": "Tenali",
+          "x": 1
+        }
+      ],
+      "sounds": [
+        {
+          "file": "pop.wav",
+          "time": 0.2
+        }
+      ],
+      "script": [
+        "Mallu: turn left 0.1s",
+        {
+          "line": "Kallu: say Arre! Isme to sirf patthar hain! 3.6s",
+          "tone": "shocked",
+          "voice_text": "अरे! इसमें तो सिर्फ़ पत्थर हैं!"
+        },
+        "+Kallu: raise arms 1s",
+        "+Mallu: scratch head 2s",
+        "Tenali: walk right 1.2s",
+        {
+          "line": "Tenali: say Dhanyavaad! Mere poore bagiche ko paani mil gaya! 4.4s",
+          "tone": "happy",
+          "voice_text": "धन्यवाद! मेरे पूरे बगीचे को पानी मिल गया!"
+        },
+        "+Tenali: pose arms open 0.6s",
+        "Tenali: pose reset 0.3s",
+        {
+          "line": "Mallu: say Hum chor hain ya maali? 3.2s",
+          "tone": "crying",
+          "voice_text": "हम चोर हैं या माली?"
+        },
+        "+Mallu: hands on hips 2s"
+      ]
+    },
+    {
+      "name": "Asli khazana",
+      "background": "images/full-darbar.png",
+      "transition": "circle",
+      "cast": [
+        {
+          "character": "Tenali",
+          "x": 27
+        },
+        {
+          "character": "Raja Krishnadev",
+          "as": "Raja",
+          "x": 73
+        }
+      ],
+      "sounds": [
+        {
+          "file": "applause.wav",
+          "time": 5,
+          "volume": 0.5
+        },
+        {
+          "file": "tada.wav",
+          "time": 4.6,
+          "volume": 0.6
+        }
+      ],
+      "script": [
+        "Raja: turn left 0.1s",
+        {
+          "line": "Raja: say Waah Tenali! Chor bhi pakde, sinchai bhi muft! 4.4s",
+          "tone": "happy",
+          "voice_text": "वाह तेनाली! चोर भी पकड़े, सिंचाई भी मुफ़्त!"
+        },
+        "+Raja: clap 2s",
+        {
+          "line": "Tenali: say Maharaj, dimaag hi asli khazana hai! 3.6s",
+          "tone": "proud",
+          "voice_text": "महाराज, दिमाग ही असली ख़ज़ाना है!"
+        },
+        "+Tenali: pose thinking 0.6s",
+        "+FX: confetti 3s",
+        "Tenali: pose reset 0.3s",
+        {
+          "line": "Narrator: Aap hote to kya karte? Comment mein likho!",
+          "tone": "happy",
+          "voice_text": "आप होते तो क्या करते? कमेंट में लिखो!"
+        }
+      ]
+    }
+  ]
+}
