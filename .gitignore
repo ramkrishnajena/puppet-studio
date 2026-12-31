@@ -11,6 +11,9 @@ __pycache__/
 # To keep a story in git, export its manifest into stories/
 data/
 
+# The unpacked copy of stories/tenali-rama.zip. The zip itself stays in git
+/stories/tenali-rama/
+
 # Audio and video made by the make_audio.py script
 audio_work/
 final_audio.wav

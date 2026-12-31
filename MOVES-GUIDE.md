@@ -428,7 +428,7 @@ Tone har voice mein sunai deta hai: model bhaav ke saath bolta hai, phir app cli
 
 ## 15. Git mein kya nahi jaata
 
-`.gitignore` in cheezon ko git se bahar rakhti hai: `data/` (projects, images, recorded awaaz, bani clips, videos, voice models), `.venv` folders, `__pycache__`, `*.new`, logs, login/key files aur Mac/editor ki files. Story git mein rakhni ho to "Export manifest" karke file `stories/` mein rakho.
+`.gitignore` in cheezon ko git se bahar rakhti hai: `data/` (projects, images, recorded awaaz, bani clips, videos, voice models), `.venv` folders, `__pycache__`, `*.new`, logs, login/key files, Mac/editor ki files, aur `stories/tenali-rama/` (khula hua folder, uski zip `stories/tenali-rama.zip` git mein hai). Story git mein rakhni ho to "Export manifest" karke file `stories/` mein rakho.
 
 Koi file git se hatani ho to use sirf git ki list se hatao (`git rm --cached`) aur turant commit karo. File computer par rehti hai.
 
