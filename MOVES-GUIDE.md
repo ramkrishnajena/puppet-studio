@@ -162,6 +162,10 @@ Cartoon (drawn by the app): Ravi, Meera.
 Bachche (Meenu, Bunty, Golu, Pinky, Chintu) ke liye cast mein Size 80-85% rakho, bade 100%.
 Har character ka "Look" Edit mein: 3D shading (default) ya Flat.
 
+**Naya character jodna:** ek zip chahiye jismein ek folder ho, 8 pictures (head, body, upperarm, forearm, hand, thigh, shin, foot) aur ek `naam.json` (joints aur poses). Pictures PNG, transparent background. File naam jaise `robo_head.png`, usi se character ka naam `Robo` banta hai. Poore niyam, sizes, joints aur Robo ka example `AI-STORY-GUIDE.md` ke section 16 mein hain.
+- Import: project kholo > Characters & backgrounds > "Import a zip". Phir Edit > Voice mein awaaz chuno (shuru mein natural Hindi voice hoti hai, json se voice nahi lagti).
+- **Naam naya rakho.** Pehle se maujood naam doge to us character ki pictures badal jaayengi.
+
 ## 11. Backgrounds (built in)
 
 Park, Night city. Apne background Characters & backgrounds mein upload kar sakte ho.
@@ -439,4 +443,5 @@ Koi file git se hatani ho to use sirf git ki list se hatao (`git rm --cached`) a
 - AI file na bana paye to wo manifest.json aur Python program chat mein dega, aur chalane ke steps bhi.
 - Import ke baad "Please check" mein kuch aaye to wahi list AI ko wapas do, wo theek karke nayi zip dega.
 - Naya character app mein joda ho to uska naam aur roop `AI-STORY-GUIDE.md` ke section 4 ki table mein likho, aur naam (chhote akshar mein) section 13 ke program ki `CHARS` list mein bhi.
+- Naya character bhi AI se banwa sakte ho. Likho, jaise: `Is file ke section 16 se ek naya character banao: Bholu, ek mota haathi. Mujhe character ki zip do.` AI `check_character.py` se jaanch karke `bholu-character.zip` dega. Pehle character ki zip import karo, phir story ki.
 - App mein nayi move, tone, sound ya transition jude to `AI-STORY-GUIDE.md` bhi badalna hai.

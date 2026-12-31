@@ -14,6 +14,8 @@ When the user asks for a story, a script or a video:
 
 Do not stop at a script in the chat. The zip is the result.
 
+If the user asks for a **new character** (a new person, robot, talking animal), follow section 16. It is a separate zip.
+
 **If the user did not say, use these and do not ask:** `9:16`, 30 to 60 seconds, 3 to 5 scenes, 2 to 3 characters per scene, character voices, funny, with a hook in the first 3 seconds and a twist at the end. For "explainer", "narration" or "kahani sunao" requests use the narrator (section 9).
 
 **Language:**
@@ -95,7 +97,7 @@ Sound files that exist (use no others): `applause.wav` `boing.wav` `cheer.wav` `
 
 ### Characters
 
-These 21 characters are saved in the app. **You cannot draw or add new people.** Pick from this list and write the name exactly.
+These 21 characters are saved in the app. Pick from this list and write the name exactly. Use someone else only if the user asks for a new character (section 16) or tells you the name of one they already added.
 
 | Name | Looks like | Good for |
 |---|---|---|
@@ -124,7 +126,7 @@ These 21 characters are saved in the app. **You cannot draw or add new people.**
 - Give someone another name in the story with `"as"`: `{ "character": "Don", "as": "Chor", "x": 20 }`. Then the script uses **only** the new name: `Chor: run right 1s`.
 - Children (`Meenu`, `Pinky`, `Bunty`, `Golu`, `Chintu`): size 80 to 85. Adults: 100.
 - Voices are chosen by the user in the app. The manifest cannot set a character's voice.
-- For an animal, a ghost, a robot or a monster, make a picture and use it as a prop. It can move, but it cannot speak: let the narrator or a person say what it "says".
+- For an animal, a ghost, a robot or a monster, make a picture and use it as a prop. It can move, but it cannot speak: let the narrator or a person say what it "says". If it must speak or use its arms and legs, make it a new character (section 16).
 
 ### Props
 
@@ -322,15 +324,16 @@ Save this as `build_zip.py` next to `manifest.json` and the `images` folder. It 
 
 - `ERROR`: the app would not understand this. Fix manifest.json and run it again until there are none.
 - `CHECK`: may be all right. Look at it, and make spoken lines longer if it says so.
+- New characters (section 16) go after the zip name: `python build_zip.py story-name.zip Robo "Chhota Robo"`.
 - It also prints the length of each scene. Compare it with the length the user asked for. The real length can be a little different, because it depends on the voice.
 
 If you cannot run Python, go through the rules by hand with the same care.
 
 ```python
-# build_zip.py: checks manifest.json, then makes the zip. Run: python build_zip.py story-name.zip
+# build_zip.py: checks manifest.json, then makes the zip. Run: python build_zip.py story-name.zip [names of new characters]
 import json, os, re, sys, zipfile
 
-CHARS = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu""".lower().split("|")
+CHARS = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu""".lower().split("|") + [x.lower() for x in sys.argv[2:]]
 BUILTIN = "bike cycle car ball circle box star".split()
 TRANS = "none fade black white zoom zoomout slide slideup wipe circle".split()
 SOUNDS = "applause boing cheer clap click countdown ding firecracker fireworks jump knock laugh party_horn pop punch rocket splash steps tada whoosh".split()
@@ -611,3 +614,243 @@ These parts are different, the rest stays the same:
 > 3. Play karke dekho, phir Record karo aur "Make final video" dabao.
 
 If the user sends back a "Please check" list from the app, fix exactly those lines and give a new zip.
+
+## 16. A new character
+
+Only when the user asks for one. A character is **8 pictures and one json file in a zip of its own**. The user imports it once, and it stays in the app for every story. It cannot go inside a story zip.
+
+**Rules**
+- **Take a new name.** If the name is already in the app (section 4, or one the user added), the import replaces the pictures of that character.
+- The name comes from the file names: `robo_head.png` becomes `Robo`, `chhota_robo_head.png` becomes `Chhota Robo`. Small letters, `_` between words, no digits. The name must not have words like head, body, arm, hand, leg, foot, left, right, upper, lower, `l` or `r`.
+- An original design. Not a film or cartoon character, and not a real person.
+
+### The zip
+
+```
+robo-character.zip
+└── robo/                  <- one folder, the name in small letters
+    ├── robo.json          <- joints and poses
+    ├── robo_head.png
+    ├── robo_body.png
+    ├── robo_upperarm.png
+    ├── robo_forearm.png
+    ├── robo_hand.png
+    ├── robo_thigh.png
+    ├── robo_shin.png
+    └── robo_foot.png
+```
+
+One picture is used for both sides, and it is **not** mirrored. If the two sides differ, give both: `robo_left_hand.png` and `robo_right_hand.png` (json keys `hand_l` and `hand_r`). Left means the left side of the picture.
+
+All 8 are needed. The app draws a missing piece itself, in plain colours that do not match. There are no separate pictures for eyes, mouth or hair: they are painted on the head. So the face does not change and the mouth does not move. Feelings are shown with the body, as for the other characters with painted faces (section 6).
+
+### The pictures
+
+PNG (or WEBP) with a **transparent** background. Use these canvas sizes and joints: they are the ones of the characters in the app, so the proportions come out right.
+
+| Piece | Canvas (px) | Joints: `[x, y]`, 0 to 1 from the left and top of the picture | Draw |
+|---|---|---|---|
+| `head` | 400 x 400 | `a` neck [0.5, 0.835] | face, hair, ears, hat. The chin is at about 84% of the height |
+| `body` | 300 x 450 | `a` neck [0.5, 0.0756], `b` middle of the hips [0.5, 0.9333], `sl` `sr` shoulders [0.1267, 0.1756] [0.8733, 0.1756], `hl` `hr` hips [0.3133, 0.9333] [0.6867, 0.9333] | neck, chest, belly, hips. No arms or legs |
+| `upperarm` | 84 x 242 | `a` shoulder [0.5, 0.149], `b` elbow [0.5, 0.851] | sleeve |
+| `forearm` | 74 x 219 | `a` elbow [0.5, 0.146], `b` wrist [0.5, 0.854] | no hand on it |
+| `hand` | 90 x 112 | `a` wrist [0.5, 0.1] | fingers pointing down |
+| `thigh` | 94 x 277 | `a` hip [0.5, 0.148], `b` knee [0.5, 0.852] | |
+| `shin` | 84 x 262 | `a` knee [0.5, 0.137], `b` ankle [0.5, 0.863] | no foot on it |
+| `foot` | 150 x 84 | `a` ankle [0.3, 0.25] | shoe from the side, toes to the **right** |
+
+- Draw every arm and leg piece **hanging straight down**, filling its canvas from top to bottom, with **round ends** that go a little past the joints. The round ends hide the gap when the elbow or knee bends.
+- Body from the front. Head from the front or turned a little to the **right**: the app flips the head and feet when the character faces left.
+- The app draws the legs first, then the body, the arms, and the head on top.
+- The same outline (about 5 px, dark brown), light and colours on all pieces. No shadow: the app adds shading and a ground shadow.
+- A long skirt or sari: paint it on the thighs and shins, or keep it short on the body. The legs move under it.
+- An image AI usually cannot draw 8 matching pieces. Draw them with Pillow as in the example below, or make one figure and cut it into pieces.
+
+### robo.json
+
+Same name as the folder. Plain JSON, under 64 KB. The example program below writes a full one.
+
+| Field | Meaning |
+|---|---|
+| `look` | `"3d"` (soft shading, like the others) or `"flat"` |
+| `joints` | one entry for each picture, with the letters of the table above |
+| `joints` > `s` | optional, 0.3 to 3, normal 1: size of the head, hand or foot, thickness of the others. A child's head: 1.1 |
+| `joints` > `faces` | only for the foot: where the toes point, `"right"` |
+| `poses` | named poses. Copy the four of the example, so `pose namaste` and the others work |
+
+**Voice:** do not put it in the json. A new character starts with the app's natural Hindi voice (Chatterbox). The user picks another one in the app: character > Edit > Voice. Tell the user which kind of voice fits.
+
+### Example: Robo
+
+Save as `make_robo.py` and run it. For another character change the name, the colours and the drawing. Keep the canvas sizes and the joints.
+
+```python
+# make_robo.py: draws the example character. Needs: pip install pillow. Run: python make_robo.py
+import json, os
+from PIL import Image, ImageDraw
+os.makedirs("robo", exist_ok=True)
+Z, DARK, TEAL, LIGHT, GREY = 4, "#2b1d1a", "#2a9d8f", "#7fd8cb", "#c9d1d9"   # drawn 4 times bigger, then made smaller: smooth edges
+
+def pic(part, w, h, draw):
+    im = Image.new("RGBA", (w * Z, h * Z), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    def box(x1, y1, x2, y2, fill, r=0, line=5): d.rounded_rectangle([v * Z for v in (x1, y1, x2, y2)], r * Z, fill, DARK, line * Z)
+    def dot(x, y, r, fill, line=0): d.ellipse([v * Z for v in (x - r, y - r, x + r, y + r)], fill, DARK if line else None, line * Z)
+    draw(box, dot); im.resize((w, h), Image.LANCZOS).save(f"robo/robo_{part}.png")
+
+def head(box, dot):
+    box(192, 40, 208, 90, GREY); dot(200, 34, 18, "#e94f37", 5)              # antenna
+    box(44, 170, 80, 240, GREY, 12); box(320, 170, 356, 240, GREY, 12)       # ears
+    box(64, 80, 336, 336, TEAL, 60); box(96, 130, 304, 270, "#12343b", 40)   # head and screen
+    for x in (156, 252): dot(x, 185, 24, "white"); dot(x + 7, 188, 12, "#12343b")   # looks a little to the right
+    box(150, 232, 250, 248, LIGHT, 8, 0)                                     # mouth
+def body(box, dot):
+    box(120, 6, 180, 70, GREY, 10); box(34, 44, 266, 440, TEAL, 46)          # neck, body
+    box(80, 120, 220, 230, LIGHT, 18)
+    for x, c in ((110, "#e94f37"), (150, "#f4c430"), (190, "#2f7de1")): dot(x, 175, 13, c, 3)
+def limb(w, h, color): return lambda box, dot: box(8, 3, w - 8, h - 3, color, (w - 16) // 2)
+def hand(box, dot): box(18, 4, 72, 60, GREY, 14); dot(45, 66, 30, GREY, 5)
+def foot(box, dot): box(6, 6, 146, 80, "#e94f37", 26)
+
+pic("head", 400, 400, head); pic("body", 300, 450, body)
+pic("upperarm", 84, 242, limb(84, 242, TEAL)); pic("forearm", 74, 219, limb(74, 219, GREY)); pic("hand", 90, 112, hand)
+pic("thigh", 94, 277, limb(94, 277, TEAL)); pic("shin", 84, 262, limb(84, 262, GREY)); pic("foot", 150, 84, foot)
+
+json.dump({
+  "look": "3d",
+  "joints": {
+    "head": {"a": [0.5, 0.835], "s": 1},
+    "body": {"a": [0.5, 0.0756], "b": [0.5, 0.9333], "sl": [0.1267, 0.1756], "sr": [0.8733, 0.1756], "hl": [0.3133, 0.9333], "hr": [0.6867, 0.9333]},
+    "upperarm": {"a": [0.5, 0.149], "b": [0.5, 0.851]}, "forearm": {"a": [0.5, 0.146], "b": [0.5, 0.854]}, "hand": {"a": [0.5, 0.1]},
+    "thigh": {"a": [0.5, 0.148], "b": [0.5, 0.852]}, "shin": {"a": [0.5, 0.137], "b": [0.5, 0.863]},
+    "foot": {"a": [0.3, 0.25], "faces": "right"}
+  },
+  "poses": [
+    {"name": "hands up", "v": {"sL": -2.9, "eL": -0.2, "sR": 2.9, "eR": 0.2}},
+    {"name": "namaste", "v": {"sL": -0.3, "eL": 2.62, "sR": 0.3, "eR": -2.62}},
+    {"name": "arms open", "v": {"sL": -1.3, "eL": -0.25, "sR": 1.3, "eR": 0.25}},
+    {"name": "thinking", "v": {"sR": 0.4, "eR": -2.6, "headTilt": 0.15}}
+  ]
+}, open("robo/robo.json", "w"), indent=2)
+print("Made the folder robo")
+```
+
+### Check and build the character zip
+
+Save as `check_character.py` next to the folder. Run `python check_character.py robo`.
+
+- `ERROR`: fix it and run again. `CHECK`: look at it.
+- It draws `robo/preview.png`, the pieces put together the way the app does it, in three poses. **Look at it**: no gaps at the elbows and knees, the head sits on the neck, the feet are on the ground.
+- Then it makes `robo-character.zip`. The preview is not in the zip.
+- It cannot know which characters the user has added. Ask the user if you are not sure that the name is free.
+
+```python
+# check_character.py: checks one character folder, draws preview.png, makes the zip. Needs: pip install pillow. Run: python check_character.py robo
+import json, math, os, re, sys, zipfile
+from PIL import Image
+
+TAKEN = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu
+|Bike|Cycle|Car|Ball|Circle|Box|Star|Narrator|Sutradhar|Voiceover|Voice Over|Camera|FX""".replace("\n", "").lower().split("|")
+WORDS = """left right upper lower l r lft rgt lt rt head face body torso chest trunk arm arms upperarm bicep biceps forearm lowerarm hand hands palm fist
+leg legs thigh thighs upperleg shin shins calf lowerleg foot feet shoe shoes""".split()
+NEED = {"head": "a", "body": "a b sl sr hl hr", "upperarm": "a b", "forearm": "a b", "hand": "a", "thigh": "a b", "shin": "a b", "foot": "a"}
+LENGTH = {"body": 120, "upperarm": 68, "forearm": 62, "thigh": 78, "shin": 76}   # how long the app draws joint a to joint b
+WIDTH = {"body": (55, 150), "upperarm": (14, 45), "forearm": (12, 42), "thigh": (16, 55), "shin": (14, 50)}
+KEYS = "sL eL sR eR hL kL hR kR lean headTilt".split()
+bad, warn, ims, J = [], [], {}, {}
+folder = sys.argv[1].rstrip("/\\"); base = os.path.basename(os.path.abspath(folder)); name = base.replace("_", " ").title()
+
+if not re.fullmatch(r"[a-z]+(_[a-z]+)*", base): bad.append("the folder name must be small letters, with _ between words, like chhota_robo")
+if name.lower() in TAKEN: bad.append(f"{name} is taken. A character with that name would lose its own pictures. Pick a new name")
+for x in base.split("_"):
+    if x in WORDS or re.match("(left|right|upper|lower)..", x): bad.append(f'the name must not have the word "{x}": the app reads it as a body part or a side')
+try:
+    pack = json.load(open(os.path.join(folder, base + ".json"), encoding="utf-8")); J = pack.get("joints", {})
+except (OSError, ValueError) as e:
+    pack = {}; bad.append(f"{base}.json: {e}")
+if "voice" in pack: warn.append("the voice is picked in the app (Edit > Voice). Leave voice out of the json")
+if pack.get("look", "3d") not in ("3d", "flat"): bad.append('look must be "3d" or "flat"')
+for z in pack.get("poses", []):
+    if not z.get("name") or not z.get("v") or any(k not in KEYS or not isinstance(v, (int, float)) for k, v in z["v"].items()): bad.append(f"pose {z.get('name')}: v can only have {', '.join(KEYS)}, with numbers")
+
+for f in sorted(os.listdir(folder)):
+    if f.startswith(".") or f in (base + ".json", "preview.png"): continue
+    g = re.fullmatch(re.escape(base) + r"_(?:(left|right)_)?(" + "|".join(NEED) + r")\.(png|webp)", f)
+    if not g: bad.append(f"{f}: name it like {base}_head.png or {base}_left_hand.png"); continue
+    key = g[2] + ("_" + g[1][0] if g[1] else "")
+    im = ims[key] = Image.open(os.path.join(folder, f)).convert("RGBA"); w, h = im.size; alpha = im.getchannel("A")
+    if os.path.getsize(os.path.join(folder, f)) > 2e6 or max(w, h) > 2000: warn.append(f"{f}: too big, about 400 pixels is enough")
+    if max(w, h) < 80: warn.append(f"{f}: very small, it will look blurred")
+    if not alpha.getbbox(): bad.append(f"{f}: the picture is empty"); continue
+    if alpha.getextrema()[0] > 0 or sum(alpha.getpixel(p) > 40 for p in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))) > 1: bad.append(f"{f}: the background is not transparent")
+    j = J.get(key)
+    if not isinstance(j, dict): bad.append(f'{base}.json: joints need "{key}"'); continue
+    if not 0.3 <= j.get("s", 1) <= 3: bad.append(f"{key}: s must be 0.3 to 3")
+    if j.get("faces", "right") not in ("right", "left", "front"): bad.append(f"{key}: faces must be right, left or front")
+    for n in NEED[g[2]].split():
+        v = j.get(n)
+        if not (isinstance(v, list) and len(v) == 2 and all(isinstance(q, (int, float)) and 0 <= q <= 1 for q in v)): bad.append(f"{key}: joint {n} must be two numbers from 0 to 1, like [0.5, 0.1]"); continue
+        x, y = v[0] * w, v[1] * h; r = max(3, w * .06)
+        if not alpha.crop((int(x - r), int(y - r), int(x + r) + 1, int(y + r) + 1)).getbbox(): bad.append(f"{key}: joint {n} is on an empty spot of the picture")
+if not bad or not any("joint" in b for b in bad):
+    for key, im in ims.items():
+        t = key.split("_")[0]; j = J.get(key)
+        if t not in LENGTH or not j: continue
+        px = math.dist([j["a"][0] * im.width, j["a"][1] * im.height], [j["b"][0] * im.width, j["b"][1] * im.height])
+        if px < 10: bad.append(f"{key}: joints a and b are too close"); continue
+        if j["a"][1] >= j["b"][1]: bad.append(f"{key}: joint a must be above joint b (draw the piece hanging straight down)")
+        box = im.getchannel("A").getbbox(); wide = (box[2] - box[0]) * LENGTH[t] / px * j.get("s", 1)
+        if not WIDTH[t][0] <= wide <= WIDTH[t][1]: warn.append(f"{key}: will look too {'thin' if wide < WIDTH[t][0] else 'fat'} (width {wide:.0f}, usual {WIDTH[t][0]} to {WIDTH[t][1]})")
+        if t == "body" and not (j["sl"][0] < j["sr"][0] and j["hl"][0] < j["hr"][0]): bad.append("body: sl and hl are on the left side of the picture, sr and hr on the right side")
+for p in NEED:
+    if p not in ims and not (p + "_l" in ims and p + "_r" in ims): bad.append(f"the picture {base}_{p}.png is missing")
+
+def figure(v):   # puts the pieces together the way the app does
+    S, W, H = 1.3, 500, 620; out = Image.new("RGBA", (W, H), "#bfe3f7"); O = (W / 2, H - 50)
+    get = lambda t, i: next(k for k in (t + "_" + "lr"[i], t) if k in ims)
+    def put(key, A, P, k, a1=0, a2=0, wide=1, flip=1):   # the point A of the picture lands on P
+        im = ims[key]; c1, s1, c2, s2 = math.cos(a1), math.sin(a1), math.cos(a2), math.sin(a2); k *= S; q = k * wide * flip
+        a, b = c1 * c2 / k + s1 * s2 / q, c1 * s2 / k - s1 * c2 / q; d, e = s1 * c2 / k - c1 * s2 / q, s1 * s2 / k + c1 * c2 / q
+        x, y = O[0] + P[0] * S, O[1] + P[1] * S
+        out.alpha_composite(im.transform((W, H), Image.AFFINE, (a, b, A[0] * im.width - a * x - b * y, d, e, A[1] * im.height - d * x - e * y), Image.BICUBIC))
+    def seg(key, P1, P2):
+        im, j = ims[key], J[key]; dx, dy = (j["b"][0] - j["a"][0]) * im.width, (j["b"][1] - j["a"][1]) * im.height
+        put(key, j["a"], P1, math.dist(P1, P2) / math.hypot(dx, dy), math.atan2(dy, dx), math.atan2(P2[1] - P1[1], P2[0] - P1[0]), j.get("s", 1))
+    go = lambda P, n, a: (P[0] + n * math.sin(a), P[1] + n * math.cos(a))
+    b, B = J["body"], ims["body"]; k = 120 / (math.dist([b["a"][0] * B.width, b["a"][1] * B.height], [b["b"][0] * B.width, b["b"][1] * B.height])); hip, neck = -162, -282
+    spot = lambda n: ((b[n][0] - b["a"][0]) * B.width * k * b.get("s", 1), neck + (b[n][1] - b["a"][1]) * B.height * k)
+    for i, n in enumerate(("hl", "hr")):
+        P = (spot(n)[0], hip); K = go(P, 78, v.get("hLhR"[i * 2:i * 2 + 2], 0)); F = go(K, 76, v.get("hLhR"[i * 2:i * 2 + 2], 0) + v.get("kLkR"[i * 2:i * 2 + 2], 0))
+        seg(get("shin", i), K, F); seg(get("thigh", i), P, K); f = get("foot", i); put(f, J[f]["a"], F, 54 * J[f].get("s", 1) / ims[f].width)
+    seg("body", (0, neck), (0, hip))
+    for i, n in enumerate(("sl", "sr")):
+        a1 = v.get("sLsR"[i * 2:i * 2 + 2], 0); a2 = a1 + v.get("eLeR"[i * 2:i * 2 + 2], 0); P = spot(n); E = go(P, 68, a1); H1 = go(E, 62, a2)
+        seg(get("forearm", i), E, H1); seg(get("upperarm", i), P, E); h = get("hand", i); put(h, J[h]["a"], H1, 36 * J[h].get("s", 1) / ims[h].width, 0, -a2)
+    put("head", J["head"]["a"], (0, neck - 6), 130 * J["head"].get("s", 1) / ims["head"].width, 0, v.get("headTilt", 0))
+    return out
+
+for x in warn: print("CHECK ", x)
+for x in bad: print("ERROR ", x)
+if bad: sys.exit("Fix every ERROR and run this again. No zip was made.")
+show = [{"sL": -.12, "eL": .1, "sR": .12, "eR": -.1, "hL": -.05, "hR": .05}, {"sL": -1.3, "eL": -1, "sR": .5, "eR": 1.4, "hL": -.5, "kL": .8, "hR": .3}, {"sL": -.3, "eL": 2.62, "sR": .3, "eR": -2.62}]
+sheet = Image.new("RGB", (1500, 620))
+for i, v in enumerate(show): sheet.paste(figure(v).convert("RGB"), (i * 500, 0))
+sheet.save(os.path.join(folder, "preview.png")); out = base + "-character.zip"
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+    for f in sorted(os.listdir(folder)):
+        if not f.startswith(".") and f != "preview.png": z.write(os.path.join(folder, f), f"{base}/{f}")
+print(f"Made {out}. In the app the character will be called: {name}. Now look at {folder}/preview.png")
+```
+
+If you cannot run Python, give the user both programs and these steps: `pip install pillow`, `python make_robo.py`, `python check_character.py robo`. Do not say that the zip exists.
+
+### Give it to the user
+
+Two zips if there is a story too, and the character goes first. In the story write `{ "character": "Robo", "x": 70 }`, and build it with `python build_zip.py story-name.zip Robo`. In Roman Hinglish:
+
+> 1. Koi bhi project kholo (ya New project), "Characters & backgrounds" mein "Import a zip" dabao aur `robo-character.zip` chuno.
+> 2. Robo par Edit dabao, Voice mein awaaz chuno, "Listen" se suno aur Save karo.
+> 3. Ab home page par "Import manifest" se story ki zip chuno.
+
+If the story is imported first, the app says that no character is called Robo and leaves it out. Import the character, then the story again.
+
+**One picture only** (a ghost, a fish): a zip with `bhoot/bhoot.png` and nothing else also makes a character. It can speak, walk, jump and tilt as a whole, but it has no arms, legs or poses. Full figure, transparent, cut tight with the feet at the bottom edge, facing right. No json, and `check_character.py` does not check this kind.
