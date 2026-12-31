@@ -144,6 +144,24 @@ FX: confetti 3s
 - Naye characters ki default voice "Hindi, natural" (Chatterbox) hai. "Use the natural Hindi voice for everyone" button Piper wale sab characters ko natural awaaz de deta hai; "My voice" wale waise hi rehte hain.
 - Awaaz CPU par banti hai, M2 aur gaming laptop dono par jaldi ban jati hai. GPU ki zarurat nahi.
 
+## Voice test page (Parler aur IndicF5 compare karna)
+`http://127.0.0.1:8765/voice-test` kholo (ya Audio tab > **Open the voice test page**). Ek Hindi line kai voices mein suno. Projects aur characters nahi badalte.
+
+IndicF5 ka setup ek baar hota hai, sirf Apple Silicon Mac par: https://huggingface.co/ai4bharat/IndicF5 par terms accept karo, phir page par **Set up IndicF5** dabao (ya `.venv/bin/python setup_indicf5.py`). Lagbhag 2 GB disk lagti hai. Tools `.venv-indicf5` folder mein jaate hain. Page par record ki hui clips `data/voice_test` mein rehti hain.
+
+IndicF5 AI4Bharat ka hai (MIT). Mac wala code indic-f5-mlx (Yogen Ghodke, MIT) aur f5-tts-mlx (Lucas Newman, MIT) par bana hai.
+
+## Parler voices (Hindi: Rohit, Divya, Aman, Rani. Odia: Manas, Debjani)
+Chaar Hindi awaazein aur do Odia awaazein (Manas, Debjani), AI4Bharat ke Indic Parler-TTS se (Apache 2.0). Har character ke Edit mein likh sakte ho ki awaaz kaisi ho, jaise "buzurg aurat, dheere bolti hai".
+
+**Setup (har computer par ek baar):**
+1. https://huggingface.co/ai4bharat/indic-parler-tts par login karke terms accept karo.
+2. Audio tab mein **Set up Parler voices** dabao. Ya Mac par `setup_parler_mac.command` (right-click > Open), Windows par `setup_parler_windows.bat` chalao.
+3. Agar computer Hugging Face mein login nahi hai to setup ruk kar exact command dikhata hai (`hf auth login`). https://huggingface.co/settings/tokens se **Read** token banao, Terminal mein wo command chalao, token wahin paste karo. Token Puppet Studio mein kabhi mat daalo.
+4. Setup dobara chalao. Jahan ruka tha wahin se aage badhega.
+
+Setup pehle khaali disk dekhta hai aur kam ho to kuch download nahi karta. Shuru mein Mac par lagbhag 8 GB khaali chahiye, NVIDIA wale Windows laptop par lagbhag 15 GB. Tools alag folder `.venv-parler` mein jaate hain, isliye baaki awaazon par asar nahi padta. Natural/My voice aur Parler ek saath memory mein nahi rehte, isliye ek se doosre par jaate waqt thoda ruk sakta hai.
+
 ## Custom voices (apni awaaz ki copy)
 Kisi character ko tumhari ya tumhare dost ki jaisi awaaz de sakte ho. Ye tumhare computer par hi chalta hai, **Chatterbox** (Resemble AI) se. Iska license MIT hai, jo YouTube monetization jaise commercial use ki permission deta hai. Ye Hindi aur English dono bolta hai. Har bani hui clip mein ek chhupa hua watermark hota hai, jo sunai nahi deta.
 

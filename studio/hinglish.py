@@ -7,6 +7,8 @@ Text that is already in Hindi script is left as it is.
 """
 import re
 
+from . import odia
+
 WORDS = {
     # Hindi / Hinglish
     "hai": "है", "hain": "हैं", "hei": "है", "kya": "क्या", "kaise": "कैसे", "kaisa": "कैसा", "kaisi": "कैसी",
@@ -123,6 +125,7 @@ def _rules(w):
 
 
 def to_devanagari(text):
+    text = odia.to_devanagari(text)  # a line in Odia script can still be read by a Hindi voice
     def word(m):
         w = m.group(0)
         low = w.lower()

@@ -159,9 +159,28 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
 - `Hindi, natural (Chatterbox)`: sabse natural Hindi awaaz, monetized videos ke liye free (MIT license). Ek baar Audio tab mein "Set up natural voices" dabana padta hai.
 - `My voice: ...`: Audio tab mein "Record my voice (15 seconds)" se apni awaaz copy karo, aur "Use it for" mein character chuno. Sirf apni awaaz, ya jiski permission ho.
 - Dhyan do: `Hindi, natural` ek hi awaaz hai, to sab characters ek jaise sunte hain. Alag awaaz ke liye `My voice` ya Piper chuno.
+- `Hindi, Rohit / Divya / Aman / Rani (Parler)`: chaar alag Hindi awaazein (Rohit, Aman mard; Divya, Rani aurat), monetized videos ke liye free (Apache 2.0). Kaise bole ye bhi likh sakte ho:
+  - Character ke Edit mein Parler voice chuno. Neeche "How this voice speaks" mein likho, jaise `buzurg aurat, dheere bolti hai` ya `jawan, tez bolta hai, khush`.
+  - Samajhne wale shabd: umar (`buzurg`, `jawan`, `bachcha`), speed (`dheere`, `bahut dheere`, `tez`), awaaz (`bhaari`, `patli`, `dheemi awaaz`, `tez awaaz`), mood (`khush`, `udaas`, `gussa`, `dara hua`, `josh`, `pyaar se`, `shaant`). Poori English line bhi chalti hai.
+  - Field ke neeche dikhta hai model ko English mein kya bataya jayega, aur kaunsa shabd samajh nahi aaya.
+  - Description badloge to us character ki lines nayi banengi. Purani description wapas likhoge to purani awaaz turant milegi.
+  - Mood sirf ishaara hai: Hindi mein emotion is model par poori tarah test nahi hua. Model banane walon ki salah Hindi ke liye Rohit aur Divya hai.
+  - Setup ek baar: Audio tab mein "Set up Parler voices", ya Mac par `setup_parler_mac.command`, Windows par `setup_parler_windows.bat`. Hugging Face login zaroori hai (steps README mein).
+- `Odia, Manas / Debjani (Parler)`: Odia awaazein (Manas mard, Debjani aurat). Model card par Odia ke yahi do speakers hain. Wahi Parler setup chalta hai, alag download nahi.
+  - Character ke Edit mein `Language` = `Odia` chuno, phir `Voice`. "How this voice speaks" aur "Listen" isme bhi chalte hain, aur bani hui lines save rehti hain.
+  - Line Roman Odia mein likho (`Rahul: say Tame kemiti achha? 2s`) ya seedha Odia script mein (`Rahul: say ତମେ କେମିତି ଅଛ? 2s`). Roman wali line khud Odia script mein badalti hai.
+  - "Try the voice" ke neeche `Read as:` mein dikhta hai line kaise padhi jayegi. Roman mein kuch akshar ek jaise likhte hain (t = ତ ya ଟ), isliye galat shabd ko Odia script mein likho, ya Audio tab ke "Say it like" mein. Shabd ke beech mein bade akshar bhi chalte hain: `T` ଟ, `D` ଡ଼, `N` ଣ, `L` ଳ.
+  - 0 se 20 tak, 30, 40 … 100 aur 1000 ke number Odia mein padhe jaate hain. Baaki number shabdon mein likho.
+  - Odia voice sirf Odia bolti hai, wo Hindi line ko Odia mein translate nahi karti. Dialogue Odia mein hi likho.
+  - Setup na ho ya awaaz fail ho to line Hindi Piper voice padhti hai, aur app ye bata deta hai.
 - Piper voices (Rohan, Pratham, Priyamvada): bina setup ke aur tez chalti hain, par thodi machine jaisi. 8 GB RAM wale Mac par natural awaaz ki har nayi line mein lagbhag 1 minute lagta hai.
 - Awaaz sunkar dekhna: character ke Edit mein Voice ke neeche "Try the voice" mein koi line likho aur "Listen" dabao. Jo voice upar chuni hai usi mein bolega, Save se pehle bhi.
   Voice badalkar phir Listen dabao to dono compare kar sakte ho. Rakhni ho to Save, warna Cancel. Ek baar bani line usi voice mein dobara turant chalti hai.
+- Voice test page: Audio tab mein "Open the voice test page", ya `http://127.0.0.1:8765/voice-test`. Ek line likho aur Rohit, Divya, Aman, Rani, IndicF5 aur Chatterbox mein sunkar compare karo. Isse kisi character ki voice nahi badalti.
+  - "What the voices will read" mein line Hindi script mein dikhti hai. Galat shabd wahin theek karo, warna har voice galat padhegi. Number shabdon mein likho.
+  - IndicF5 (MIT license, sirf Apple Silicon Mac) ek chhoti clip ki awaaz copy karta hai. Clip 5 se 12 second ki ho, aur uske shabd bilkul wahi likho jo clip mein bole hain. Sirf apni awaaz, ya jiski permission ho.
+  - IndicF5 abhi sirf is test page par hai, characters ke liye nahi.
+  - Prepare audio chalte waqt ye page mat chalao, dono ek hi memory use karte hain.
 
 ## 14. Manifest: poori story ek file se
 

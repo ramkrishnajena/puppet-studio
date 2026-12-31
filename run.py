@@ -26,6 +26,8 @@ sys.path.insert(0, ROOT)
 from studio import audio  # noqa: E402
 from studio.db import DB  # noqa: E402
 from studio import clone  # noqa: E402
+from studio import parler  # noqa: E402
+from studio import indicf5  # noqa: E402
 
 WEB = os.path.join(ROOT, "web")
 BUILTIN_SOUNDS = os.path.join(ROOT, "sounds")
@@ -66,7 +68,9 @@ def list_sounds():
 
 def clip_path(text, voice):
     """Where the clip of this line in this voice is kept. The name depends only on the text and the voice, so it is found again after a restart."""
-    kind = "nat" if voice.startswith("natural:") else "clone" if voice.startswith("clone:") else "tts"
+    if voice.startswith("parler:"):
+        voice = parler.clean(voice)
+    kind = "parler" if voice.startswith("parler:") else "nat" if voice.startswith("natural:") else "clone" if voice.startswith("clone:") else "tts"
     key = hashlib.sha1(f"{voice}\n{text}".encode("utf-8")).hexdigest()[:16]
     return os.path.join(DIRS["work"], f"{kind}_{key}.wav")
 
@@ -81,13 +85,119 @@ def saved_clip(text, voice):
     elif voice.startswith("clone:"):
         cv = db.custom_voice(voice[6:])
         spare = None if cv and clone.available() else "en_US-lessac-medium" if (cv or {}).get("language") == "en" else "hi_IN-rohan-medium"
+    elif voice.startswith("parler:"):
+        spare = None if parler.available() else parler.spare(voice)
     else:
         spare = None
+    if spare and voice.startswith("parler:"):
+        text = parler.spare_text(text, voice)
     p = spare and clip_path(text, spare)  # the voice that speaks when this one is not set up
     return p if p and os.path.isfile(p) else None
 
 
 CLIP_LOCKS = {}
+BIG_VOICE = threading.Lock()  # Chatterbox and Parler are big, so only one of them is in memory at a time
+
+
+def clone_speak(*args):
+    with BIG_VOICE:
+        parler.stop()
+        indicf5.stop()
+        return clone.speak(*args)
+
+
+def parler_speak(*args):
+    with BIG_VOICE:
+        clone.unload()
+        indicf5.stop()
+        return parler.speak(*args)
+
+
+# ---- voice test page (/voice-test): compares voice models, and changes nothing in the projects ----
+TEST_DIR = os.path.join(DATA, "voice_test")  # sample clips recorded on that page, with what is said in them
+PAN_TEXT = "ਭਹੰਪੀ ਵਿੱਚ ਸਮਾਰਕਾਂ ਦੇ ਭਵਨ ਨਿਰਮਾਣ ਕਲਾ ਦੇ ਵੇਰਵੇ ਗੁੰਝਲਦਾਰ ਅਤੇ ਹੈਰਾਨ ਕਰਨ ਵਾਲੇ ਹਨ, ਜੋ ਮੈਨੂੰ ਖੁਸ਼ ਕਰਦੇ  ਹਨ।"  # from the model card
+APP_REF_TEXT = "Namaste doston! Aaj hum ek nayi kahani banayenge. Ye meri awaaz hai, aur main isse apne cartoon ke liye use karunga."
+
+
+def ref_texts():
+    try:
+        with open(os.path.join(TEST_DIR, "texts.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_ref_text(rid, **kw):
+    os.makedirs(TEST_DIR, exist_ok=True)
+    t = ref_texts()
+    t[rid] = {**t.get(rid, {}), **kw}
+    p = os.path.join(TEST_DIR, "texts.json")
+    with open(p + ".part", "w", encoding="utf-8") as f:
+        json.dump(t, f, ensure_ascii=False, indent=1)
+    os.replace(p + ".part", p)
+
+
+def test_refs():
+    """Sample clips IndicF5 can copy: the model's own example, voices from the Audio tab, and clips from the test page."""
+    t = ref_texts()
+    out = [{"id": "sample", "name": "Example voice of the model (a woman)", "text": PAN_TEXT, "fixed": True, "url": None}]
+    for v in db.custom_voices():
+        k = "cv_" + v["id"]
+        out.append({"id": k, "name": "My voice: " + v["name"], "text": t.get(k, {}).get("text", APP_REF_TEXT), "sure": k in t,
+                    "seconds": v["seconds"], "url": f"/files/custom/{v['id']}.wav"})
+    for k, x in t.items():
+        p = os.path.join(TEST_DIR, k + ".wav")
+        if k.startswith("vt_") and os.path.isfile(p):
+            out.append({"id": k, "name": x.get("name") or "Test clip", "text": x.get("text", ""), "sure": bool(x.get("text")),
+                        "seconds": round(audio.wav_seconds(p), 1), "url": f"/files/voicetest/{k}.wav"})
+    return out
+
+
+def ref_wav(rid):
+    if rid == "sample":
+        dst, src = os.path.join(TEST_DIR, "sample.wav"), indicf5.sample_clip()
+        if src and not os.path.isfile(dst):
+            os.makedirs(TEST_DIR, exist_ok=True)
+            audio.run_ffmpeg(["-i", src, "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", dst])
+        return dst
+    if re.match(r"^cv_[A-Za-z0-9]+$", rid):
+        return os.path.join(DIRS["voices_custom"], rid[3:] + ".wav")
+    return os.path.join(TEST_DIR, rid + ".wav") if re.match(r"^vt_[a-z0-9]+$", rid) else ""
+
+
+def test_f5(text, rid, ref_text):
+    if not indicf5.available() and not os.environ.get("PUPPET_FAKE_VOICE"):
+        raise ValueError("IndicF5 is not set up yet.")
+    if rid == "sample":
+        ref_text = PAN_TEXT
+    if not ref_text:
+        raise ValueError("Write what is said in the sample clip first.")
+    if rid != "sample":
+        save_ref_text(rid, text=ref_text)
+    key = hashlib.sha1(f"{rid}\n{ref_text}\n{text}".encode("utf-8")).hexdigest()[:16]
+    out = os.path.join(DIRS["work"], f"f5_{key}.wav")
+    if os.path.isfile(out):
+        return out
+    if os.environ.get("PUPPET_FAKE_VOICE"):
+        audio.run_ffmpeg(["-f", "lavfi", "-i", "sine=frequency=300:duration=1", "-ar", "24000", out])
+        return out
+    ref = ref_wav(rid)
+    if not os.path.isfile(ref):
+        raise ValueError("The sample clip is missing. Pick another one.")
+    if audio.wav_seconds(ref) > 16:
+        raise ValueError("The sample clip is too long for IndicF5. Record one of 5 to 12 seconds.")
+    with BIG_VOICE:
+        clone.unload()
+        parler.stop()
+        indicf5.speak(text, ref, ref_text, out)
+    return out
+
+
+def voice_group(voice):
+    """Lines sorted by this keep each big voice loaded, instead of loading it again for every line."""
+    return 2 if voice.startswith("parler:") else 1 if voice.startswith(("natural:", "clone:")) else 0
+
+
 CLIP_LOCKS_LOCK = threading.Lock()
 
 
@@ -102,6 +212,22 @@ def tts_file(text, voice):
 def make_clip(text, voice):
     """Returns (wav path, seconds, note). A custom voice falls back to Piper if it can't run."""
     note = ""
+    if voice.startswith("parler:"):
+        voice, out = parler.clean(voice), clip_path(text, voice)
+        if os.path.isfile(out):
+            return out, audio.wav_seconds(out), ""
+        if os.environ.get("PUPPET_FAKE_VOICE"):
+            audio.run_ffmpeg(["-f", "lavfi", "-i", f"sine=frequency=600:duration={0.3 + 0.06 * len(text):.2f}", "-ar", "24000", out])
+            return out, audio.wav_seconds(out), ""
+        if not parler.available():
+            text, voice, note = parler.spare_text(text, voice), parler.spare(voice), "The Parler voices need the one-time setup in the Audio tab, so a normal voice was used."
+        else:
+            try:
+                secs = parler_speak(text, voice, out)
+                db.add_clip(os.path.basename(out)[7:-4], voice, text, os.path.basename(out), secs)
+                return out, audio.wav_seconds(out), ""
+            except Exception as e:
+                text, voice, note = parler.spare_text(text, voice), parler.spare(voice), f"The Parler voice failed ({str(e)[:120]}), so a normal voice was used."
     if voice.startswith("natural:"):
         lively = voice.endswith("-lively")
         key = hashlib.sha1(f"{voice}\n{text}".encode("utf-8")).hexdigest()[:16]
@@ -114,7 +240,7 @@ def make_clip(text, voice):
         else:
             try:
                 if not os.path.isfile(out):
-                    secs = clone.speak(text, None, out, "hi", 0.8 if lively else 0.5)
+                    secs = clone_speak(text, None, out, "hi", 0.8 if lively else 0.5)
                     db.add_clip(key, voice, text, os.path.basename(out), secs)
                 return out, audio.wav_seconds(out), ""
             except Exception as e:
@@ -137,7 +263,7 @@ def make_clip(text, voice):
             out = os.path.join(DIRS["work"], f"clone_{key}.wav")
             if not os.path.isfile(out):
                 try:
-                    secs = clone.speak(text, os.path.join(DIRS["voices_custom"], cv["file"]), out, lang)
+                    secs = clone_speak(text, os.path.join(DIRS["voices_custom"], cv["file"]), out, lang)
                     db.add_clip(key, voice, text, os.path.basename(out), secs)
                 except Exception as e:
                     voice, note = fallback, f"The custom voice failed ({str(e)[:80]}), so a normal voice was used."
@@ -158,11 +284,18 @@ def render(body):
     name = safe_name(body.get("name") or "video", "video").replace(" ", "_")
     stamp = time.strftime("%Y%m%d-%H%M%S")
     notes, clips = [], []
+    ready = {}
+    for line in sorted(script.get("dialogue", []), key=lambda x: voice_group(str(x.get("voice") or ""))):
+        text = str(line.get("speak") or "").strip() or str(line.get("text", "")).strip()
+        if str(line.get("text", "")).strip():
+            voice = line.get("voice") or "hi_IN-rohan-medium"
+            ready.setdefault((text, voice), None)
+            ready[text, voice] = ready[text, voice] or tts_file(text, voice)
     for line in script.get("dialogue", []):
         text = str(line.get("text", "")).strip()
         if not text:
             continue
-        path, secs, note = tts_file(str(line.get("speak") or "").strip() or text, line.get("voice") or "hi_IN-rohan-medium")
+        path, secs, note = ready[str(line.get("speak") or "").strip() or text, line.get("voice") or "hi_IN-rohan-medium"]
         if note and note not in notes:
             notes.append(note)
         if secs > float(line["end"]) - float(line["start"]) + 0.3:
@@ -352,6 +485,15 @@ class Handler(BaseHTTPRequestHandler):
         p = unquote(u.path)
         if p in ("/", "/index.html"):
             return self.send_file(os.path.join(WEB, "index.html"))
+        if p in ("/voice-test", "/voice-test/"):
+            return self.send_file(os.path.join(WEB, "voice-test.html"))
+        if p == "/api/voice_test":
+            return self.send_json({"parler": parler.status(), "natural": clone.available(), "indicf5": indicf5.setup_state(), "refs": test_refs()})
+        if p == "/api/setup_indicf5":
+            return self.send_json(indicf5.setup_state())
+        m = re.match(r"^/files/voicetest/(vt_[a-z0-9]+)\.wav$", p)
+        if m:
+            return self.send_file(os.path.join(TEST_DIR, m.group(1) + ".wav"))
         if p == "/api/ping":
             return self.send_json({"ok": True, "piper": audio.piper_ok(), "ffmpeg": bool(audio.ffmpeg_path()),
                                    "voices": audio.installed_voices(DIRS["voices"])})
@@ -367,8 +509,10 @@ class Handler(BaseHTTPRequestHandler):
             st["log"] = st["log"][-12:]
             st["ready"] = clone.available()
             return self.send_json(st)
+        if p == "/api/setup_parler":
+            return self.send_json(parler.setup_state())
         if p == "/api/custom_voices":
-            return self.send_json({"voices": db.custom_voices(), "ready": clone.available(), "device": clone.device() if clone.available() else None})
+            return self.send_json({"parler": parler.status(), "voices": db.custom_voices(), "ready": clone.available(), "device": clone.device() if clone.available() else None})
         m = re.match(r"^/files/custom/([A-Za-z0-9]+)\.wav$", p)
         if m:
             return self.send_file(os.path.join(DIRS["voices_custom"], m.group(1) + ".wav"))
@@ -479,6 +623,48 @@ class Handler(BaseHTTPRequestHandler):
                 st = dict(clone.start_setup())
                 st["log"] = st["log"][-12:]
                 return self.send_json(st)
+            if u.path == "/api/setup_parler":
+                if not parler.available() and not os.environ.get("PUPPET_FAKE_VOICE"):
+                    parler.start_setup()
+                return self.send_json(parler.setup_state())
+            if u.path == "/api/setup_indicf5":
+                if not indicf5.available() and not os.environ.get("PUPPET_FAKE_VOICE"):
+                    indicf5.start_setup()
+                return self.send_json(indicf5.setup_state())
+            if u.path == "/api/voice_test/f5":
+                b = self.json_body()
+                text = str(b.get("text") or "").strip()[:400]
+                if not text:
+                    return self.fail("Type a sentence first.")
+                path = test_f5(text, str(b.get("ref") or "sample"), str(b.get("ref_text") or "").strip()[:600])
+                return self.send_json({"url": "/files/work/" + os.path.basename(path), "seconds": round(audio.wav_seconds(path), 2)})
+            if u.path == "/api/voice_test/ref":
+                if q.get("consent") != "1":
+                    return self.fail("Please confirm that this is your voice or that you have permission.")
+                data = self.body()
+                if not data:
+                    return self.fail("empty recording")
+                os.makedirs(TEST_DIR, exist_ok=True)
+                rid = "vt_" + uuid.uuid4().hex[:10]
+                raw, dst = os.path.join(TEST_DIR, rid + ".bin"), os.path.join(TEST_DIR, rid + ".wav")
+                with open(raw, "wb") as f:
+                    f.write(data)
+                try:
+                    audio.run_ffmpeg(["-i", raw, "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", "-af",
+                                      "silenceremove=start_periods=1:start_threshold=-45dB,loudnorm", dst])
+                finally:
+                    os.remove(raw)
+                secs = audio.wav_seconds(dst)
+                if not 3 <= secs <= 16:
+                    os.remove(dst)
+                    return self.fail(f"The clip is {secs:.0f} seconds long. Use 5 to 12 seconds of clear speech.")
+                save_ref_text(rid, name=(q.get("name") or "").strip()[:40] or time.strftime("Clip %d %b, %H:%M"), text="")
+                return self.send_json({"id": rid, "refs": test_refs()})
+            if u.path == "/api/parler_describe":  # what the model will be told, in English
+                b = self.json_body()
+                voice = "parler:" + str(b.get("voice") or "")[:400]
+                caption, hint = parler.describe(voice)
+                return self.send_json({"caption": caption, "hint": hint, "text": parler.script_text(str(b.get("text") or "")[:600], voice)})
             if u.path == "/api/import_zip":
                 return self.send_json(import_zip(self.body(), q.get("manifest") == "1"))
             if u.path == "/api/manifest_zip":
@@ -552,6 +738,7 @@ def main():
     print(f"  Voices: {'ready' if audio.piper_ok() else 'NOT ready: run  pip install -r requirements.txt'}")
     print(f"  ffmpeg: {'ready' if audio.ffmpeg_path() else 'NOT ready: run  pip install -r requirements.txt'}")
     print(f"  Custom voices: {'ready on ' + clone.device() if clone.available() else 'not set up (optional, see README)'}")
+    print(f"  Parler voices: {'ready' if parler.available() else 'not set up (optional, see README)'}")
     print(f"  Database: {os.path.join(DATA, 'puppet_studio.db')}")
     if IMPORTED:
         print(f"  Moved {IMPORTED} saved project(s) into the database.")
@@ -564,6 +751,9 @@ def main():
         srv.serve_forever()
     except KeyboardInterrupt:
         print("\n  Stopped.")
+    finally:
+        parler.kill()
+        indicf5.kill()
 
 
 if __name__ == "__main__":

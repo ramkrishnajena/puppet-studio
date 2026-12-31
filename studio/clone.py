@@ -64,6 +64,22 @@ def _get():
         return _model
 
 
+def unload():
+    """Give the memory back when another big voice has to load. Waits for a line that is being made."""
+    global _model
+    with _lock:
+        if _model is None:
+            return
+        _model = None
+        import gc
+        import torch
+        gc.collect()
+        if device() == "cuda":
+            torch.cuda.empty_cache()
+        elif device() == "mps":
+            torch.mps.empty_cache()
+
+
 def speak(text, ref_wav, out_path, language="hi", expressive=0.5):
     """Make one clip in the voice of ref_wav (or in Chatterbox's own built-in voice when ref_wav is None). Returns seconds."""
     if language == "hi":

@@ -775,10 +775,18 @@ const api=async(path,opt={})=>{const r=await fetch(path,opt);let j={};try{j=awai
 const ATYPES=[['background','Backgrounds'],['prop','Props'],['vehicle','Vehicles'],['sticker','Stickers and effects'],['other','Other']];
 const VOICES=[['natural:hi','Hindi, natural (Chatterbox)'],['natural:hi-lively','Hindi, natural and lively (Chatterbox)'],['hi_IN-rohan-medium','Hindi, Rohan (male)'],['hi_IN-pratham-medium','Hindi, Pratham (male)'],['hi_IN-priyamvada-medium','Hindi, Priyamvada (female)'],['en_US-lessac-medium','English US, Lessac'],['en_US-amy-medium','English US, Amy (female)'],['en_US-ryan-medium','English US, Ryan (male)'],['en_GB-alan-medium','English UK, Alan (male)']];
 // new characters speak with the natural voice; without the local server only Piper voices can be made
-const defVoice=()=>LOCAL?'natural:hi':'hi_IN-rohan-medium',keepVoice=v=>/^(natural|clone):/.test(String(v||''));
+const defVoice=()=>LOCAL?'natural:hi':'hi_IN-rohan-medium',keepVoice=v=>/^(natural|clone|parler):/.test(String(v||''));
 let CUSTOM={voices:[],ready:false,device:null};
-const allVoices=()=>[...CUSTOM.voices.map(v=>['clone:'+v.id,'My voice: '+v.name]),...VOICES];
-const voiceSel=(attr,val)=>`<select ${attr}>${allVoices().map(([k,l])=>`<option value="${k}"${k===val?' selected':''}>${l}</option>`).join('')}${allVoices().some(v=>v[0]===val)?'':`<option value="${esc(val)}" selected>${esc(val)}</option>`}<option value="__other">Other voice…</option></select>`;
+// Indic Parler voices: "parler:Divya", with the character's description behind a |. Shown only when this server knows them
+const isParler=v=>/^parler:/.test(String(v||'')),voiceOf=c=>{const v=c.voice||defVoice(),d=String(c.voiceDesc||'').trim();return isParler(v)&&d?v+'|'+d:v},voiceGroup=v=>isParler(v)?2:/^(natural|clone):/.test(v)?1:0;
+const parlerVoices=()=>CUSTOM.parler?CUSTOM.parler.names.map(([n,g,l])=>['parler:'+n,`${l||'Hindi'}, ${n} (Parler, ${g})${CUSTOM.parler.ready?'':', needs setup'}`]):[];
+const allVoices=()=>[...CUSTOM.voices.map(v=>['clone:'+v.id,'My voice: '+v.name]),...VOICES.slice(0,2),...parlerVoices(),...VOICES.slice(2)];
+// the language of a voice, for the Language list in a character's Edit window and the groups in the Voices table
+const isOdia=v=>isParler(v)&&(((CUSTOM.parler||{}).names||[]).find(n=>n[0]===v.slice(7))||[])[2]==='Odia';
+const LANGS=[['Hindi','Hindi'],['Odia','Odia (ଓଡ଼ିଆ)'],['English','English'],['Other','Other']];
+const voiceLang=v=>{v=String(v||'');if(/^clone:/.test(v))return(CUSTOM.voices.find(x=>'clone:'+x.id===v)||{}).language==='en'?'English':'Hindi';return isOdia(v)?'Odia':/^(natural:|parler:|hi_)/.test(v)?'Hindi':/^en_/.test(v)?'English':'Other'};
+const voiceOpts=(l,val)=>allVoices().filter(([k])=>voiceLang(k)===l).map(([k,t])=>`<option value="${esc(k)}"${k===val?' selected':''}>${esc(t)}</option>`).join('');
+const voiceSel=(attr,val,lang)=>`<select ${attr}>${lang?voiceOpts(lang,val):LANGS.map(([l,t])=>{const o=voiceOpts(l,val);return o?`<optgroup label="${t}">${o}</optgroup>`:''}).join('')}${allVoices().some(v=>v[0]===val)?'':`<option value="${esc(val)}" selected>${esc(val)}</option>`}<option value="__other">Other voice…</option></select>`;
 const SAMPLE=`# Ravi and Meera meet in the park
 Ravi: walk right 1s
 +Meera: walk left 0.8s
@@ -1078,17 +1086,24 @@ function openEditor(ch){
       <div class="psl">${POSE_SL.map(([kk,l,a,b])=>`<label>${l}<input type="range" data-pz="${kk}" min="${a}" max="${b}" step="0.01" value="${POSE0[kk]}"></label>`).join('')}</div>
       <div class="flex"><input id="pz-name" placeholder="Pose name, like hands up" aria-label="Pose name" autocomplete="off" style="flex:1;min-width:150px"><button class="small main" data-act="pzsave">Save pose</button><button class="small ghost" data-act="pzclear">Back to normal</button></div>
       <div id="pz-list"></div></details>`:''}
-    <label>Voice${voiceSel('id="ed-voice"',edit.voice||defVoice())}</label>
+    <div class="flex"><label>Language<select id="ed-lang">${LANGS.filter(([l])=>l===voiceLang(edit.voice||defVoice())||allVoices().some(([k])=>voiceLang(k)===l)).map(([l,t])=>`<option value="${l}"${l===voiceLang(edit.voice||defVoice())?' selected':''}>${t}</option>`).join('')}</select></label>
+      <label style="flex:1;min-width:180px">Voice<span id="ed-vbox">${voiceSel('id="ed-voice"',edit.voice||defVoice(),voiceLang(edit.voice||defVoice()))}</span></label></div>
+    <div id="ed-pd" ${isParler(edit.voice)?'':'hidden'}><label>How this voice speaks<input id="ed-vdesc" maxlength="300" placeholder="Like buzurg aurat, dheere bolti hai" value="${esc(edit.voiceDesc||'')}" autocomplete="off"></label>
+      <p class="hint" id="ed-pdh" role="status" style="margin-top:4px"></p></div>
     ${LOCAL?`<div id="ed-say"><label>Try the voice<textarea id="es-text" rows="2" maxlength="300" placeholder="Type a line, like Namaste! Kaise ho aap?">${esc(edSay.id===edit.id?edSay.text:'')}</textarea></label>
       <div class="flex" style="margin-top:6px"><button class="small main" data-act="edsay" id="es-go">Listen</button><span class="hint" id="es-msg" role="status" style="margin:0;flex:1"></span></div>
+      <p class="hint" id="es-read" role="status" style="margin:6px 0 0" hidden></p>
       <audio id="es-audio" controls hidden style="width:100%;margin-top:6px"></audio></div>`:''}
     </div></div>
     <div class="flex" style="margin-top:14px"><button class="main" data-act="savec">Save</button><button class="ghost" data-act="closem">Cancel</button>${ch.isNew?'':'<span style="flex:1"></span><button class="danger" data-act="delc">Remove from project</button>'}</div>`;
   $('modal').hidden=false;pcList();pzList();edPreview();
   $('ed-name').oninput=e=>{edit.name=e.target.value};
   const lk=$('ed-look');if(lk)lk.onchange=()=>{edit.look=lk.value;edPreview()};
-  $('ed-voice').onchange=e=>{let v=e.target.value;if(v==='__other'){v=(prompt('Piper voice name, like hi_IN-rohan-medium')||'').trim();if(!v){e.target.value=edit.voice;return}}edit.voice=v;edSayClear()};
-  const et=$('es-text');if(et)et.oninput=()=>{edSay={id:edit.id,text:et.value}};
+  const vPut=v=>{edit.voice=v;const l=voiceLang(v),ls=$('ed-lang');if(![...ls.options].some(o=>o.value===l))ls.add(new Option((LANGS.find(x=>x[0]===l)||[0,l])[1],l));ls.value=l;$('ed-vbox').innerHTML=voiceSel('id="ed-voice"',v,l);vWire();edSayClear();edDesc()};
+  const vWire=()=>{$('ed-voice').onchange=e=>{let v=e.target.value;if(v==='__other'){v=(prompt('Piper voice name, like hi_IN-rohan-medium')||'').trim();if(!v){e.target.value=edit.voice||defVoice();return}}vPut(v)}};vWire();
+  $('ed-lang').onchange=e=>{const l=e.target.value,v=l==='Hindi'?defVoice():(allVoices().find(([k])=>voiceLang(k)===l)||[])[0];if(v)vPut(v);else e.target.value=voiceLang(edit.voice||defVoice())};
+  $('ed-vdesc').oninput=e=>{edit.voiceDesc=e.target.value;edSayClear();edDesc()};edDesc();
+  const et=$('es-text');if(et)et.oninput=()=>{edSay={id:edit.id,text:et.value};edDesc()};
   $('ed-kind').onchange=e=>{edit.kind=e.target.value;const keep=JSON.parse(JSON.stringify(edit));openEditor({...keep,isNew:ch.isNew,name:keep.name});};
   m.querySelectorAll('[data-col]').forEach(i=>i.oninput=e=>{edit.colors[i.dataset.col]=e.target.value;edPreview()});
   const lg=$('ed-long');if(lg)lg.onchange=e=>{edit.colors.long=e.target.checked;edPreview()};
@@ -1105,16 +1120,20 @@ function openEditor(ch){
   pv.onpointerup=pv.onpointercancel=()=>{if(edDrag){edDrag=null;edPreview()}};
 }
 // "Try the voice" in the editor: speaks the typed line in the voice picked right now, saved or not
-let edSay={id:null,text:''},edSayBusy=0;
+let edSay={id:null,text:''},edSayBusy=0,edDescT=0;
+// shows the English sentence the Parler model gets for the description
+function edDesc(){const box=$('ed-pd'),h=$('ed-pdh');if(!box||!edit)return;clearTimeout(edDescT);box.hidden=!isParler(edit.voice);const rd=$('es-read'),od=isOdia(edit.voice),et=$('es-text');if(rd)rd.hidden=!od||!et.value.trim();if(et)et.placeholder=od?'Type a line, like Namaskar! Tame kemiti achha?':'Type a line, like Namaste! Kaise ho aap?';if(box.hidden||!LOCAL)return;
+  const v=voiceOf(edit).slice(7);edDescT=setTimeout(async()=>{let t='';try{const r=await api('/api/parler_describe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({voice:v,text:od&&et?et.value:''})});if(od&&rd&&document.contains(rd)&&edit&&isOdia(edit.voice))rd.textContent='Read as: '+(r.text||'')+'  (a wrong word? write it in Odia script)';t=(r.hint?r.hint+' ':'')+'The voice is told: '+r.caption.split(' The recording is')[0]}catch(e){}
+    if(document.contains(h)&&edit&&voiceOf(edit).slice(7)===v)h.textContent=t+(CUSTOM.parler&&!CUSTOM.parler.ready?' These voices need the one-time setup in the Audio tab first.':'')},250)}
 function edSayClear(){const a=$('es-audio');if(!a)return;a.pause();a.removeAttribute('src');a.hidden=true;if(!edSayBusy)$('es-msg').textContent=''}
 async function edSayGo(){const t=$('es-text'),b=$('es-go'),m=$('es-msg'),a=$('es-audio');if(!t||!edit)return;const text=t.value.trim();if(!text){t.focus();m.textContent='Type a line first.';return}
   if(edSayBusy){m.textContent='The last line is still being made. Try again in a moment.';return}
-  const voice=edit.voice||defVoice(),slow=/^(natural|clone):/.test(voice),t0=Date.now(),here=()=>document.contains(a);edSayClear();edSayBusy=1;b.disabled=true;
+  const voice=voiceOf(edit),slow=/^(natural|clone|parler):/.test(voice),t0=Date.now(),here=()=>document.contains(a);edSayClear();edSayBusy=1;b.disabled=true;
   const tick=()=>{m.textContent=`Making the voice… ${Math.round((Date.now()-t0)/1000)}s${slow?' (a new line can take a minute or more)':''}`};tick();const iv=setInterval(tick,1000);
   let r=null,err='';try{r=await api('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,voice})})}catch(e){err=e.message}
   clearInterval(iv);edSayBusy=0;if(!here())return;b.disabled=false;
   if(err){m.textContent='Voice failed: '+err;return}
-  if(!edit||(edit.voice||defVoice())!==voice){m.textContent='You changed the voice. Press Listen again.';return}
+  if(!edit||voiceOf(edit)!==voice){m.textContent='You changed the voice. Press Listen again.';return}
   m.textContent=r.note||`Ready, ${(+r.seconds).toFixed(1)}s`;a.src=r.url;a.hidden=false;if(audioEl)audioEl.pause();a.play().catch(()=>{if(here())m.textContent+=' Press play to hear it.'})}
 function closeModal(){$('modal').hidden=true;$('mbody').innerHTML='';edit=null;jed=null;edPose={}}
 
@@ -1339,7 +1358,7 @@ async function loadSaved(want){AUD.auto=true;want.forEach(x=>AUD.asked.add(x.key
 function ensureCtx(){if(!AUD.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AUD.ctx=new C();AUD.gain=AUD.ctx.createGain();AUD.gain.connect(AUD.ctx.destination);
   try{AUD.dest=AUD.ctx.createMediaStreamDestination();AUD.gain.connect(AUD.dest)}catch(e){AUD.dest=null}}if(AUD.ctx.state==='suspended')AUD.ctx.resume();return AUD.ctx}
 async function prepareAudio(){const ctx=ensureCtx(),m=$('prep-msg'),b=$('prep');if(!ctx){m.textContent='This browser cannot play sound here.';return}
-  const it=audioItems(),miss=[...new Map(it.filter(x=>!AUD.buf.has(x.key)).map(x=>[x.key,x])).values()];AUD.busy=true;b.disabled=true;const notes=new Set();let n=0,fail=0;
+  const it=audioItems(),miss=[...new Map(it.filter(x=>!AUD.buf.has(x.key)).map(x=>[x.key,x])).values()];miss.sort((a,b)=>voiceGroup(a.voice||'')-voiceGroup(b.voice||''));AUD.busy=true;b.disabled=true;const notes=new Set();let n=0,fail=0;
   for(const x of miss){n++;b.textContent=`Preparing ${n} of ${miss.length}…`;
     try{let url;if(x.kind==='voice'){const r=await api('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:x.text,voice:x.voice})});url=r.url;if(r.note)notes.add(r.note)}
       else url='/files/sounds/'+encodeURIComponent(x.file);
@@ -1449,7 +1468,7 @@ function loop(now){
 // ----- audio tab -----
 function dialogue(p,scenes){const out=[];let t=0;
   for(const sc of scenes){const comp=compile(sc,p),dur=Math.max(comp.total,.5)+(scenes.length>1?.5:0);
-    for(const l of comp.lines)if(l.name==='say'){const ch=comp.cast[l.who].ch;const sp=(sc.pron||{})[l.args.text];out.push({scene:sc.name,scene_id:sc.id,start:+(t+l.start).toFixed(2),end:+(t+l.start+l.dur).toFixed(2),character:comp.cast[l.who].c.alias||ch.name,text:l.args.text,speak:sp||'',voice:ch.voice||defVoice()})}
+    for(const l of comp.lines)if(l.name==='say'){const ch=comp.cast[l.who].ch;const sp=(sc.pron||{})[l.args.text];out.push({scene:sc.name,scene_id:sc.id,start:+(t+l.start).toFixed(2),end:+(t+l.start+l.dur).toFixed(2),character:comp.cast[l.who].c.alias||ch.name,text:l.args.text,speak:sp||'',voice:voiceOf(ch)})}
     for(const s of sc.sfx||[])if(s.file)out.push({scene:sc.name,sound:1,start:+(t+(+s.t||0)).toFixed(2),file:s.file,volume:+s.vol||1});
     t+=dur}
   return{items:out,total:+t.toFixed(2)}}
@@ -1470,6 +1489,16 @@ function customCard(){
    <p class="hint">Read this out loud: "Namaste doston! Aaj hum ek nayi kahani banayenge. Ye meri awaaz hai, aur main isse apne cartoon ke liye use karunga."</p>
    <div class="flex"><button class="main" id="cv-rec">Record my voice (15 seconds)</button><label class="btn ghost">Upload a clip<input type="file" id="cv-file" accept="audio/*,.wav,.mp3,.m4a" hidden></label></div><p class="hint" id="cv-msg"></p>
    ${CUSTOM.voices.length?`<table><tbody>${CUSTOM.voices.map(v=>`<tr><td>${esc(v.name)}</td><td>${v.language==='en'?'English':'Hindi'}, ${(+v.seconds).toFixed(0)}s</td><td class="flex"><button class="small" data-act="playref" data-id="${esc(v.id)}">Play</button><button class="small danger" data-act="delcv" data-id="${esc(v.id)}">Delete</button></td></tr>`).join('')}</tbody></table><p class="hint">Pick "My voice: …" for a character in Voices below.</p>`:''}</div>`}
+function parlerCard(){const q=CUSTOM.parler;if(!q)return'';
+  return`<div class="card"><h2>Parler voices: Hindi and Odia</h2><p class="hint" style="margin-top:0">Hindi: Rohit and Aman (male), Divya and Rani (female).${q.names.some(n=>n[2]==='Odia')?' Odia: Manas (male) and Debjani (female). Write Odia lines in Roman letters or in Odia script.':''} For each character you can also write how the voice speaks, like "buzurg aurat, dheere bolti hai". Made by AI4Bharat (Indic Parler-TTS, Apache 2.0, free for monetized videos). It runs on this computer.</p>
+   ${q.ready?'<p class="hint">Ready. Pick one in Voices below, or in a character\'s Edit window. Each new line can take a minute or more on a Mac.</p>':`<div class="note"><b>One-time setup</b><br>Accept the model's terms on Hugging Face and log in on this computer with <b>hf auth login</b>. The button checks the free disk space and your login before it downloads anything big: about 5 GB on the Mac, about 10 GB on a Windows laptop with NVIDIA. If you are not logged in yet, press it once and it shows the exact command.
+     <div class="flex" style="margin-top:8px"><button class="main small" id="pl-go">Set up Parler voices</button><span class="hint" id="pl-msg" role="status" style="margin:0"></span></div><pre id="pl-log" hidden style="white-space:pre-wrap"></pre></div>`}</div>`}
+let plTimer=0;
+function plShow(st){const m=$('pl-msg'),lg=$('pl-log'),b=$('pl-go');if(!m)return;clearTimeout(plTimer);
+  m.textContent=st.running?st.step+'…':st.ready?'Done.':st.done?'Stopped. See below.':'';if(st.log&&st.log.length){lg.hidden=false;lg.textContent=st.log.join('\n')}
+  b.disabled=!!st.running;if(st.done&&!st.ok)b.textContent='Try again';
+  if(st.running)plTimer=setTimeout(async()=>{try{plShow(await api('/api/setup_parler'))}catch(e){}},2000);else if(st.ready)loadCustom().then(()=>{if(S.tab==='audio')tabAudio()})}
+function wireParler(){const b=$('pl-go');if(!b)return;b.onclick=async()=>{b.disabled=true;try{plShow(await api('/api/setup_parler',{method:'POST'}))}catch(e){$('pl-msg').textContent='Could not start: '+e.message;b.disabled=false}};api('/api/setup_parler').then(st=>{if(st.running||st.done)plShow(st)}).catch(()=>{})}
 async function sendCustom(blob){const m=$('cv-msg');if(!$('cv-ok').checked){m.textContent='Please tick the permission box first.';return}
   m.textContent='Saving the voice…';
   const forId=($('cv-for')||{}).value,pr=cur();
@@ -1477,7 +1506,7 @@ async function sendCustom(blob){const m=$('cv-msg');if(!$('cv-ok').checked){m.te
     const ch=forId&&pr&&pr.chars.find(c=>c.id===forId);if(ch){ch.voice='clone:'+r.id;save(pr,1);if(ch.libId)libPut(ch)}
     tabAudio();toast(`Saved voice ${r.name} (${r.seconds}s)${ch?', now used by '+ch.name:''}`)}
   catch(e){m.textContent='Could not save it: '+e.message}}
-function wireCustom(){const rb=$('cv-rec');if(!rb)return;
+function wireCustom(){wireParler();const rb=$('cv-rec');if(!rb)return;
   $('cv-file').onchange=e=>{const f=e.target.files[0];if(f)sendCustom(f)};
   rb.onclick=async()=>{const m=$('cv-msg');if(!$('cv-ok').checked){m.textContent='Please tick the permission box first.';return}
     let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){m.textContent='The microphone was blocked. Allow it in Chrome, or upload a clip instead.';return}
@@ -1504,7 +1533,7 @@ async function loadCatalog(){if(!LOCAL||CATALOG)return;try{const v=await api('/a
 function tabAudio(){
   const p=cur();if(LOCAL&&!CATALOG)loadCatalog();
   const hindi=(CATALOG||[]).filter(v=>v.code&&v.code.startsWith('hi'));
-  $('tab').innerHTML=`<div class="stack">${LOCAL?customCard()+soundCard():''}
+  $('tab').innerHTML=`<div class="stack">${LOCAL?`<div class="card"><h2>Compare voices</h2><p class="hint" style="margin-top:0">Hear one sentence in Rohit, Divya, Aman, Rani and IndicF5 side by side. It changes nothing in your projects.</p><a class="btn" href="/voice-test" target="_blank" rel="noopener">Open the voice test page</a></div>`+customCard()+parlerCard()+soundCard():''}
    <datalist id="voicelist">${(CATALOG||[]).map(v=>`<option value="${esc(v.key)}">${esc(v.lang)} ${esc(v.region)}</option>`).join('')}</datalist>
    <datalist id="soundlist">${[...SOUNDS.mine,...SOUNDS.builtin].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
    <div class="card"><h2>Voices</h2><p class="hint" style="margin-top:0">Each character's "say" lines become speech made on your computer.${LOCAL?' New characters start with "Hindi, natural" (Chatterbox).':''} You can also pick a Piper voice, which is faster but sounds more like a machine. A new Piper voice downloads once, the first time it speaks. Hindi voices turn your Roman Hinglish into Hindi on their own; if a word sounds wrong, write it the way it sounds in "Say it like".${LOCAL?(CATALOG===null?' Loading the voice list…':hindi.length?` Hindi voices: ${hindi.map(v=>esc(v.key)).join(', ')}.`:''):''}</p>
@@ -1645,7 +1674,7 @@ document.addEventListener('click',async e=>{
   else if(a==='playsnd'){if(!LOCAL)return;if(!id){toast('Type a sound name first');return}playUrl('/files/sounds/'+encodeURIComponent(id))}
   else if(a==='delsnd'){confirmBox(`Delete the sound "${esc(id)}"?`,async()=>{await fetch('/api/sounds/'+encodeURIComponent(id),{method:'DELETE'});await loadSounds();tabAudio()})}
   else if(a==='hear'){const ch=p.chars.find(c=>c.id===id),old=b.textContent;b.disabled=true;b.textContent='Making voice…';
-    try{const r=await api('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:((p.scenes[+b.dataset.scene]||{}).pron||{})[b.dataset.text]||b.dataset.text,voice:(ch&&ch.voice)||defVoice()})});playUrl(r.url);if(r.note)toast(r.note)}catch(err){toast('Voice failed: '+err.message)}
+    try{const r=await api('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:((p.scenes[+b.dataset.scene]||{}).pron||{})[b.dataset.text]||b.dataset.text,voice:ch?voiceOf(ch):defVoice()})});playUrl(r.url);if(r.note)toast(r.note)}catch(err){toast('Voice failed: '+err.message)}
     b.disabled=false;b.textContent=old}
   else if(a==='playref'){playUrl('/files/custom/'+encodeURIComponent(id)+'.wav')}
   else if(a==='delcv'){confirmBox('Delete this custom voice? Characters using it go back to a normal voice.',async()=>{await fetch('/api/custom_voices/'+encodeURIComponent(id),{method:'DELETE'});
