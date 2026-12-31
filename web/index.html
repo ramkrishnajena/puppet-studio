@@ -407,8 +407,19 @@ function walkPose(p,tl,d,s0,s1,a,rate){const w=env(tl,d,.15),ph=tl*rate,dir=Math
   const sw=Math.sin(ph)*.5*w;p.hL=sw;p.hR=-sw;p.kL=-dir*Math.max(0,Math.sin(ph))*.7*w;p.kR=-dir*Math.max(0,-Math.sin(ph))*.7*w;
   mix(p,'sL',-.12-sw*.6,w);mix(p,'sR',.12-sw*.6,w);p.bob+=Math.abs(Math.sin(ph))*4*w;p.sway+=Math.sin(ph)*.06*w}
 
+// ---------- narrator: one voice over the whole video, written as "Narrator: ..." in the script ----------
+const NARR=new Set(['narrator','sutradhar','voiceover','voice over']),narrOnly=p=>p.voiceMode==='narrator',narrGuess=t=>Math.max(1.5,t.split(/\s+/).length/2.3+.5);
+const narrVoice=(p,how)=>howVoice(voiceOf(p.narr||{}),how),narrKey=(p,sc,t,how)=>narrVoice(p,how)+'\n'+((sc.pron||{})[t]||t);
+// how long the finished voice clip is, in seconds, once it has been made
+const narrLen=(p,sc,t,how)=>p.narr&&p.narr.len?p.narr.len[narrKey(p,sc,t,how)]||0:0;
+function drawCaption(ctx,proj,comp,T){if(proj.narr&&proj.narr.captions===false)return;const l=comp.lines.find(x=>x.narr&&T>=x.start&&T<x.start+x.dur);if(!l)return;
+  const fs1=W>1000?38:30,lh=fs1+8;ctx.save();ctx.font=`800 ${fs1}px Nunito,sans-serif`;const max=Math.min(W-70,1300),rows=[];let cur='';for(const w of l.args.text.split(/\s+/)){const t=cur?cur+' '+w:w;if(cur&&ctx.measureText(t).width>max){rows.push(cur);cur=w}else cur=t}rows.push(cur);
+  // two rows at a time, each shown for as long as its share of the words
+  const pages=[];for(let i=0;i<rows.length;i+=2)pages.push(rows.slice(i,i+2));const all=l.args.text.length;let at=(T-l.start)/l.dur*all,k=0;while(k<pages.length-1&&at>=pages[k].join(' ').length+1){at-=pages[k].join(' ').length+1;k++}
+  const pg=pages[k],bw=Math.max(...pg.map(x=>ctx.measureText(x).width))+36,bh=pg.length*lh+16,y=HGT-18-bh;ctx.globalAlpha=env(T-l.start,l.dur,.12);
+  ctx.fillStyle='rgba(20,16,28,.78)';ctx.beginPath();ctx.roundRect((W-bw)/2,y,bw,bh,14);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';pg.forEach((x,i)=>ctx.fillText(x,W/2,y+8+lh/2+i*lh));ctx.restore()}
 function compile(scene,proj){
-  const errs=[],lines=[],fx=[];let cursor=0,prevStart=0;
+  const errs=[],lines=[],fx=[];let cursor=0,prevStart=0,narrEnd=0,narrRun=false; // narrEnd: the narrator has a track of its own, so moves go on while the narrator talks
   [W]=dims(proj.aspect);
   const cast={};
   for(const c of scene.cast||[]){const ch=thing(proj,c.charId);if(!ch)continue;const key=(c.alias||ch.name).trim().toLowerCase();if(key)cast[key]={c,ch}}
@@ -418,7 +429,7 @@ function compile(scene,proj){
     let together=false;if(s[0]==='+'){together=true;s=s.slice(1).trim()}
     const m=/^([^:]+):\s*(.+)$/.exec(s);
     if(!m){errs.push(`Line ${i+1}: write it as Name: move`);return}
-    const [nm,how]=whoHow(m[1],k=>!!cast[k]),who=nm.toLowerCase();
+    const [nm,how]=whoHow(m[1],k=>!!cast[k]),who=nm.toLowerCase(),inRun=narrRun;narrRun=false;
     if(who==='fx'){const words=m[2].trim().split(/\s+/),name=words.shift().toLowerCase(),def=FXDEF[name];
       if(!def){errs.push(`Line ${i+1}: unknown effect "${name}". Try fireworks, confetti, text or flash`);return}
       let dur=def.d;const last=words[words.length-1];if(last&&/^\d+(\.\d+)?s$/.test(last)){dur=parseFloat(last);words.pop()}
@@ -430,6 +441,15 @@ function compile(scene,proj){
       let dur=def.d;const last=words[words.length-1];if(last&&/^\d+(\.\d+)?s$/.test(last)){dur=parseFloat(last);words.pop()}
       let args={};try{args=def.parse(words,cast)}catch(e){errs.push(`Line ${i+1}: ${e}`);return}
       const start=together?prevStart:cursor;lines.push({who:'camera',name,def,args,dur,start,line:i,text:s,cam:1});prevStart=start;cursor=Math.max(cursor,start+dur);return}
+    if(!cast[who]&&NARR.has(who)){let t=m[2].trim().replace(/^say(?:\s+|$)/i,'');const w=/^wait(?:\s+(\d+(?:\.\d+)?)s)?$/i.exec(t);
+      if(w){cursor=narrEnd=prevStart=Math.max(cursor,narrEnd)+(+w[1]||0);return}
+      let min=0;const dm=/(?:^|\s+)(\d+(?:\.\d+)?)s$/.exec(t);if(dm){min=+dm[1];t=t.slice(0,dm.index).trim()}
+      if(!t){errs.push(`Line ${i+1}: write what the narrator says, like Narrator: Ek gaon mein Ravi rehta tha.`);return}
+      if(t.length>600){errs.push(`Line ${i+1}: this narrator line is too long (${t.length} letters, up to 600). Make it two lines.`);return}
+      const real=narrLen(proj,scene,t,how),start=Math.max(narrEnd,together?prevStart:cursor),dur=Math.max(min,real?real+.25:min||narrGuess(t));
+      lines.push({who:'narrator',name:'narrate',def:{},args:{text:t,...(how&&{how})},dur,start,line:i,text:s,narr:1});
+      // the moves below play along with this line. Several narrator lines in a row are one talk, and the moves start with the first
+      if(!inRun)cursor=Math.max(cursor,start);narrRun=true;prevStart=start;narrEnd=start+dur;return}
     if(!cast[who]){errs.push(`Line ${i+1}: "${nm}" is not in this scene's cast`);return}
     // with (gusse mein) after the name the line is spoken, so "say" can be left out
     if(how&&!/^say\s/i.test(m[2])){if(DEF[m[2].trim().split(/\s+/)[0].toLowerCase()]){errs.push(`Line ${i+1}: (${how}) is only for spoken lines. Write ${nm} (${how}): say ...`);return}m[2]='say '+m[2]}
@@ -448,17 +468,18 @@ function compile(scene,proj){
     if(how&&name==='say')args.how=how;
     if(name==='ride'){const tg=cast[args.target];if(!tg||tg.ch.kind!=='prop'){errs.push(`Line ${i+1}: "${args.target}" is not a bike, cycle or car in this scene`);return}
       if(cast[who].ch.kind==='prop'){errs.push(`Line ${i+1}: only characters can ride`);return}}
-    const start=together?prevStart:cursor;
+    // a character who is heard waits until the narrator has finished
+    const start=together?prevStart:name==='say'&&!narrOnly(proj)?Math.max(cursor,narrEnd):cursor;
     lines.push({who,name,def,args,dur,start,line:i,text:s});
     prevStart=start;cursor=Math.max(cursor,start+dur);
   });
   const st=JSON.parse(JSON.stringify(init));
-  [...lines].filter(l=>!l.fx&&!l.cam).sort((a,b)=>a.start-b.start).forEach(l=>{l.s0={...st[l.who]};if(l.def.end)st[l.who]=l.def.end(st[l.who],l.args,l.dur);
+  [...lines].filter(l=>!l.fx&&!l.cam&&!l.narr).sort((a,b)=>a.start-b.start).forEach(l=>{l.s0={...st[l.who]};if(l.def.end)st[l.who]=l.def.end(st[l.who],l.args,l.dur);
     if(l.name==='ride')st[l.who]={...st[l.who],on:l.args.target};
     if(l.name==='get'&&l.s0.on){const pr=st[l.s0.on];st[l.who]={...st[l.who],on:null,x:clamp((pr?pr.x:st[l.who].x)+90,50,W-50),facing:pr?pr.facing:st[l.who].facing}}
     l.s1={...st[l.who]}});
   const cams=lines.filter(l=>l.cam).sort((a,b)=>a.start-b.start);let cs={z:1,x:W/2,y:HGT/2,follow:null};for(const l of cams){l.c0=cs;cs=l.def.end(cs,l.args);l.c1=cs}
-  return{lines,total:cursor,errs,init,cast,W,fx,cams};
+  return{lines,total:Math.max(cursor,narrEnd),errs,init,cast,W,fx,cams};
 }
 let POSE_EDIT=null;
 function poseAt(who,T,c,seed=0){
@@ -735,7 +756,7 @@ function drawScene(ctx,scene,proj,comp,T){
   heads.forEach(([h,p])=>p.bubble&&bubble(p.bubble,h.x,h.y,p.bubbleA,W));
   heads.forEach(([h,p])=>{if(!(p.zzz>0))return;cx.save();cx.textAlign='left';cx.fillStyle='#2f5bd2';cx.strokeStyle='#fff';cx.lineWidth=5;cx.lineJoin='round';
     for(let i=0;i<3;i++){const ph=((p.zzzT*.7+i/3)%1),x=h.x+30+ph*60+i*4,y=h.y-10-ph*90,sz=22+ph*26;cx.globalAlpha=p.zzz*(1-ph)*1;cx.font=`800 ${sz}px 'Baloo 2',Nunito,sans-serif`;cx.strokeText('Z',x,y);cx.fillText('Z',x,y)}cx.restore()});
-  ctx.restore();drawFx(fx,T,true);return cam;
+  ctx.restore();drawFx(fx,T,true);drawCaption(ctx,proj,comp,T);return cam;
 }
 // ---------- transitions between scenes ----------
 const TRANS=[['none','None (cut)'],['fade','Fade'],['black','Fade through black'],['white','White flash'],['zoom','Zoom in'],['zoomout','Zoom out'],['slide','Slide left'],['slideup','Slide up'],['wipe','Wipe'],['circle','Circle open']];
@@ -1200,6 +1221,7 @@ function tabScenes(){
      <div class="moves" id="m-list"></div>
      <details class="help"><summary>How to write a script</summary><p class="hint">One move per line as <b>Name: move</b>. Start a line with <b>+</b> to run it at the same time as the line above. Left and right mean the sides of the screen. Lines starting with # are notes. Add <b>2s</b> at the end to set how long a move takes.</p>
       <p class="hint">To set how a line is spoken, write it after the name: <b>Name (gusse mein): say Tum kahan the? 2s</b>. Also dukhi, khush, darte hue, phusphusa ke, dheere, jaldi, or English words like excited, urgent, surprised, scared, calm. In a manifest.json this is the "tone" of the line. It works in every voice.</p>
+      <p class="hint"><b>Narrator:</b> lines are a voice over the video, and need no character: <b>Narrator: Ek gaon mein Ravi rehta tha.</b> The moves below it play while the narrator talks, and the scene lasts until the narrator is done. <b>Narrator: wait 1s</b> holds the moves until then. Pick the voice in the Audio tab.</p>
       <p class="hint"><b>Camera:</b> lines move the view: zoom in on Name, zoom 2, zoom out, pan left, follow Name, shake, reset. <b>FX:</b> lines add screen effects.</p>
       <p class="hint">Saved poses: <b>Name: pose hands up</b>. Make them in Characters, Edit, Poses, or with Pose mode under the stage. Face moves change the drawn cartoon face; on an uploaded head picture only tilt, tense, shiver, shrug, laugh and snore show.</p></details></div>
    </div></div>`;
@@ -1235,8 +1257,8 @@ const LINE=/^(\s*\+?\s*)([^:]+?)\s*:\s*(.+)$/;
 // returns [line, problem]
 function toneIn(line,tone,known){const m=LINE.exec(line),no=[line,`tone "${tone}" works only on a spoken (say) line, so it was left out.`];if(!m||/^\s*#/.test(line)||SPECIAL.has(lc(m[2])))return no;
   const [nm,how]=whoHow(m[2],known);if(how)return[line,lc(how)===lc(tone)?'':`has two tones, so "${how}" from the line is used and not "${tone}".`];
-  return/^say\s/i.test(m[3])?[`${m[1]}${nm} (${tone}): ${m[3]}`,'']:no}
-const toneOut=line=>{const m=LINE.exec(line);return m?`${m[1]}${m[2].replace(/\s*\([^()]*\)$/,'')}: ${/^say\s/i.test(m[3])?'':'say '}${m[3]}`:line};
+  return/^say\s/i.test(m[3])||NARR.has(lc(nm))&&!known(lc(nm))?[`${m[1]}${nm} (${tone}): ${m[3]}`,'']:no}
+const toneOut=line=>{const m=LINE.exec(line);return m?`${m[1]}${m[2].replace(/\s*\([^()]*\)$/,'')}: ${/^say\s/i.test(m[3])||NARR.has(lc(whoHow(m[2],()=>0)[0]))?'':'say '}${m[3]}`:line};
 const howVoice=(v,how)=>how?v+'||'+how:v;
 const SPECIAL=new Set(['camera','cam','fx']),lc=s=>String(s??'').trim().toLowerCase();
 function scriptNames(txt){const m=new Map();for(const raw of String(txt||'').split('\n')){let s=raw.trim();if(!s||s[0]==='#')continue;if(s[0]==='+')s=s.slice(1).trim();
@@ -1254,7 +1276,7 @@ function freeSpot(cast){if(!cast.length)return 50;const xs=cast.map(c=>+c.x||50)
   for(const x of[50,45,55,40,60,35,65,30,70,25,75,20,80,15,85]){const d=Math.min(...xs.map(v=>Math.abs(v-x)));if(d>bd){bd=d;best=x}}return best}
 function autoCast(p,sc){
   const have=new Set(sc.cast.map(c=>{const ch=thing(p,c.charId);return ch?lc(c.alias||ch.name):''})),added=[],notes=[];
-  for(const [k,n] of scriptNames(sc.script)){if(have.has(k))continue;const f=findChar(p,k);
+  for(const [k,n] of scriptNames(sc.script)){if(have.has(k)||NARR.has(k))continue;const f=findChar(p,k);
     if(!f){notes.push(`No saved character matches "${n}". Check the spelling, or add it in Scene setup.`);continue}
     const inCast=sc.cast.find(c=>c.charId===f.ch.id);
     if(inCast){notes.push(`${f.ch.name} is already in this scene as "${inCast.alias||f.ch.name}". Use that name in the script.`);continue}
@@ -1277,6 +1299,18 @@ async function readManifest(fl){
   return{m,dir:'',files:fl.filter(f=>f.type.startsWith('image/')).map(f=>({path:f.name,file:f}))}}
 function checkManifest(m){if(!m||typeof m!=='object'||!Array.isArray(m.scenes)||!m.scenes.length)throw new Error('This file has no "scenes" list, so it is not a Puppet Studio manifest.');
   if(m.scenes.length>200)throw new Error('A manifest can have up to 200 scenes.');if(m.scenes.some(s=>!s||typeof s!=='object'||Array.isArray(s)))throw new Error('Every scene in the manifest must be a { … } block.')}
+// "Rohit", "parler:Rohit", "natural" or the name of your own voice
+const narrFind=v=>{const k=lc(v);if(k==='natural')return'natural:hi';const l=allVoices(),x=l.find(([a])=>lc(a)===k)||l.find(([a])=>lc(a)==='parler:'+k)||l.find(([,t])=>lc(t)===k||lc(t)==='my voice: '+k);return x?x[0]:/^[a-z]{2}_[A-Z]{2}-\w+-\w+$/.test(v)?v:''};
+// "narration" of a scene: a text, or a list of texts and {text, tone, voice_text}. A long text is cut into sentences
+const narrLines=v=>(Array.isArray(v)?v:v===undefined||v===null?[]:[v]).flatMap(x=>{const o=x&&typeof x==='object'?x:{text:x},t=String(o.text??o.line??'').replace(/^\s*narrator\s*:\s*/i,'').replace(/\s+/g,' ').trim();if(!t)return[];
+  return(o.voice_text?[t]:(t.match(/[^.!?\u0964]+(?:[.!?\u0964]+["')\u2019\u201d]*|$)/g)||[t]).map(z=>z.trim()).filter(z=>/[^\s.!?\u0964"')]/.test(z))).map(z=>({line:'Narrator: '+z,tone:o.tone,voice_text:o.voice_text}))});
+function narrIn(p,m,fresh){const warn=[],o=typeof m.narrator==='string'?{voice:m.narrator}:m.narrator&&typeof m.narrator==='object'?m.narrator:null,mode=lc(m.voice_mode);
+  if(mode&&mode!=='characters'&&mode!=='narrator')warn.push(`voice_mode "${m.voice_mode}" is not known. Use characters or narrator.`);
+  if(!fresh){if(mode==='narrator'&&!narrOnly(p))warn.push('This story is made for the narrator only. This project keeps its own setting: change it in the Audio tab, "Who speaks in this video".');if(p.narr&&p.narr.voice)return warn}
+  else if(mode==='narrator')p.voiceMode='narrator';
+  if(!o)return warn;const n=p.narr=p.narr||{};
+  if(o.voice){const v=narrFind(String(o.voice).trim());if(v){setVoice(n,v);if(o.voice_words)n.voiceWords=String(o.voice_words).slice(0,600)}else warn.push(`the narrator's voice "${o.voice}" is not on this computer, so the normal voice is used. Pick one in the Audio tab.`)}
+  if(o.speaks)n.voiceDesc=String(o.speaks).slice(0,300);if(o.captions===false)n.captions=false;return warn}
 const mfFile=({dir,files},v)=>{const k=lc(v).replace(/\\/g,'/').replace(/^\.\//,''),full=lc(dir?dir+'/'+k:k);return files.find(f=>lc(f.path)===full)||files.find(f=>lc(baseName(f.path))===baseName(k))||files.find(f=>lc(noExt(baseName(f.path)))===k)};
 // pictures the manifest names that were not picked with it and are not in any project yet
 function mfMissing(got){const out=new Set(),isPic=v=>/\.(png|jpe?g|webp|gif|svg)$/i.test(v),has=(v,types)=>{const k=lc(noExt(baseName(v)));return S.projects.some(q=>(q.assets||[]).some(a=>types.includes(a.type)&&(lc(a.name)===lc(v)||lc(a.name)===k)))};
@@ -1284,7 +1318,7 @@ function mfMissing(got){const out=new Set(),isPic=v=>/\.(png|jpe?g|webp|gif|svg)
     for(const e of Array.isArray(s.cast)?s.cast:[])if(e&&typeof e.image==='string'&&e.image&&!mfFile(got,e.image)&&!has(String(e.character||e.name||''),['prop','vehicle']))out.add(baseName(e.image))}return[...out]}
 // adds the scenes to project p and returns them, with a list of things to look at
 async function buildManifest(p,{m,dir,files}){
-  const warn=[],scenes=[],made=new Map();
+  const warn=narrIn(p,m,!p.scenes.length),scenes=[],made=new Map();
   const fileFor=v=>mfFile({dir,files},v);
   const asset=async(f,type,name,rolls)=>{const key=type+'|'+f.path+'|'+lc(name);if(made.has(key))return made.get(key);if(!f.ref)f.ref=await upload(f.file,'image',type);if(!f.ref)return null;
     let ref=f.ref;if(f.used)ref=await copyRef(f.ref,f.path,type)||ref;f.used=1;const a={id:rid(),name,type,rolls:!!rolls,img:ref,created:Date.now()};p.assets.push(a);made.set(key,a);return a};
@@ -1303,7 +1337,7 @@ async function buildManifest(p,{m,dir,files}){
     const tr=lc(s.transition);if(tr&&tr!=='none'&&tr!=='cut'){const t=TRANS.find(x=>x[0]===tr||lc(x[1])===tr);if(t)sc.trans=t[0];else W1(`transition "${s.transition}" is not known. Use ${TRANS.map(x=>x[0]).join(', ')}.`)}
     if(s.transition_seconds!==undefined)sc.transD=num(s.transition_seconds,.6,.1,3);
     // a script line is text, or {line, tone, voice_text}: tone is how it is spoken, and the voice reads voice_text (Hindi letters) while the screen shows the line
-    const vt=new Map(),tones=new Map();sc.script=(Array.isArray(s.script)?s.script:[s.script??'']).flatMap(x=>String(x&&typeof x==='object'?x.line??'':x).split('\n').map((l,i)=>[l,!i&&x&&typeof x==='object'?String(x.voice_text??'').trim():'',!i&&x&&typeof x==='object'?cleanTone(x.tone):''])).map(([l,v,t],i)=>{if(v)vt.set(i,v);if(t)tones.set(i,t);return l}).join('\n');
+    const vt=new Map(),tones=new Map();sc.script=[...narrLines(s.narration),...(Array.isArray(s.script)?s.script:s.script===undefined&&s.narration?[]:[s.script??''])].flatMap(x=>String(x&&typeof x==='object'?x.line??'':x).split('\n').map((l,i)=>[l,!i&&x&&typeof x==='object'?String(x.voice_text??'').trim():'',!i&&x&&typeof x==='object'?cleanTone(x.tone):''])).map(([l,v,t],i)=>{if(v)vt.set(i,v);if(t)tones.set(i,t);return l}).join('\n');
     for(const raw of Array.isArray(s.cast)?s.cast:[]){const e=typeof raw==='string'?{character:raw}:raw||{},who=String(e.character||e.name||'').trim(),k=lc(who);if(!who){W1('a cast entry has no character name.');continue}
       let id=null,alias=who;const type=e.type==='vehicle'?'vehicle':'prop';
       if(e.image){const f=fileFor(e.image),a=f&&await asset(f,type,who,e.rolls);if(a)id=a.id;else W1(`picture "${e.image}" for ${who} was not found.`)}
@@ -1319,7 +1353,7 @@ async function buildManifest(p,{m,dir,files}){
     if(s.say_like&&typeof s.say_like==='object'&&!Array.isArray(s.say_like))sc.pron=Object.fromEntries(Object.entries(s.say_like).map(([a,b])=>[a,String(b)]));
     if(tones.size){const names=new Set(sc.cast.map(c=>lc(c.alias)));sc.script=sc.script.split('\n').map((l,i)=>{if(!tones.has(i))return l;const [n,bad]=toneIn(l,tones.get(i),k=>names.has(k));if(bad)W1(`Line ${i+1}: ${bad}`);return n}).join('\n')}
     const cp=compile(sc,p);cp.errs.forEach(W1);
-    const own=new Map();for(const l of cp.lines)if(l.name==='say'&&vt.has(l.line)){const v=vt.get(l.line),k=l.args.text;vt.delete(l.line);if(own.has(k)&&own.get(k)!==v){W1(`"${k.slice(0,40)}" is in this scene twice with different voice_text, so the first one is used for both.`);continue}own.set(k,v);sc.pron={...sc.pron,[k]:v}}
+    const own=new Map();for(const l of cp.lines)if((l.name==='say'||l.narr)&&vt.has(l.line)){const v=vt.get(l.line),k=l.args.text;vt.delete(l.line);if(own.has(k)&&own.get(k)!==v){W1(`"${k.slice(0,40)}" is in this scene twice with different voice_text, so the first one is used for both.`);continue}own.set(k,v);sc.pron={...sc.pron,[k]:v}}
     for(const i of vt.keys())W1(`Line ${i+1}: voice_text works only on a spoken (say) line, so it was left out.`);
     scenes.push(sc)}
   files.forEach(f=>{if(f.ref&&!f.used)dropAsset(f.ref)});
@@ -1355,18 +1389,19 @@ function makeManifest(p){const files=[],paths=new Map(),r1=v=>Math.round(v*10)/1
     o.transition=s.trans||'none';if(s.trans&&s.trans!=='none')o.transition_seconds=+s.transD||.6;
     o.cast=s.cast.map(c=>{const t=thing(p,c.charId);if(!t)return null;const e={character:t.name},q=p.assets.find(x=>x.id===c.charId);if(c.alias&&c.alias!==t.name)e.as=c.alias;e.x=r1(+c.x||50);e.size=r1(+c.size||100);
       if(q){e.type=q.type;const f=pic(q);if(f)e.image=f;if(q.rolls)e.rolls=true}return e}).filter(Boolean);
-    const own=new Map(),used=new Set(),tones=new Map();for(const l of compile(s,p).lines)if(l.name==='say'){if(l.args.how)tones.set(l.line,l.args.how);const v=(s.pron||{})[l.args.text];if(isHindi(v)){own.set(l.line,v);used.add(l.args.text)}}
+    const own=new Map(),used=new Set(),tones=new Map();for(const l of compile(s,p).lines)if(l.name==='say'||l.narr){if(l.args.how)tones.set(l.line,l.args.how);const v=(s.pron||{})[l.args.text];if(isHindi(v)){own.set(l.line,v);used.add(l.args.text)}}
     o.script=String(s.script||'').split('\n').map((l,i)=>own.has(i)||tones.has(i)?{line:tones.has(i)?toneOut(l):l,...(tones.has(i)&&{tone:tones.get(i)}),...(own.has(i)&&{voice_text:own.get(i)})}:l);
     const fx=(s.sfx||[]).filter(x=>x.file);if(fx.length)o.sounds=fx.map(x=>({time:+x.t||0,file:x.file,volume:+x.vol||1}));
     const pr=Object.entries(s.pron||{}).filter(([k,v])=>v&&!used.has(k));if(pr.length)o.say_like=Object.fromEntries(pr);return o});
-  return{manifest:{puppet_studio_manifest:1,name:p.name,aspect:p.aspect,scenes},files}}
+  const n=p.narr||{},v=n.voice,narrator={...(v&&{voice:v}),...(isF5(v)&&n.voiceWords&&{voice_words:n.voiceWords}),...(n.voiceDesc&&{speaks:n.voiceDesc}),...(n.captions===false&&{captions:false})};
+  return{manifest:{puppet_studio_manifest:1,name:p.name,aspect:p.aspect,...(narrOnly(p)&&{voice_mode:'narrator'}),...(Object.keys(narrator).length&&{narrator}),scenes},files}}
 async function exportManifest(p){const {manifest,files}=makeManifest(p),n=(p.name||'story').replace(/[^\w\- ]+/g,'').trim()||'story';
   try{let blob,name;if(files.length){const r=await fetch('/api/manifest_zip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({manifest,files})});
       if(!r.ok)throw new Error(r.status===404?'please close Puppet Studio and start it again':(await r.json().catch(()=>({}))).error||'error '+r.status);blob=await r.blob();name=n+'-manifest.zip'}
     else{blob=new Blob([JSON.stringify(manifest,null,2)],{type:'application/json'});name=n+'-manifest.json'}
     if(DL)await DL.save({filename:name,data:blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
     toast('Saved '+name+' in Downloads')}catch(e){toast('Export failed: '+e.message)}}
-const MGROUPS=[['moves','Moves'],['face','Face & body'],['poses','Saved poses'],['camera','Camera'],['fx','Effects']];
+const MGROUPS=[['moves','Moves'],['face','Face & body'],['poses','Saved poses'],['camera','Camera'],['fx','Effects'],['narr','Narrator']];
 function scriptLen(){const el=$('s-len');const sg=player&&(player.segs.find(x=>x.sc===curScene())||player.segs[0]);if(!el||!sg)return;const c=sg.comp;el.textContent=`${c.lines.length} line${c.lines.length===1?'':'s'}, ${c.total.toFixed(1)}s`}
 function moveItems(){const p=cur(),sc=curScene(),who=(sc.cast.find(c=>c.alias===S.mwho)||sc.cast[0]||{alias:'Name'}).alias,ent=sc.cast.find(c=>c.alias===who),ch=ent&&thing(p,ent.charId);
   const other=(sc.cast.find(c=>c.alias!==who)||{alias:who}).alias,nm=h=>h.replace(/\bName\b/g,other===who?who:other);
@@ -1375,11 +1410,12 @@ function moveItems(){const p=cur(),sc=curScene(),who=(sc.cast.find(c=>c.alias===
     face:[...Object.entries(FACE).filter(([k])=>k!=='pose').map(([,d])=>`${who}: ${d.help}`),`${who}: pose reset`],
     poses:(ch&&ch.poses||[]).map(z=>`${who}: pose ${z.name}`),
     camera:Object.values(CAMDEF).map(d=>`Camera: ${nm(d.help)}`).concat([`Camera: zoom 2 1s`,`Camera: zoom out 1s`,`Camera: pan left 1.5s`]),
-    fx:Object.values(FXDEF).map(d=>`FX: ${d.help}`)}}}
+    fx:Object.values(FXDEF).map(d=>`FX: ${d.help}`),
+    narr:['Narrator: Yahan likho narrator kya bolega.','Narrator (raaz bhari): Yahan likho narrator kya bolega.','Narrator: wait 1s']}}}
 function renderMoves(){const el=$('m-list');if(!el)return;const {who,ch,groups}=moveItems(),q=(S.mfind||'').trim().toLowerCase(),g=S.mgrp||'moves';
   document.querySelectorAll('.mtabs [data-act=mgrp]').forEach(b=>b.setAttribute('aria-selected',String(!q&&b.dataset.id===g)));
   const list=q?Object.values(groups).flat().filter(x=>x.toLowerCase().includes(q)):groups[g]||[];
-  el.innerHTML=list.length?list.map(x=>`<button data-act="insline" data-id="${esc(x)}">${esc(x.replace(/^[^:]+:\s*/,''))}</button>`).join('')
+  el.innerHTML=list.length?list.map(x=>`<button data-act="insline" data-id="${esc(x)}">${esc(/^Narrator/.test(x)?x:x.replace(/^[^:]+:\s*/,''))}</button>`).join('')
     :`<p class="hint">${q?'No move matches.':g==='poses'?`${esc(who)} has no saved poses yet. Make one in Characters, Edit${ch&&ch.kind==='image'?' (body-part or cartoon characters only)':''}, Poses, or with Pose mode under the stage.`:'Nothing here.'}</p>`}
 function stageHtml(p){return`<canvas id="stage" class="${p.aspect==='16:9'?'wide':''}" aria-label="Animation stage"></canvas>
   <div class="bar"><button class="main" id="play">Play</button><button class="ghost" id="restart">Restart</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Timeline"><span class="time" id="time"></span><span class="rec" id="recbadge" hidden>REC</span></div>
@@ -1394,7 +1430,12 @@ function rebuild(reset){if(!player)return;const p=cur();let t=0;player.segs=[];
 // ---------- sound while playing (local version) ----------
 const AUD={ctx:null,dest:null,gain:null,buf:new Map(),asked:new Set(),auto:false,busy:false,srcs:[],on:false,t0:0,a0:0};
 function audioItems(){if(!player||!LOCAL)return[];const p=cur(),d=dialogue(p,player.scenes).items;
-  return d.map(x=>x.sound?{kind:'sound',start:x.start,vol:x.volume||1,key:'snd:'+x.file,file:x.file}:{kind:'voice',start:x.start,vol:1,key:'tts:'+x.voice+'\n'+(x.speak||x.text),text:x.speak||x.text,show:x.text,voice:x.voice})}
+  return d.map(x=>x.sound?{kind:'sound',start:x.start,vol:x.volume||1,key:'snd:'+x.file,file:x.file}:{kind:'voice',start:x.start,vol:1,key:'tts:'+x.voice+'\n'+(x.speak||x.text),text:x.speak||x.text,show:x.text,voice:x.voice,narr:x.narr})}
+// the narrator's clips decide how long the scenes are, so their real lengths are kept in the project
+function narrKeep(p,got){if(!got.length||player&&player.rec)return;const n=p.narr=p.narr||{},len=n.len=n.len||{};let ch=0;for(const [k,d] of got)if(Math.abs((len[k]||0)-d)>.02){len[k]=+d.toFixed(2);ch=1}if(!ch)return;
+  const used=new Set(dialogue(p,p.scenes).items.filter(x=>x.narr).map(x=>x.voice+'\n'+(x.speak||x.text)));for(const k in len)if(!used.has(k))delete len[k];save(p);if($('x-msg'))$('x-msg').textContent='';if(player&&cur()===p){rebuild(false);scriptLen()}}
+const narrHeard=()=>audioItems().filter(x=>x.narr&&AUD.buf.has(x.key)).map(x=>[x.key.slice(4),AUD.buf.get(x.key).duration]);
+const narrMissing=(p,scenes)=>dialogue(p,scenes).items.filter(x=>x.narr&&!((p.narr||{}).len||{})[x.voice+'\n'+(x.speak||x.text)]);
 function prepStatus(){const b=$('prep');if(!b||!player)return;if(AUD.busy)return;const it=audioItems(),miss=[...new Map(it.filter(x=>!AUD.buf.has(x.key)).map(x=>[x.key,x])).values()];
   if(!AUD.auto&&miss.some(x=>!AUD.asked.has(x.key)))loadSaved(miss.filter(x=>!AUD.asked.has(x.key)));
   if(AUD.auto){b.textContent='Loading saved audio…';b.className='ghost';b.disabled=true;return}
@@ -1409,6 +1450,7 @@ async function loadSaved(want){AUD.auto=true;want.forEach(x=>AUD.asked.add(x.key
     const work=async()=>{for(let j;dec&&(j=jobs.shift());)try{const res=await fetch(j[1]);if(res.ok){AUD.buf.set(j[0],await dec.decodeAudioData(await res.arrayBuffer()));got++}}catch(e){}};
     await Promise.all([1,2,3,4].map(work))}
   finally{AUD.auto=false}
+  if(player)narrKeep(cur(),narrHeard());
   if(got&&player&&player.playing)stopAudio();prepStatus()}
 function ensureCtx(){if(!AUD.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AUD.ctx=new C();AUD.gain=AUD.ctx.createGain();AUD.gain.connect(AUD.ctx.destination);
   try{AUD.dest=AUD.ctx.createMediaStreamDestination();AUD.gain.connect(AUD.dest)}catch(e){AUD.dest=null}}if(AUD.ctx.state==='suspended')AUD.ctx.resume();return AUD.ctx}
@@ -1420,7 +1462,7 @@ async function prepareAudio(){const ctx=ensureCtx(),m=$('prep-msg'),b=$('prep');
       const res=await fetch(url);if(!res.ok)throw new Error(x.kind==='sound'?`sound "${x.file}" not found`:'voice failed');AUD.buf.set(x.key,await ctx.decodeAudioData(await res.arrayBuffer()))}
     catch(e){fail++;if(isF5(x.voice))f5bad.set(e.message,[...(f5bad.get(e.message)||[]),x.show]);else notes.add(e.message)}}
   f5bad.forEach((l,why)=>notes.add(`Failed (IndicF5): "${l[0].slice(0,30)}"${l.length>1?` and ${l.length-1} more`:''}. ${why.replace(/\.?$/,'.')}`));
-  AUD.busy=false;m.textContent=(fail?`${fail} could not be made. `:'')+[...notes].join(' ');prepStatus();if(player&&player.playing){stopAudio();}}
+  AUD.busy=false;if(player)narrKeep(cur(),narrHeard());m.textContent=(fail?`${fail} could not be made. `:'')+[...notes].join(' ');prepStatus();if(player&&player.playing){stopAudio();}}
 function stopAudio(){for(const s of AUD.srcs){try{s.stop()}catch(e){}}AUD.srcs=[];AUD.on=false}
 function startAudio(T){stopAudio();const ctx=AUD.ctx;if(!ctx||!LOCAL)return;if($('snd-on')&&!$('snd-on').checked)return;
   if(ctx.state==='suspended')ctx.resume();const now=ctx.currentTime+.05;
@@ -1524,7 +1566,8 @@ function loop(now){
 // ----- audio tab -----
 function dialogue(p,scenes){const out=[];let t=0;
   for(const sc of scenes){const comp=compile(sc,p),dur=Math.max(comp.total,.5)+(scenes.length>1?.5:0);
-    for(const l of comp.lines)if(l.name==='say'){const ch=comp.cast[l.who].ch;const sp=(sc.pron||{})[l.args.text];out.push({scene:sc.name,scene_id:sc.id,start:+(t+l.start).toFixed(2),end:+(t+l.start+l.dur).toFixed(2),character:comp.cast[l.who].c.alias||ch.name,text:l.args.text,speak:sp||'',how:l.args.how||'',voice:howVoice(voiceOf(ch),l.args.how)})}
+    for(const l of comp.lines)if(l.narr)out.push({scene:sc.name,scene_id:sc.id,start:+(t+l.start).toFixed(2),end:+(t+l.start+l.dur).toFixed(2),character:'Narrator',text:l.args.text,speak:(sc.pron||{})[l.args.text]||'',how:l.args.how||'',voice:narrVoice(p,l.args.how),narr:1});
+      else if(l.name==='say'&&!narrOnly(p)){const ch=comp.cast[l.who].ch;const sp=(sc.pron||{})[l.args.text];out.push({scene:sc.name,scene_id:sc.id,start:+(t+l.start).toFixed(2),end:+(t+l.start+l.dur).toFixed(2),character:comp.cast[l.who].c.alias||ch.name,text:l.args.text,speak:sp||'',how:l.args.how||'',voice:howVoice(voiceOf(ch),l.args.how)})}
     for(const s of sc.sfx||[])if(s.file)out.push({scene:sc.name,sound:1,start:+(t+(+s.t||0)).toFixed(2),file:s.file,volume:+s.vol||1});
     t+=dur}
   return{items:out,total:+t.toFixed(2)}}
@@ -1586,22 +1629,40 @@ function soundCard(){
 async function loadCustom(){if(!LOCAL)return;try{CUSTOM=await api('/api/custom_voices')}catch(e){}}
 async function loadSounds(){if(!LOCAL)return;try{SOUNDS=await api('/api/sounds')}catch(e){}}
 async function loadCatalog(){if(!LOCAL||CATALOG)return;try{const v=await api('/api/voices');CATALOG=v.catalog||[];if(S.tab==='audio')tabAudio()}catch(e){CATALOG=[]}}
+// ----- who speaks: the characters, or one narrator over the whole video -----
+function narrCard(p){const n=p.narr||{},v=n.voice||defVoice(),r=f5Ref(v),only=narrOnly(p),count=p.scenes.reduce((a,s)=>a+compile(s,p).lines.filter(l=>l.narr).length,0);
+  return`<div class="card" id="narr"><h2>Who speaks in this video</h2>
+   <label class="row"><input type="radio" name="vmode" value="characters"${only?'':' checked'}>Characters, each in their own voice (and the narrator, if the script has Narrator lines)</label>
+   <label class="row"><input type="radio" name="vmode" value="narrator"${only?' checked':''}>Only the narrator: one voice over the whole video. Characters' say lines stay as silent bubbles</label>
+   <h3>Narrator</h3><p class="hint" style="margin-top:0">Write <b>Narrator: Ek gaon mein Ravi rehta tha.</b> in a scene's script. The moves play while the narrator talks, and each scene lasts until the narrator is done. ${count?`This project has ${count} narrator line${count>1?'s':''}.`:'<b>No scene has a Narrator line yet.</b>'}</p>
+   <div class="flex"><label style="flex:1;min-width:180px">Narrator's voice${voiceSel('id="nv-voice"',v)}</label></div>
+   ${isParler(v)?`<label style="margin-top:8px">How this voice speaks<input id="nv-desc" maxlength="300" placeholder="Like shaant awaaz, dheere bolta hai" value="${esc(n.voiceDesc||'')}" autocomplete="off"></label>`:''}
+   ${isF5(v)&&!(r&&r.fixed)?`<label style="margin-top:8px">Exactly what is said in the sample clip, in Hindi letters<textarea id="nv-words" rows="2" maxlength="600" lang="hi">${esc(n.voiceWords||'')}</textarea></label>`:''}
+   <label class="row" style="margin-top:8px"><input type="checkbox" id="nv-cap"${n.captions===false?'':' checked'}>Show the narrator's words at the bottom of the video</label>
+   ${LOCAL?`<div class="flex" style="margin-top:8px"><input id="nv-text" value="Ek chhote se gaon mein Ravi naam ka ek ladka rehta tha." aria-label="Line to try" autocomplete="off" style="flex:1;min-width:180px"><button class="small" id="nv-go">Listen</button></div><p class="hint" id="nv-msg" role="status"></p>`:''}</div>`}
+function wireNarr(p){const n=()=>p.narr=p.narr||{},v=$('nv-voice');
+  document.querySelectorAll('[name=vmode]').forEach(el=>el.onchange=()=>{p.voiceMode=el.value;save(p);tabAudio()});
+  v.onchange=()=>{let x=v.value;if(x==='__other'){x=(prompt('Piper voice name, like hi_IN-rohan-medium')||'').trim();if(!x){tabAudio();return}}setVoice(n(),x);save(p);tabAudio()};
+  const d=$('nv-desc'),w=$('nv-words');if(d)d.oninput=()=>{n().voiceDesc=d.value;save(p)};if(w)w.oninput=()=>{n().voiceWords=w.value;save(p)};$('nv-cap').onchange=e=>{n().captions=e.target.checked;save(p)};
+  const go=$('nv-go');if(go)go.onclick=async()=>{const m=$('nv-msg'),t=$('nv-text').value.trim();if(!t)return;go.disabled=true;m.textContent='Making the voice… A new line can take a minute or more.';
+    try{const r=await api('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,voice:narrVoice(p,'')})});m.textContent=r.note||`Ready, ${(+r.seconds).toFixed(1)}s`;if(document.contains(m))playUrl(r.url)}catch(e){m.textContent='Voice failed: '+e.message}go.disabled=false}}
 function tabAudio(){
   const p=cur();if(LOCAL&&!CATALOG)loadCatalog();
   const hindi=(CATALOG||[]).filter(v=>v.code&&v.code.startsWith('hi'));
   $('tab').innerHTML=`<div class="stack">${LOCAL?`<div class="card"><h2>Compare voices</h2><p class="hint" style="margin-top:0">Hear one sentence in Rohit, Divya, Aman, Rani and IndicF5 side by side. It changes nothing in your projects. To give a character the IndicF5 voice, pick it in the character's Edit window.</p><a class="btn" href="/voice-test" target="_blank" rel="noopener">Open the voice test page</a></div>`+customCard()+parlerCard()+soundCard():''}
    <datalist id="voicelist">${(CATALOG||[]).map(v=>`<option value="${esc(v.key)}">${esc(v.lang)} ${esc(v.region)}</option>`).join('')}</datalist>
    <datalist id="soundlist">${[...SOUNDS.mine,...SOUNDS.builtin].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+   ${narrCard(p)}
    <div class="card"><h2>Voices</h2><p class="hint" style="margin-top:0">Each character's "say" lines become speech made on your computer.${LOCAL?' New characters start with "Hindi, natural" (Chatterbox).':''} You can also pick a Piper voice, which is faster but sounds more like a machine. A new Piper voice downloads once, the first time it speaks. Hindi voices turn your Roman Hinglish into Hindi on their own; if a word sounds wrong, write it the way it sounds in "Say it like".${LOCAL?(CATALOG===null?' Loading the voice list…':hindi.length?` Hindi voices: ${hindi.map(v=>esc(v.key)).join(', ')}.`:''):''}</p>
     <div class="scroll"><table><thead><tr><th>Character</th><th>Voice</th><th>Voice name</th></tr></thead><tbody>${p.chars.map(c=>`<tr><td>${esc(c.name)}</td><td>${voiceSel(`data-vsel="${esc(c.id)}" aria-label="Voice for ${esc(c.name)}"`,c.voice||defVoice())}</td><td><input data-voice="${esc(c.id)}" list="voicelist" value="${esc(c.voice||defVoice())}" aria-label="Voice name for ${esc(c.name)}" autocomplete="off"></td></tr>`).join('')}</tbody></table></div><div class="flex" style="margin-top:8px"><button class="small" id="hindi-all">Use ${LOCAL?'the natural Hindi voice':'Hindi voices'} for everyone</button></div></div>
-   ${p.scenes.map((sc,si)=>{const comp=compile(sc,p),says=comp.lines.filter(l=>l.name==='say');return`<div class="card"><h2>${si+1}. ${esc(sc.name)}</h2>
-    <h3>Dialogue (from the script)</h3>${says.length?`<div class="scroll"><table><thead><tr><th>At</th><th>Who</th><th>Line</th>${LOCAL?'<th>Say it like (optional)</th><th></th>':''}</tr></thead><tbody>${says.map(l=>`<tr><td>${l.start.toFixed(1)}s</td><td>${esc(comp.cast[l.who].c.alias)}</td><td>${l.args.how?`<span class="hint">(${esc(l.args.how)})</span> `:''}${esc(l.args.text)}</td>${LOCAL?`<td><input data-pron="${si}" data-text="${esc(l.args.text)}" value="${esc(isHindi((sc.pron||{})[l.args.text])?'':(sc.pron||{})[l.args.text]||'')}" placeholder="${isHindi((sc.pron||{})[l.args.text])?'Hindi voice text is set':'same as the line'}" aria-label="Say it like" autocomplete="off">${isHindi((sc.pron||{})[l.args.text])?`<button class="small ghost" data-act="delpron" data-scene="${si}" data-text="${esc(l.args.text)}" title="The voice will read the Roman line again">Remove Hindi voice text</button>`:''}</td><td><button class="small" data-act="hear" data-id="${esc(comp.cast[l.who].ch.id)}" data-scene="${si}" data-how="${esc(l.args.how||'')}" data-text="${esc(l.args.text)}">Hear</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<p class="hint">No say lines in this scene yet.</p>'}
+   ${p.scenes.map((sc,si)=>{const comp=compile(sc,p),says=comp.lines.filter(l=>l.name==='say'||l.narr);return`<div class="card"><h2>${si+1}. ${esc(sc.name)}</h2>
+    <h3>Dialogue (from the script)</h3>${says.length?`<div class="scroll"><table><thead><tr><th>At</th><th>Who</th><th>Line</th>${LOCAL?'<th>Say it like (optional)</th><th></th>':''}</tr></thead><tbody>${says.map(l=>`<tr><td>${l.start.toFixed(1)}s</td><td>${l.narr?'<b>Narrator</b>':esc(comp.cast[l.who].c.alias)+(narrOnly(p)?' <span class="hint">(bubble only)</span>':'')}</td><td>${l.args.how?`<span class="hint">(${esc(l.args.how)})</span> `:''}${esc(l.args.text)}</td>${LOCAL?`<td><input data-pron="${si}" data-text="${esc(l.args.text)}" value="${esc(isHindi((sc.pron||{})[l.args.text])?'':(sc.pron||{})[l.args.text]||'')}" placeholder="${isHindi((sc.pron||{})[l.args.text])?'Hindi voice text is set':'same as the line'}" aria-label="Say it like" autocomplete="off">${isHindi((sc.pron||{})[l.args.text])?`<button class="small ghost" data-act="delpron" data-scene="${si}" data-text="${esc(l.args.text)}" title="The voice will read the Roman line again">Remove Hindi voice text</button>`:''}</td><td><button class="small" data-act="hear" data-id="${l.narr?'*narrator':esc(comp.cast[l.who].ch.id)}" data-scene="${si}" data-how="${esc(l.args.how||'')}" data-text="${esc(l.args.text)}">Hear</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<p class="hint">No say lines in this scene yet.</p>'}
     <h3>Sound effects</h3><div class="scroll"><table><thead><tr><th>At (s)</th><th>Sound file</th><th>Volume</th><th></th></tr></thead><tbody>
     ${(sc.sfx||[]).map((s,i)=>`<tr><td><input type="number" step="0.1" min="0" data-sfx="${si}:${i}" data-k="t" value="${esc(s.t)}" style="width:90px" aria-label="Time"></td><td><input data-sfx="${si}:${i}" data-k="file" value="${esc(s.file)}" placeholder="jump.wav" list="soundlist" aria-label="Sound file" autocomplete="off"></td><td><input type="number" step="0.1" min="0" max="3" data-sfx="${si}:${i}" data-k="vol" value="${esc(s.vol??1)}" style="width:80px" aria-label="Volume"></td><td class="flex">${LOCAL?`<button class="small" data-act="playsnd" data-id="${esc(s.file)}">Play</button>`:''}<button class="small danger" data-act="delsfx" data-id="${si}:${i}" aria-label="Remove sound">✕</button></td></tr>`).join('')}
     </tbody></table></div><div class="flex" style="margin-top:8px"><button class="small" data-act="addsfx" data-id="${si}">Add sound</button><button class="small" data-act="autosfx" data-id="${si}">Add sounds for jumps, claps and walks</button></div>
     <p class="hint">Times are from the start of this scene (it runs ${comp.total.toFixed(1)}s). ${LOCAL?'Pick a sound from the library by name.':'The file names point to files in a "sounds" folder on your computer.'}</p></div>`}).join('')}
    </div>`;
-  wireCustom();
+  wireCustom();wireNarr(p);
   const sf=$('snd-file');if(sf)sf.onchange=async e=>{for(const f of e.target.files){toast('Uploading '+f.name+'…');await upload(f,'sound')}toast('Uploaded');await loadSounds();tabAudio()};
   document.querySelectorAll('[data-voice]').forEach(el=>el.oninput=()=>{const c=p.chars.find(x=>x.id===el.dataset.voice);setVoice(c,el.value.trim());save(p);el.onchange=()=>{if(c.libId)libPut(c)}});
   document.querySelectorAll('[data-vsel]').forEach(el=>el.onchange=()=>{const c=p.chars.find(x=>x.id===el.dataset.vsel);if(el.value==='__other'){const i=document.querySelector(`[data-voice="${CSS.escape(c.id)}"]`);i&&i.focus();el.value=c.voice;return}setVoice(c,el.value);save(p);if(c.libId)libPut(c);tabAudio()});
@@ -1619,7 +1680,7 @@ function tabExport(){
     <div class="card"><h2>1. Record the video</h2><p class="hint" style="margin-top:0">Plays the scenes and records them as they play. Keep this tab open and in front until it finishes.</p>
      <div class="flex"><label>What to record<select id="x-what"><option value="all">All scenes in order</option>${p.scenes.map((s,i)=>`<option value="${esc(s.id)}">Only ${i+1}. ${esc(s.name)}</option>`).join('')}</select></label>
      <button class="main" id="x-rec">Record</button><button class="ghost" id="x-stop" disabled>Stop</button></div><p class="hint" id="x-msg"></p></div>
-    ${LOCAL?`<div class="card"><h2>2. Add voices and sounds</h2><p class="hint" style="margin-top:0">After you record, press <b>Make final video</b> in the review window. Puppet Studio makes every voice with Piper, adds the sounds and saves an MP4 in the data/renders folder.</p>
+    ${LOCAL?`<div class="card"><h2>2. Add voices and sounds</h2><p class="hint" style="margin-top:0">After you record, press <b>Make final video</b> in the review window. Puppet Studio makes every voice, adds the sounds and saves an MP4 in the data/renders folder.</p>
      <div class="flex"><button class="ghost" id="x-audio">Make the sound track only</button></div><p class="hint" id="x-amsg"></p></div>
     <div class="card"><h2>Your finished videos</h2><div id="x-renders" class="hint">Loading…</div></div>`:''}
     <div class="card" ${LOCAL?'hidden':''}><h2>2. Get the audio script</h2><p class="hint" style="margin-top:0">A small file with every say line and sound effect, with its time in the video.</p>
@@ -1640,7 +1701,8 @@ function tabExport(){
   $('x-rec').onclick=()=>startRec();$('x-stop').onclick=()=>stopRec(true);
   const js=()=>{const d=dialogue(p,p.scenes);return JSON.stringify({project:p.name,aspect:p.aspect,duration:d.total,dialogue:d.items.filter(x=>!x.sound),sounds:d.items.filter(x=>x.sound).map(({sound,...r})=>r)},null,2)};
   const xa=$('x-audio');if(xa)xa.onclick=async()=>{const m=$('x-amsg');xa.disabled=true;m.textContent='Making voices and mixing sounds…';
-    try{const r=await api('/api/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:p.name,project:p.id,script:JSON.parse(js())})});
+    try{const got=[];for(const x of narrMissing(p,p.scenes)){const r=await api('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:x.speak||x.text,voice:x.voice})});got.push([x.voice+'\n'+(x.speak||x.text),r.seconds])}narrKeep(p,got);
+      const r=await api('/api/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:p.name,project:p.id,script:JSON.parse(js())})});
       m.innerHTML=`Done: <a href="${esc(r.audio)}" download>download the sound track</a> (also saved in data/renders).${r.notes.length?' '+esc(r.notes.join('. ')):''}`;playUrl(r.audio)}catch(e){m.textContent='Could not make it: '+e.message}xa.disabled=false};
   window.__js=js;
   if(LOCAL)api('/api/renders?project='+encodeURIComponent(p.id)).then(list=>{const el=$('x-renders');if(!el)return;
@@ -1652,8 +1714,10 @@ function tabExport(){
 }
 async function copy(text,el,ok){try{await navigator.clipboard.writeText(text);el.textContent=ok}catch(e){el.textContent='Copy was blocked here. Select the text and copy it by hand.'}}
 function pickMime(snd){const M=window.MediaRecorder;if(!M)return null;for(const m of[...(snd?['video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus']:[]),'video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'])if(M.isTypeSupported&&M.isTypeSupported(m))return m;return''}
+let recAnyway=0;
 function startRec(){
-  const msg=$('x-msg');ensureCtx();const withSnd=!!(LOCAL&&AUD.dest&&AUD.buf.size&&(!$('snd-on')||$('snd-on').checked)),mime=pickMime(withSnd);
+  const msg=$('x-msg'),wait=LOCAL&&narrMissing(cur(),player.scenes).length;ensureCtx();
+  if(wait&&Date.now()-recAnyway>60000){recAnyway=Date.now();msg.textContent=`${wait} narrator line${wait>1?'s have':' has'} no voice yet, so the scenes do not know how long to wait. Press Prepare audio under the picture first, then Record. To record anyway, press Record again.`;return}recAnyway=0;const withSnd=!!(LOCAL&&AUD.dest&&AUD.buf.size&&(!$('snd-on')||$('snd-on').checked)),mime=pickMime(withSnd);
   if(mime===null||!player.canvas.captureStream){msg.textContent='This browser cannot record. Try Chrome or Edge on a computer.';return}
   let stream;try{stream=player.canvas.captureStream(30);if(withSnd)stream=new MediaStream([...stream.getVideoTracks(),...AUD.dest.stream.getAudioTracks()])}catch(e){msg.textContent='Recording was blocked: '+e.message;return}
   const mr=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:8e6}:{videoBitsPerSecond:8e6});const chunks=[];
@@ -1730,12 +1794,12 @@ document.addEventListener('click',async e=>{
   else if(a==='playsnd'){if(!LOCAL)return;if(!id){toast('Type a sound name first');return}playUrl('/files/sounds/'+encodeURIComponent(id))}
   else if(a==='delsnd'){confirmBox(`Delete the sound "${esc(id)}"?`,async()=>{await fetch('/api/sounds/'+encodeURIComponent(id),{method:'DELETE'});await loadSounds();tabAudio()})}
   else if(a==='delpron'){const sc=p.scenes[+b.dataset.scene];if(sc&&sc.pron)delete sc.pron[b.dataset.text];save(p);tabAudio()}
-  else if(a==='hear'){const ch=p.chars.find(c=>c.id===id),old=b.textContent;b.disabled=true;b.textContent='Making voice…';
+  else if(a==='hear'){const ch=id==='*narrator'?p.narr||{}:p.chars.find(c=>c.id===id),old=b.textContent;b.disabled=true;b.textContent='Making voice…';
     try{const r=await api('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:((p.scenes[+b.dataset.scene]||{}).pron||{})[b.dataset.text]||b.dataset.text,voice:howVoice(ch?voiceOf(ch):defVoice(),b.dataset.how)})});playUrl(r.url);if(r.note)toast(r.note)}catch(err){toast('Voice failed: '+err.message)}
     b.disabled=false;b.textContent=old}
   else if(a==='playref'){playUrl('/files/custom/'+encodeURIComponent(id)+'.wav')}
   else if(a==='delcv'){confirmBox('Delete this custom voice? Characters using it go back to a normal voice.',async()=>{await fetch('/api/custom_voices/'+encodeURIComponent(id),{method:'DELETE'});
-    S.projects.forEach(pr=>{let ch=0;pr.chars.forEach(c=>{if(c.voice==='clone:'+id||c.voice==='f5:cv_'+id){c.voice=defVoice();ch=1}});if(ch)save(pr,1)});await loadCustom();tabAudio()})}
+    S.projects.forEach(pr=>{let ch=0;pr.chars.forEach(c=>{if(c.voice==='clone:'+id||c.voice==='f5:cv_'+id){c.voice=defVoice();ch=1}});if(pr.narr&&(pr.narr.voice==='clone:'+id||pr.narr.voice==='f5:cv_'+id)){pr.narr.voice=defVoice();ch=1}if(ch)save(pr,1)});await loadCustom();tabAudio()})}
   else if(a==='insfx'){const ta=$('s-script');ta.value=ta.value.replace(/\s*$/,'')+`\nFX: ${id}`;ta.dispatchEvent(new Event('input'));ta.focus()}
   else if(a==='ins'){const s=curScene(),ta=$('s-script'),who=s.cast[0]?s.cast[0].alias:'Name';ta.value=ta.value.replace(/\s*$/,'')+`\n${who}: ${id}`;ta.dispatchEvent(new Event('input'));ta.focus()}
   else if(a==='addsfx'){p.scenes[+id].sfx=p.scenes[+id].sfx||[];p.scenes[+id].sfx.push({t:0,file:'',vol:1});save(p);tabAudio()}

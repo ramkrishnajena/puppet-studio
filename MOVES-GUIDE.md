@@ -59,6 +59,27 @@ Meera: nod 1s             <- uske baad Meera sar hilayegi
 Bubble dikhta hai, muh chalta hai, aur Prepare audio dabane par awaaz banti hai.
 Lambi line ke liye zyada time do (lagbhag 3-4 shabd = 1 second).
 
+### Narrator (poori video par ek awaaz)
+
+YouTube ki explainer ya kahani wali video ki tarah: ek awaaz samjhati rehti hai aur scenes chalte rehte hain.
+
+```
+Narrator: Ek gaon mein Ravi naam ka ladka rehta tha.
+Ravi: walk right 2s
+Ravi: wave
+Narrator (hairan): Ek din use raaste mein ek dabba mila!
+Ravi: look down 1s
+```
+
+- Cast mein jodna nahi hai, screen par koi nahi dikhta. `Sutradhar:` aur `Voiceover:` bhi chalte hain. `say` likhna zaroori nahi.
+- Narrator line ke neeche ki moves usi line ke SAATH shuru hoti hain. Agli `Narrator` line tab shuru hoti hai jab pichli khatam ho aur beech ki moves bhi ho jaayein.
+- Lagataar kai `Narrator` lines ek ke baad ek bolti hain, aur neeche ki moves pehli line ke saath shuru hoti hain.
+- Time (`3s`) likhna zaroori nahi: Prepare audio ke baad line asli awaaz jitni lambi ho jaati hai, aur scene narrator ke khatam hone tak chalta hai. `5s` likhoge to line kam se kam 5 second lambi rahegi.
+- `Narrator: wait 1s`: neeche ki moves narrator ke chup hone tak rukti hain, phir 1 second aur.
+- Character ki `say` line narrator ke chup hone ka intezaar karti hai, taaki dono ek saath na bolein. Jaan-boojhkar saath chahiye to `+` lagao.
+- Bhaav (`Narrator (raaz bhari): ...`) characters jaisa hi chalta hai. Ek line mein 600 akshar tak.
+- Awaaz, caption aur "sirf narrator" wali setting: section 13. Manifest mein: section 14.
+
 ## 4. Face and body (expressions)
 
 | Move | Example |
@@ -152,6 +173,7 @@ Park, Night city. Apne background Characters & backgrounds mein upload kar sakte
 5. Pehle 3 second mein hook rakho (koi surprise ya sawaal).
 6. End mein audience se sawaal: `Naam: say Aap hote to kya karte? Comment karo! 3s`
 7. Total time jodkar check karo (Shorts ke liye 60 second se kam).
+8. Explainer ya kahani sunane wali video ho to `Narrator: ...` lines likho (section 3), aur har line ke neeche uske saath chalne wali moves.
 
 ## 13. Awaaz (voices)
 
@@ -180,6 +202,12 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
   - Kisi line ke shabd ab alag padhe jaayenge to sirf wahi line Prepare audio mein "new" dikhegi aur dobara banegi. Baaki saved lines waisi hi rehti hain.
   - `hi` line ya vaakya ke shuru mein "Hi" (hello) hai, beech mein "hi" (`main hi`).
 - Piper voices (Rohan, Pratham, Priyamvada): bina setup ke aur tez chalti hain, par thodi machine jaisi. 8 GB RAM wale Mac par natural awaaz ki har nayi line mein lagbhag 1 minute lagta hai.
+- **Video mein kaun bolega:** Audio tab mein "Who speaks in this video" (har project ki apni setting):
+  - `Characters, each in their own voice`: pehle jaisa, har character apni awaaz mein. Script mein `Narrator:` lines hon to wo bhi bolti hain. Shuru se yahi chuna hota hai.
+  - `Only the narrator`: poori video mein sirf narrator ki awaaz. Characters ki `say` lines sirf bubble mein dikhti hain, awaaz nahi aati. Characters ki voices badalti nahi, wapas pehla option chuno to phir bolne lagte hain.
+  - Wahin **Narrator's voice** chuno (characters wali saari voices hain), Parler ho to "How this voice speaks" likho, aur "Listen" se suno. Shuru mein `Hindi, natural` hoti hai.
+  - "Show the narrator's words at the bottom of the video": narrator ke shabd neeche caption mein dikhte hain. Nahi chahiye to tick hata do.
+  - Record se pehle Prepare audio dabao, tabhi scenes ko pata chalta hai narrator kitna lamba bolega. Bhool jao to Record yaad dilata hai.
 - Awaaz sunkar dekhna: character ke Edit mein Voice ke neeche "Try the voice" mein koi line likho aur "Listen" dabao. Jo voice upar chuni hai usi mein bolega, Save se pehle bhi.
   Voice badalkar phir Listen dabao to dono compare kar sakte ho. Rakhni ho to Save, warna Cancel. Ek baar bani line usi voice mein dobara turant chalti hai.
 - Voice test page: Audio tab mein "Open the voice test page", ya `http://127.0.0.1:8765/voice-test`. Ek line likho aur Rohit, Divya, Aman, Rani, IndicF5 aur Chatterbox mein sunkar compare karo. Isse kisi character ki voice nahi badalti.
@@ -276,6 +304,41 @@ Awaaz jaanchne ke liye: `stories/awaaz-test.zip` (1 scene, 7 chhoti-badi lines, 
 | sounds | time (second), file, volume. File pehle se app mein honi chahiye |
 | say_like | Zaroori nahi. Bolne ka tarika: `{ "likhi line": "jaise bolna hai" }` |
 
+**Narrator (poori video par ek awaaz), zaroori nahi:**
+
+```json
+{
+  "puppet_studio_manifest": 1,
+  "name": "Barish kaise hoti hai",
+  "voice_mode": "narrator",
+  "narrator": { "voice": "Rohit", "speaks": "shaant awaaz", "captions": true },
+  "scenes": [
+    {
+      "name": "Sawaal",
+      "cast": ["Ravi", "Meera"],
+      "narration": [
+        "Ek din Ravi aur Meera park mein khel rahe the.",
+        { "text": "Tabhi kaale baadal aa gaye!", "tone": "surprised" }
+      ],
+      "script": ["Ravi: run right 1.5s", "Meera: clap 1.5s", "Narrator: Ravi ne upar dekha.", "Ravi: look up 2s"]
+    }
+  ]
+}
+```
+
+| Field | Kya likhna hai |
+|---|---|
+| voice_mode | `characters` (na likho to yahi) ya `narrator` (sirf narrator bolega, `say` lines sirf bubble) |
+| narrator: voice | `Rohit`, `Divya`, `Aman`, `Rani`, `natural`, apni recorded voice ka naam, ya Piper ka naam jaise `hi_IN-rohan-medium`. Seedha `"narrator": "Rohit"` bhi chalta hai |
+| narrator: speaks | Parler voice kaise bole, jaise `shaant awaaz, dheere` |
+| narrator: captions | `false` likho to neeche shabd nahi dikhte |
+| narration (scene mein) | Scene shuru hote hi chalne wali baat: ek text, ya list. List ka item text ya `{ "text", "tone", "voice_text" }`. Lamba text vaakyon mein khud toot jaata hai |
+
+- `narration` import ke baad script ke shuru mein `Narrator:` lines ban jaata hai. Beech mein bolwana ho to `script` mein seedha `Narrator: ...` likho.
+- Pehle se bane project mein import karo to us project ki narrator setting nahi badalti.
+- Ready example: `stories/narrator-example.zip` (3 scenes, sirf narrator, Rohit ki awaaz).
+- Poori kahani: `stories/chor-aur-daaku.zip` ("Chor aur Daaku", 16:9, 7 scenes, 24 narration lines, sirf narrator, Rohit ki awaaz). Characters sirf acting karte hain. Har line mein bhaav aur Hindi `voice_text` hai. Don chor bana hai aur Kaka daaku.
+
 **Tone (`tone`), har dialogue ka bhaav, zaroori nahi:**
 
 ```json
@@ -347,3 +410,9 @@ Tone har voice mein sunai deta hai: model bhaav ke saath bolta hai, phir app cli
 - Sirf `scenes` zaroori hai. Script mein likha saved character cast mein na ho to khud jud jaata hai.
 - Characters sirf naam se jaate hain, unki pictures aur awaaz manifest mein nahi hoti. Doosre computer par wo characters pehle se saved hone chahiye.
 - Kuch na mile (image, character, sound) to baaki story phir bhi banti hai, aur "Please check" list mein dikhta hai.
+
+## 15. Git mein kya nahi jaata
+
+`.gitignore` in cheezon ko git se bahar rakhti hai: `data/` (projects, images, recorded awaaz, bani clips, videos, voice models), `.venv` folders, `__pycache__`, `*.new`, logs, login/key files aur Mac/editor ki files. Story git mein rakhni ho to "Export manifest" karke file `stories/` mein rakho.
+
+Koi file git se hatani ho to use sirf git ki list se hatao (`git rm --cached`) aur turant commit karo. File computer par rehti hai.
