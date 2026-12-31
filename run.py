@@ -28,6 +28,7 @@ from studio.db import DB  # noqa: E402
 from studio import clone  # noqa: E402
 from studio import parler  # noqa: E402
 from studio import indicf5  # noqa: E402
+from studio import edge  # noqa: E402
 from studio import hinglish  # noqa: E402
 from studio import tone  # noqa: E402
 
@@ -124,7 +125,7 @@ def reads_hindi(voice):
         return parler.split(voice)[0] not in parler.ODIA
     if voice.startswith("clone:"):
         return ((db.custom_voice(parler.split_how(voice)[0][6:]) or {}).get("language") or "hi") == "hi"
-    return voice.startswith(("natural:", "hi"))
+    return voice.startswith(("natural:", "hi", "edge:hi"))
 
 
 def clip_path(text, voice):
@@ -134,11 +135,13 @@ def clip_path(text, voice):
         return f5_path(text, *f5_split(base), speed_of(how))
     if voice.startswith("parler:"):
         voice = parler.clean(voice if parler.delivery(how)[0] else base)
+    elif voice.startswith("edge:"):
+        voice = base  # asked for once: the whole tone, speed too, is put on the finished clip
     elif voice.startswith(("natural:", "clone:")):
         voice = base if acting(base, how) == acting(base, "") else "%s||%s,%s" % (base, *acting(base, how))
     else:
         voice = base if speed_of(how) == 1 else f"{base}||{speed_of(how)}"
-    kind = "parler" if voice.startswith("parler:") else "nat" if voice.startswith("natural:") else "clone" if voice.startswith("clone:") else "tts"
+    kind = "parler" if voice.startswith("parler:") else "nat" if voice.startswith("natural:") else "clone" if voice.startswith("clone:") else "edge" if voice.startswith("edge:") else "tts"
     new = hinglish.respelt(text) if reads_hindi(voice) else ""
     key = hashlib.sha1((f"{voice}\n{text}" + (f"\n{new}" if new else "")).encode("utf-8")).hexdigest()[:16]
     return os.path.join(DIRS["work"], f"{kind}_{key}.wav")
@@ -164,6 +167,8 @@ def saved_voice(text, voice):
         spare = None if parler.available() else parler.spare(voice)
     elif voice.startswith("f5:"):
         spare = None if indicf5.available() else f5_spare(voice)
+    elif voice.startswith("edge:"):
+        spare = None if edge.available() else edge.spare(voice)
     else:
         spare = None
     if spare and voice.startswith("parler:"):
@@ -359,6 +364,22 @@ def make_clip(text, voice):
                 return out, audio.wav_seconds(out), ""
             except Exception as e:
                 text, voice, note = parler.spare_text(text, voice), parler.spare(voice), f"The Parler voice failed ({str(e)[:120]}), so a normal voice was used."
+    if voice.startswith("edge:"):  # Microsoft's online voices, for testing only
+        out = clip_path(text, full(voice, how))
+        if os.path.isfile(out):
+            return out, audio.wav_seconds(out), ""
+        if os.environ.get("PUPPET_FAKE_VOICE"):
+            audio.run_ffmpeg(["-f", "lavfi", "-i", f"sine=frequency=720:duration={0.3 + 0.06 * len(text):.2f}", "-ar", "24000", out])
+            return out, audio.wav_seconds(out), ""
+        if not edge.available():
+            voice, note = edge.spare(voice), "The Microsoft Edge voices need the edge-tts package (see MOVES-GUIDE.md, section 13), so a normal voice was used."
+        else:
+            try:
+                secs = edge.speak(text, voice, out)
+                db.add_clip(os.path.basename(out)[5:-4], voice, text, os.path.basename(out), secs)
+                return out, secs, ""
+            except Exception as e:
+                voice, note = edge.spare(voice), f"The Microsoft Edge voice failed ({str(e)[:120]}), so a normal voice was used."
     if voice.startswith("natural:"):
         out = clip_path(text, full(voice, how))
         key = os.path.basename(out)[4:-4]
@@ -441,6 +462,8 @@ def render(body):
         if secs > float(line["end"]) - float(line["start"]) + 0.3:
             notes.append(f'"{text[:40]}" takes {secs:.1f}s, longer than its bubble')
         clips.append((path, float(line["start"]), float(line.get("volume", 1))))
+    if any(str(line.get("voice") or "").startswith("edge:") for line in script.get("dialogue", [])):
+        notes.append(edge.WARNING)
     for s in script.get("sounds", []):
         p = sound_path(s.get("file", ""))
         if not p:
@@ -628,7 +651,7 @@ class Handler(BaseHTTPRequestHandler):
         if p in ("/voice-test", "/voice-test/"):
             return self.send_file(os.path.join(WEB, "voice-test.html"))
         if p == "/api/voice_test":
-            return self.send_json({"parler": parler.status(), "natural": clone.available(), "indicf5": indicf5.setup_state(), "refs": test_refs()})
+            return self.send_json({"parler": parler.status(), "edge": edge.status(), "natural": clone.available(), "indicf5": indicf5.setup_state(), "refs": test_refs()})
         if p == "/api/setup_indicf5":
             return self.send_json(indicf5.setup_state())
         m = re.match(r"^/files/voicetest/(vt_[a-z0-9]+)\.wav$", p)
@@ -652,7 +675,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/setup_parler":
             return self.send_json(parler.setup_state())
         if p == "/api/custom_voices":
-            return self.send_json({"parler": parler.status(), "f5": {"ready": indicf5.available(), "supported": indicf5.supported(), "refs": test_refs()}, "voices": db.custom_voices(), "ready": clone.available(), "device": clone.device() if clone.available() else None})
+            return self.send_json({"parler": parler.status(), "edge": edge.status(), "f5": {"ready": indicf5.available(), "supported": indicf5.supported(), "refs": test_refs()}, "voices": db.custom_voices(), "ready": clone.available(), "device": clone.device() if clone.available() else None})
         m = re.match(r"^/files/custom/([A-Za-z0-9]+)\.wav$", p)
         if m:
             return self.send_file(os.path.join(DIRS["voices_custom"], m.group(1) + ".wav"))

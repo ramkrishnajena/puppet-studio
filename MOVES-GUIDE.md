@@ -191,6 +191,14 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
   - Description badloge to us character ki lines nayi banengi. Purani description wapas likhoge to purani awaaz turant milegi.
   - Mood sirf ishaara hai: Hindi mein emotion is model par poori tarah test nahi hua. Model banane walon ki salah Hindi ke liye Rohit aur Divya hai.
   - Setup ek baar: Audio tab mein "Set up Parler voices", ya Mac par `setup_parler_mac.command`, Windows par `setup_parler_windows.bat`. Hugging Face login zaroori hai (steps README mein).
+- `Hindi, Swara / Madhur (Microsoft Edge), testing only`: Microsoft ki online awaazein (Swara aurat, Madhur mard). English India ke liye Neerja aur Prabhat bhi hain, `Language` = `English` mein.
+  - **Sirf test ke liye.** Ye Microsoft ki awaazein use karne ka unofficial tarika hai. Monetized video ke liye saaf ijazat nahi hai, isliye publish karne wali video mein doosri voice chuno. App mein har jagah "testing only" likha hai, aur Make final video ke note mein bhi yaad dilaya jaata hai.
+  - Internet chahiye, aur har line Microsoft ko bheji jaati hai. Nayi line aam taur par 2 se 10 second leti hai, kabhi zyada. Service kabhi bhi band ho sakti hai.
+  - Kahan: voice test page par Swara aur Madhur ke card par tick lagao, ya character ke Edit > Voice mein chuno. Narrator ki voice mein bhi hai. Kisi purane character ki voice apne aap nahi badalti.
+  - Tone chalta hai: app bani hui clip ki pitch, raftaar aur zor badalti hai. Ek line Microsoft se ek hi baar mangni padti hai, phir har tone turant banta hai, bina internet ke bhi.
+  - Internet na ho ya service jawab na de to line normal Piper voice bolti hai aur note mein wajah aati hai. Phir se try karne ke liye page reload karo aur Prepare audio dabao.
+  - Odia nahi hai: Microsoft Edge ki list mein koi Odia awaaz nahi, aur naam se maangne par bhi mana kar deta hai. Odia ke liye Parler ki Manas / Debjani use karo.
+  - Doosre computer par pehle se laga app ho to ek baar package lagao: Mac par `.venv/bin/python -m pip install edge-tts`, Windows par `.venv\Scripts\python -m pip install edge-tts`. Naye setup mein ye apne aap lagta hai.
 - `Odia, Manas / Debjani (Parler)`: Odia awaazein (Manas mard, Debjani aurat). Model card par Odia ke yahi do speakers hain. Wahi Parler setup chalta hai, alag download nahi.
   - Character ke Edit mein `Language` = `Odia` chuno, phir `Voice`. "How this voice speaks" aur "Listen" isme bhi chalte hain, aur bani hui lines save rehti hain.
   - Line Roman Odia mein likho (`Rahul: say Tame kemiti achha? 2s`) ya seedha Odia script mein (`Rahul: say ତମେ କେମିତି ଅଛ? 2s`). Roman wali line khud Odia script mein badalti hai.
@@ -212,7 +220,7 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
   - Record se pehle Prepare audio dabao, tabhi scenes ko pata chalta hai narrator kitna lamba bolega. Bhool jao to Record yaad dilata hai.
 - Awaaz sunkar dekhna: character ke Edit mein Voice ke neeche "Try the voice" mein koi line likho aur "Listen" dabao. Jo voice upar chuni hai usi mein bolega, Save se pehle bhi.
   Voice badalkar phir Listen dabao to dono compare kar sakte ho. Rakhni ho to Save, warna Cancel. Ek baar bani line usi voice mein dobara turant chalti hai.
-- Voice test page: Audio tab mein "Open the voice test page", ya `http://127.0.0.1:8765/voice-test`. Ek line likho aur Rohit, Divya, Aman, Rani, IndicF5 aur Chatterbox mein sunkar compare karo. Isse kisi character ki voice nahi badalti.
+- Voice test page: Audio tab mein "Open the voice test page", ya `http://127.0.0.1:8765/voice-test`. Ek line likho aur Rohit, Divya, Aman, Rani, IndicF5, Chatterbox aur Microsoft Edge (Swara, Madhur) mein sunkar compare karo. Isse kisi character ki voice nahi badalti.
   - **Tone**: dropdown se bhaav chuno (jaise `Angry (gusse mein)`) aur Make dabao. Pehle "Normal" banao, phir doosra bhaav: har bhaav ka player voice ke card par rehta hai, to farak sun sakte ho. "Play all" sabko ek ke baad ek bajata hai. Bracket wale shabd hi script mein likhne hain. Farak har voice mein sunai deta hai.
   - "What the voices will read" mein line Hindi script mein dikhti hai. Galat shabd wahin theek karo, warna har voice galat padhegi. Number shabdon mein likho.
   - IndicF5 (MIT license, sirf Apple Silicon Mac) ek chhoti clip ki awaaz copy karta hai. Clip 5 se 12 second ki ho, aur uske shabd bilkul wahi likho jo clip mein bole hain. Sirf apni awaaz, ya jiski permission ho.
