@@ -1,6 +1,6 @@
 """Runs inside .venv-indicf5 (never inside the app itself) and makes speech with ai4bharat/IndicF5 on Apple graphics (MLX).
 
-Reads one JSON request per line: {"text": [parts], "ref": "voice.wav", "ref_text": "what is said in it", "seed": 1, "out": "file.wav"}
+Reads one JSON request per line: {"text": [parts], "ref": "voice.wav", "ref_text": "what is said in it", "seed": 1, "speed": 1, "out": "file.wav"}
 Answers one JSON line: {"ok": true, "seconds": 2.1} or {"ok": false, "error": "..."}
 
 The way IndicF5's weights fit into f5-tts-mlx (names, layouts and the older order of the position step) comes from
@@ -15,9 +15,11 @@ import sys
 import types
 import wave
 
+from voice_clip import RATE, read_wav, tidy, voiced  # the file next to this one
+
 os.environ["HF_HUB_OFFLINE"] = "1"  # the model is on this computer already
 
-RATE, HOP, STEPS, CFG = 24000, 256, 32, 2.0
+HOP, STEPS, CFG = 256, 32, 2.0
 SHAPE = dict(dim=1024, depth=22, heads=16, ff_mult=2, text_dim=512, conv_layers=4)
 
 
@@ -102,14 +104,6 @@ def load(model_dir, vocoder_dir):
     return net, vocab, Vocos.from_pretrained(vocoder_dir), audio.MelSpec()
 
 
-def read_wav(path):
-    import numpy as np
-    with wave.open(path, "rb") as w:
-        if (w.getframerate(), w.getnchannels(), w.getsampwidth()) != (RATE, 1, 2):
-            raise RuntimeError("the sample clip must be 24 kHz, mono, 16 bit")
-        return np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.float32) / 32768
-
-
 def sound_frames(mel, a):
     """The same numbers as the original PyTorch code, whose clip ends are mirrored instead of silent."""
     import mlx.core as mx
@@ -123,8 +117,8 @@ def ending(ref_text):
     return r + (" " if r.endswith(".") else ". ")
 
 
-def frames_for(known, ref_text, text):
-    return known + int(known / len(ref_text.encode("utf-8")) * len(text.encode("utf-8")))
+def frames_for(known, ref_text, text, speed=1.0):
+    return known + int(known / len(ref_text.encode("utf-8")) * len(text.encode("utf-8")) / speed)
 
 
 def make(loaded, req):
@@ -137,19 +131,26 @@ def make(loaded, req):
         raise RuntimeError("the sample clip is silent")
     if loud < 0.1:
         ref = ref * (0.1 / loud)
+    ref = tidy(ref)
     cond = sound_frames(mel, np.concatenate([ref, np.zeros(RATE // 20, dtype=np.float32)]))
     ref_text, pieces = ending(req["ref_text"]), []
     for part in req["text"]:
         text = ref_text + part
         ids = mx.array([[vocab.get(c, 0) for c in text]])
-        frames = max(frames_for(cond.shape[1], ref_text, part), cond.shape[1] + 60, len(text) + 1)
+        frames = max(frames_for(cond.shape[1], ref_text, part, float(req.get("speed") or 1)), cond.shape[1] + 60, len(text) + 1)
         if frames > 3300:  # 35 seconds
             raise RuntimeError("the sample clip and the sentence are too long together")
-        mx.random.seed(int(req["seed"]))
-        got = sample(net, cond, ids, frames, mx.random.normal((1, frames, cond.shape[2])))
-        a = np.array(vocos.decode(got)).reshape(-1).astype(np.float32)
-        if a.size < RATE // 10 or not np.isfinite(a).all() or float(np.abs(a).max()) < 1e-3:
-            raise RuntimeError("the model made no sound for this line")
+        for again in (0, 1):
+            mx.random.seed(int(req["seed"]) + again)
+            got = sample(net, cond, ids, frames, mx.random.normal((1, frames, cond.shape[2])))
+            a = np.array(vocos.decode(got)).reshape(-1).astype(np.float32)
+            good = a.size >= RATE // 10 and bool(np.isfinite(a).all()) and float(np.abs(a).max()) >= 1e-3
+            share = float(voiced(a).mean()) if good else 0
+            print(f"sample {ref.size / RATE:.1f}s, line {a.size / RATE:.1f}s, speech in {share:.0%} of it, try {again + 1}", file=sys.stderr, flush=True)
+            if share >= 0.4:
+                break
+        else:
+            raise RuntimeError("Most of the line came out silent, twice. Check that the words are exactly what is said in the sample clip, or pick another clip")
         if pieces:
             pieces.append(np.zeros(int(RATE * 0.12), dtype=np.float32))
         pieces.append(a)

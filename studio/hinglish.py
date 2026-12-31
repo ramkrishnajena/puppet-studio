@@ -1,6 +1,6 @@
 """Turns Roman Hinglish ("kaise ho bhai") into Hindi script for Hindi Piper voices.
 
-It uses a list of common words first, then simple sound rules for the rest.
+It uses a list of common words first (hinglish_words.py, then the older list here), then simple sound rules for the rest.
 It is a best effort: unusual words or English words not in the list may sound a bit off.
 If a word sounds wrong, write it the way it sounds in the "Say it like" box in the Audio tab.
 Text that is already in Hindi script is left as it is.
@@ -8,7 +8,10 @@ Text that is already in Hindi script is left as it is.
 import re
 
 from . import odia
+from .hinglish_words import STEMS, WORDS as MORE
 
+# WORDS and _rules are the first version. Do not change them: first_version() needs them to tell which saved clips were made with
+# an old spelling. New words and corrections go in hinglish_words.py.
 WORDS = {
     # Hindi / Hinglish
     "hai": "है", "hain": "हैं", "hei": "है", "kya": "क्या", "kaise": "कैसे", "kaisa": "कैसा", "kaisi": "कैसी",
@@ -124,15 +127,115 @@ def _rules(w):
     return "".join(s)
 
 
+# ---- second version: word endings and better sound rules ----
+_AFTER_CONS = {"": "", "a": "ा", "aa": "ा", "e": "े", "i": "ी", "ee": "ी", "o": "ो", "ta": "ता", "te": "ते", "ti": "ती", "na": "ना",
+               "ne": "ने", "ni": "नी", "kar": "कर", "ke": "के", "ko": "को", "iye": "िए", "iyega": "िएगा", "ega": "ेगा", "egi": "ेगी",
+               "enge": "ेंगे", "engi": "ेंगी", "oge": "ोगे", "ogi": "ोगी", "unga": "ूँगा", "oonga": "ूँगा", "ungi": "ूँगी", "oongi": "ूँगी",
+               "un": "ूँ", "oon": "ूँ", "en": "ें", "ein": "ें", "on": "ों", "newala": "नेवाला", "newale": "नेवाले", "newali": "नेवाली"}
+_AFTER_VOWEL = {"": "", "ta": "ता", "te": "ते", "ti": "ती", "na": "ना", "ne": "ने", "ni": "नी", "kar": "कर", "ke": "के", "ya": "या",
+                "ye": "ए", "yi": "ई", "e": "ए", "i": "ई", "o": "ओ", "iye": "इए", "iyega": "इएगा", "ega": "एगा", "yega": "एगा",
+                "egi": "एगी", "yegi": "एगी", "enge": "एंगे", "yenge": "एंगे", "engi": "एंगी", "yengi": "एंगी", "oge": "ओगे", "ogi": "ओगी",
+                "unga": "ऊँगा", "oonga": "ऊँगा", "ungi": "ऊँगी", "oongi": "ऊँगी", "un": "ऊँ", "oon": "ऊँ", "en": "एं", "yen": "एं",
+                "newala": "नेवाला", "newale": "नेवाले", "newali": "नेवाली"}
+_SUFFIX = ("ta", "te", "ti", "na", "ne", "ni", "kar", "ka", "ki", "ke", "ko", "se")  # a word part of its own: chal-te, not chalt-e
+_A_END = re.compile(r"(?<=[^aeiou])a(?=(?:ya|ye|yi|yega|yenge|yegi|ta|te|ti|na|ne|ni|ra|re|ri)$)")
+
+
+def _stem(w):
+    for k in range(len(w), 1, -1):  # the longest start that is known wins
+        dev = STEMS.get(w[:k])
+        if dev:
+            end = (_AFTER_VOWEL if w[k - 1] in "aeiou" else _AFTER_CONS).get(w[k:])
+            if end is not None:
+                return dev + end
+    return None
+
+
+def _spell(w):
+    """Sound rules for a word that is in no list."""
+    w = re.sub("ck", "k", w.replace("cch", "chch").replace("chchh", "chch"))
+    m = _A_END.search(w)
+    if m and re.search("[aeiou]", w[:m.start()]):
+        w = w[:m.start()] + "aa" + w[m.end():]  # banaya, purana, hamara: this a is long
+    if re.search("[aeiou].*[^aeiou]ai$", w):
+        w = w[:-2] + "aa" + "i"  # likhai, safai
+    t = _tokens(w)
+    vowels = sum(x[0] == "V" for x in t)
+    s = []
+    for j, tok in enumerate(t):
+        prev, nxt = t[j - 1] if j else None, t[j + 1] if j + 1 < len(t) else None
+        after = t[j + 2] if j + 2 < len(t) else None
+        if tok[0] == "V":
+            k, last = tok[1], nxt is None
+            sign, letter = tok[3], tok[2]
+            if k == "a" and (last and len(t) > 2 or nxt and nxt[0] == "V"):
+                sign = "ा"  # final "a" is usually long, and so is the one in lagao
+            elif k == "i" and last:
+                sign, letter = "ी", "ई"
+            elif k == "u" and last:
+                sign, letter = "ू", "ऊ"
+            s.append(letter if prev is None or prev[0] == "V" else sign)
+            continue
+        k, tail = tok[1], "".join(x[1] for x in t[j + 1:])
+        if prev and prev[0] == "V":
+            if nxt is None and k == "n":
+                if prev[1] in ("ai", "ei", "oo") or vowels > 1 and prev[1] in ("o", "e", "u"):
+                    if prev[1] == "u":
+                        s[-1] = "ऊ" if s[-1] == "उ" else "ू"
+                    s.append("ं")  # hain, mein, hoon, logon, kitaben, karun
+                    continue
+            if nxt and nxt[0] == "C":
+                if k == "m" and nxt[1] in ("p", "b", "ph", "bh") or k == "n" and tail not in _SUFFIX and nxt[2] in "कखगघचछजझतथदधसश":
+                    s.append("ं")
+                    continue
+        s.append(tok[2])
+        if nxt is None or nxt[0] == "V":
+            continue
+        n = nxt[1]
+        joined = (prev is None or prev[0] == "C" and j == 1 or after is None or n[0] == k[0] or n == "y" or n == "r" and k in ("t", "d", "k", "g", "p", "b", "dh", "bh", "sh")
+                  or n in ("v", "w") and k in ("s", "sh", "t", "d", "dh") or k == "s" and n in ("t", "th", "k", "p") or k == "sh" and n in "tkmn"
+                  or k == "r" or k in ("n", "m") and n == "h")
+        if joined and (tail not in _SUFFIX or prev is None or k == "s" and n == "t" or n[0] == k[0] and k != "n"):
+            s.append(HAL)  # elsewhere Hindi writes no joint: chalta, sabka, khidki
+    return "".join(s)
+
+
+def _known(low):
+    dev = MORE.get(low) or WORDS.get(low) or _stem(low)
+    if not dev and len(low) > 6 and low[-4:] in ("wala", "wale", "wali", "waal"):  # bikewala
+        dev = _known(low[:-4]) or _spell(low[:-4])
+        dev += {"wala": "वाला", "wale": "वाले", "wali": "वाली", "waal": "वाल"}[low[-4:]]
+    return dev
+
+
+def _word(m):
+    low = m.group(0).lower().strip("'")
+    before, after = m.string[:m.start()], m.string[m.end():]
+    if low == "hi" and not re.search(r"\w\s*$", before):
+        return "हाय"  # "Hi Ravi!", but "main hi"
+    if low == "ha" and (re.search(r"\bha[\s,!]*$", before, re.I) or re.match(r"[\s,!]*ha\b", after, re.I)):
+        return "हा"  # laughing
+    return _known(low) or _spell(low)
+
+
 def to_devanagari(text):
     text = odia.to_devanagari(text)  # a line in Odia script can still be read by a Hindi voice
+    return re.sub(r"[A-Za-z']+", _word, text)
+
+
+def first_version(text):
+    """How the first version of this file spelt the line."""
     def word(m):
-        w = m.group(0)
-        low = w.lower()
-        if low in WORDS:
-            return WORDS[low]
-        return _rules(low)
-    return re.sub(r"[A-Za-z']+", word, text)
+        low = m.group(0).lower()
+        return WORDS[low] if low in WORDS else _rules(low)
+    return re.sub(r"[A-Za-z']+", word, odia.to_devanagari(text))
+
+
+def respelt(text):
+    """The line in Hindi script if it is now spelt differently than in the first version, else "". It is part of a saved clip's
+    name, so a clip with a wrongly read word is made again and every other clip is kept."""
+    new = to_devanagari(text)
+    return "" if new == first_version(text) else new
 
 
 if __name__ == "__main__":

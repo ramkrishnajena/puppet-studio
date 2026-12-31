@@ -102,7 +102,7 @@ def _voice(name, voices_dir):
         return v
 
 
-def speak(text, voice, out_path, voices_dir):
+def speak(text, voice, out_path, voices_dir, speed=1.0):
     """Make one voice clip as a WAV file. Returns its length in seconds."""
     if os.environ.get("PUPPET_FAKE_VOICE"):  # test mode: a beep instead of a voice
         run_ffmpeg(["-f", "lavfi", "-i", f"sine=frequency=440:duration={0.25 + 0.06 * len(text):.2f}", "-ar", "22050", out_path])
@@ -112,7 +112,11 @@ def speak(text, voice, out_path, voices_dir):
     v = _voice(voice, voices_dir)
     tmp = out_path + ".part"
     with wave.open(tmp, "wb") as wf:
-        v.synthesize_wav(text, wf)
+        if speed == 1:
+            v.synthesize_wav(text, wf)
+        else:
+            from piper import SynthesisConfig
+            v.synthesize_wav(text, wf, syn_config=SynthesisConfig(length_scale=(getattr(v.config, "length_scale", None) or 1.0) / speed))
     os.replace(tmp, out_path)
     return wav_seconds(out_path)
 

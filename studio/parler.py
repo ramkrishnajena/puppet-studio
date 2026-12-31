@@ -4,7 +4,8 @@ The tools live in their own folder (.venv-parler), because they need other versi
 The model runs in a helper program (parler_worker.py) that closes itself when it is not used for a while,
 so its memory comes back. Set it up with setup_parler.py, or the button in the Audio tab.
 
-A voice is written "parler:Divya" or "parler:Divya|buzurg aurat, dheere bolti hai".
+A voice is written "parler:Divya" or "parler:Divya|buzurg aurat, dheere bolti hai". How one line is spoken comes after ||,
+like "parler:Divya|buzurg aurat||gusse mein".
 """
 import hashlib
 import json
@@ -45,9 +46,21 @@ def available():
     return os.path.isfile(env_python()) and _ready() is not None
 
 
+def split_how(voice):
+    """"parler:Rohit|bhaari||Gusse  mein" -> ("parler:Rohit|bhaari", "gusse mein"). Works for every kind of voice."""
+    base, cut, how = voice.rpartition("||")
+    if not cut:
+        return voice, ""
+    return base, " ".join(how.lower().split())[:100]
+
+
+def with_how(voice, how):
+    return f"{voice}||{how}" if how else voice
+
+
 def split(voice):
     """"parler:divya| Buzurg  aurat " -> ("Divya", "buzurg aurat")"""
-    name, _, desc = voice[len("parler:"):].partition("|")
+    name, _, desc = split_how(voice)[0][len("parler:"):].partition("|")
     name = next((n for n in NAMES if n.lower() == name.strip().lower()), "Divya")
     return name, " ".join(desc.lower().split())[:300]
 
@@ -55,7 +68,7 @@ def split(voice):
 def clean(voice):
     """The same voice and description always give the same name, so a saved clip is found again."""
     name, desc = split(voice)
-    return f"parler:{name}" + (f"|{desc}" if desc else "")
+    return with_how(f"parler:{name}" + (f"|{desc}" if desc else ""), split_how(voice)[1])
 
 
 def spare(voice):
@@ -103,13 +116,59 @@ RULES = [  # (group, English, words). The first match in a group wins.
     ("gender", "female", r"aurat|mahila|ladki|dadi|nani|ma+n?|mummy|woman|female|girl|lady|औरत|लड़की|दादी"),
     ("gender", "male", r"a+dmi|mard|ladka|dada|nana|papa|man|male|boy|आदमी|लड़का|दादा"),
 ]
-RULES = [(g, e, re.compile(_B + w + _E)) for g, e, w in RULES]
+# more words for how one line is spoken. Not used for a character's description, so voices that are in use stay as they are
+HOW_RULES = [
+    ("volume", "loud", r"chee?kh\w*|shout\w*|scream\w*|yell\w*|चिल्ला\w*"),
+    ("volume", "whispering", r"kaan mein|फुसफुसा\w*"),
+    ("tone", "angry", r"angrily|furious\w*|chidh?\w*|chi[rd]\w*|jhalla\w*|irritated|annoyed"),
+    ("tone", "sad, tearful", r"rote|ro ro|ro (?:ke|kar)|ro rah[aei]|cry\w*|sobbing|tearful\w*|रोते"),
+    ("tone", "sad", r"sadly|dukh\w*|ni?ra+sh\w*|ma+yus\w*|disappointed|emotional|bhavuk\w*"),
+    ("tone", "scared, trembling", r"dar|darte|afraid|fearful\w*|terrified|nervous\w*|घबरा\w*"),
+    ("tone", "worried", r"pareshan\w*|chinta\w*|worried|anxious\w*|tension"),
+    ("tone", "surprised", r"ascharya\w*|shock\w*|surprise"),
+    ("tone", "very happy and excited", r"excitement|excitedly|utsa+h\w*|thrilled"),
+    ("tone", "happy, cheerful", r"happily|muskura\w*|smiling|laugh\w*|हँस\w*|हंस\w*"),
+    ("tone", "sarcastic, mocking", r"ta+na|ta+ne|vyang\w*|sarcas\w*|mocking\w*|chida+\w*|mazak uda\w*"),
+    ("tone", "shy, hesitant", r"sharma\w*|shy|jhijhak\w*|hichkich\w*|hesitant\w*"),
+    ("tone", "proud, confident", r"garv\w*|ghamand\w*|akad\w*|proud\w*|confident\w*|confidence"),
+    ("tone", "tired, weak", r"thak\w*|tired|weak\w*|kamzor\w*|sleepy|neend mein"),
+    ("tone", "pleading, desperate", r"gidgida\w*|vinti|minnat\w*|pleading\w*|begging|desperate\w*"),
+    ("tone", "mysterious, suspenseful", r"raaz\w*|rahasya\w*|myster\w*|suspense\w*"),
+    ("tone", "gentle, loving", r"gently|lovingly|romantic\w*|dula+r\w*"),
+    ("tone", "calm", r"calmly|a+ra+m"),
+    ("tone", "serious, commanding", r"seriously|sakhti|hukum\w*|dhamki\w*|threatening\w*|warning"),
+]
+RULES, HOW_RULES = ([(g, e, re.compile(_B + w + _E)) for g, e, w in rules] for rules in (RULES, HOW_RULES + RULES))
 NOT_BEFORE = re.compile(r"(?:^|\s)(?:not|no|bina|without)\s+(?:\w+\s+)?$")
 NOT_AFTER = re.compile(r"^\s+(?:awa+z\s+)?(?:nahi+n?|na|mat|नहीं)(?!\w)")
 SMALL = set("""a an the and or of in is with but very voice speaks speak speaking tone who he she her his at to
 hai hain ho hota hoti aur ya ki ka ke ko se me mein par jo jaise jaisi jaisa wala wali thoda thodi bahut bohot kaafi ekdam
-bolta bolti bolte bolo bole awaz awaaz awaj me ek uski uska nahi nahin mat na hua hui hue रहता है और की का के में से बोलती बोलता आवाज़ आवाज एक katha kathaa kahe kuhe kahanti loka swara re ru bhali tike""".split())
+bolta bolti bolte bolo bole awaz awaaz awaj me ek uski uska nahi nahin mat na hua hui hue रहता है और की का के में से बोलती बोलता आवाज़ आवाज एक kar karke hokar hoke maarte marte saath andaaz andaz lehje style very really katha kathaa kahe kuhe kahanti loka swara re ru bhali tike""".split())
 ENGLISH = {"voice", "speaks", "speaking", "speaker", "with", "tone", "the", "pitch", "pace", "accent", "slightly", "delivery"}
+
+
+def _read(desc, rules):
+    """What the words mean ({"tone": "angry"}), and the text that was not understood."""
+    got, left = {}, desc
+    for group, english, rx in rules:
+        for m in rx.finditer(desc):
+            left = left.replace(m.group(0), " ", 1)
+            if group not in got and not NOT_BEFORE.search(desc[:m.start()]) and not NOT_AFTER.search(desc[m.end():]):
+                if group == "pace" and got.get("volume") == "loud" and re.match(r"tez", m.group(0)) and \
+                        re.match(r"\s+awa+z", desc[m.end():]):
+                    continue  # "tez awaaz" is loud, not fast
+                got[group] = english
+    return got, left
+
+
+def _odd(left):
+    return list(dict.fromkeys(w for w in re.findall(r"[^\W\d_][\w\u0900-\u097f\u0b00-\u0b7f]*", left) if w not in SMALL))
+
+
+def delivery(how):
+    """How one line is spoken: {"tone": "angry", "volume": "loud", "pace": "fast"}, and the words that were not understood."""
+    got, left = _read(how.lower(), HOW_RULES)
+    return {k: v for k, v in got.items() if k in ("tone", "volume", "pace", "pitch")}, _odd(left)
 
 
 def describe(voice):
@@ -118,17 +177,12 @@ def describe(voice):
     female = NAMES[name] == "female"
     end = "The recording is of very high quality, with very clear audio, very close up and almost no background noise."
     words = re.findall(r"[^\W\d_][\w\u0900-\u097f\u0b00-\u0b7f]*", desc)
+    line, _ = delivery(split_how(voice)[1])
     if desc.isascii() and len(ENGLISH & set(words)) >= 2:  # already English: used as it is
-        return f"{name} speaks. {desc[0].upper() + desc[1:].rstrip('. ')}. {end}", ""
-    got, left = {}, desc
-    for group, english, rx in RULES:
-        for m in rx.finditer(desc):
-            left = left.replace(m.group(0), " ", 1)
-            if group not in got and not NOT_BEFORE.search(desc[:m.start()]) and not NOT_AFTER.search(desc[m.end():]):
-                if group == "pace" and got.get("volume") == "loud" and re.match(r"tez", m.group(0)) and \
-                        re.match(r"\s+awa+z", desc[m.end():]):
-                    continue  # "tez awaaz" is loud, not fast
-                got[group] = english
+        now = ", ".join(line[k] for k in ("tone", "volume", "pace", "pitch") if k in line)
+        return f"{name} speaks. {desc[0].upper() + desc[1:].rstrip('. ')}. {f'Right now the delivery is {now}. ' if now else ''}{end}", ""
+    got, left = _read(desc, RULES)
+    got.update(line)  # how this line is spoken wins over how the character normally speaks
     age = got.get("age")
     who = ""
     if age == "young child-like":
@@ -144,16 +198,16 @@ def describe(voice):
     tone = got.get("tone")
     adj.append("monotone" if tone == "monotone" else "expressive")
     adj = ", ".join(adj)
-    line = f"{name}{who} speaks {how} with {'an' if adj[0] in 'aeiou' else 'a'} {adj} voice"
+    said = f"{name}{who} speaks {how} with {'an' if adj[0] in 'aeiou' else 'a'} {adj} voice"
     if tone and tone != "monotone":
-        line += f" in {'an' if tone[0] in 'aeiou' else 'a'} {tone} tone"
+        said += f" in {'an' if tone[0] in 'aeiou' else 'a'} {tone} tone"
     hint = []
     if got.get("gender") and got["gender"] != NAMES[name]:
         hint.append(f"{name} is a {NAMES[name]} voice. For a {got['gender']} one pick {('Manas' if female else 'Debjani') if name in ODIA else 'Rohit or Aman' if female else 'Divya or Rani'}.")
-    odd = [w for w in re.findall(r"[^\W\d_][\w\u0900-\u097f\u0b00-\u0b7f]*", left) if w not in SMALL]
+    odd = _odd(left)
     if odd:
-        hint.append("Not understood, so left out: " + ", ".join(dict.fromkeys(odd)) + ".")
-    return f"{line}. {end}", " ".join(hint)
+        hint.append("Not understood, so left out: " + ", ".join(odd) + ".")
+    return f"{said}. {end}", " ".join(hint)
 
 
 # ---- the helper program ----
@@ -256,7 +310,7 @@ def speak(text, voice, out_path):
     global _used
     text = script_text(text, voice)
     caption, _ = describe(voice)
-    seed = int(hashlib.sha1(caption.encode("utf-8")).hexdigest()[:7], 16)  # one voice sounds the same in every line
+    seed = int(hashlib.sha1(describe(split_how(voice)[0])[0].encode("utf-8")).hexdigest()[:7], 16)  # one voice sounds the same in every line, also in an angry one
     with _lock:
         _used = time.time()
         _start()

@@ -14,11 +14,11 @@
       ],
       "script": [
         "Dadi: sit",
-        "Dadi: say Arre beta, sar bahut dard kar raha hai. 3s",
+        "Dadi (thak kar): say Arre beta, sar bahut dard kar raha hai. 3s",
         "+Dadi: sad 3s",
-        "Mummy: say Hey Bhagwan, dawai khatam ho gayi! 2.5s",
+        "Mummy (ghabra kar): say Hey Bhagwan, dawai khatam ho gayi! 2.5s",
         "+Mummy: surprised 2s",
-        "Rahul: say Main abhi lekar aata hoon! 2s",
+        "Rahul (jaldi): say Main abhi lekar aata hoon! 2s",
         "+Rahul: raise right arm 1.5s",
         "Rahul: run right 1.5s"
       ]
@@ -36,7 +36,7 @@
         "Rahul: ride Bike",
         "Bike: drive right 3s",
         "+Camera: follow Bike 1s",
-        "Rahul: say Dadi, bas paanch minute! 2s",
+        "Rahul (pyaar se): say Dadi, bas paanch minute! 2s",
         "Bike: drive right 2s",
         "Camera: reset 0.5s"
       ]
@@ -56,12 +56,12 @@
         "Car: drive left 1.5s",
         "+Dr Mehta: turn left",
         "+Rahul: turn right",
-        "Dr Mehta: say Arre Rahul, itni raat ko kahan? 2.5s",
-        "Rahul: say Doctor sahab, Dadi ke liye dawai chahiye! 3s",
+        "Dr Mehta (hairan): say Arre Rahul, itni raat ko kahan? 2.5s",
+        "Rahul (pareshan): say Doctor sahab, Dadi ke liye dawai chahiye! 3s",
         "+Rahul: sad 2.5s",
-        "Dr Mehta: say Chinta mat karo, meri car mein hai. Ye lo! 3s",
+        "Dr Mehta (shaant): say Chinta mat karo, meri car mein hai. Ye lo! 3s",
         "+Dr Mehta: point left 2s",
-        "Rahul: say Thank you Doctor sahab! 1.5s",
+        "Rahul (khush): say Thank you Doctor sahab! 1.5s",
         "Rahul: ride Bike",
         "Bike: drive left 1.5s",
         "+Dr Mehta: wave left 1.5s"
@@ -78,14 +78,14 @@
         { "character": "Mummy", "x": 20, "size": 100 }
       ],
       "script": [
-        "Rahul: say Dadi, ye lo dawai! 2s",
-        "Dadi: say Jeete raho beta, ab main theek hoon! 2.5s",
+        "Rahul (josh mein): say Dadi, ye lo dawai! 2s",
+        "Dadi (pyaar se): say Jeete raho beta, ab main theek hoon! 2.5s",
         "+Dadi: smile 2s",
         "Dadi: dance 3s",
         "+Rahul: clap 3s",
         "+Mummy: laugh 3s",
         "+FX: confetti 3s",
-        "Mummy: say Aap apni Dadi se kitna pyaar karte ho? Comment karo! 3s"
+        "Mummy (khush): say Aap apni Dadi se kitna pyaar karte ho? Comment karo! 3s"
       ],
       "sounds": [
         { "time": 5, "file": "cheer.wav", "volume": 0.6 }

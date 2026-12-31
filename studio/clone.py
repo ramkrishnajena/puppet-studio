@@ -80,7 +80,7 @@ def unload():
             torch.mps.empty_cache()
 
 
-def speak(text, ref_wav, out_path, language="hi", expressive=0.5):
+def speak(text, ref_wav, out_path, language="hi", expressive=0.5, cfg=0.5):
     """Make one clip in the voice of ref_wav (or in Chatterbox's own built-in voice when ref_wav is None). Returns seconds."""
     if language == "hi":
         text = to_devanagari(text)
@@ -88,9 +88,9 @@ def speak(text, ref_wav, out_path, language="hi", expressive=0.5):
     with _lock:
         if ref_wav:
             wav = m.generate(text, language_id=language, audio_prompt_path=ref_wav,
-                             exaggeration=float(expressive), cfg_weight=0.5)
+                             exaggeration=float(expressive), cfg_weight=float(cfg))
         else:
-            wav = m.generate(text, language_id=language, exaggeration=float(expressive), cfg_weight=0.5)
+            wav = m.generate(text, language_id=language, exaggeration=float(expressive), cfg_weight=float(cfg))
     data = wav.squeeze().detach().cpu().numpy()
     import numpy as np
     pcm = (np.clip(data, -1, 1) * 32767).astype("<i2").tobytes()

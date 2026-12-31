@@ -149,6 +149,8 @@ FX: confetti 3s
 
 IndicF5 ka setup ek baar hota hai, sirf Apple Silicon Mac par: https://huggingface.co/ai4bharat/IndicF5 par terms accept karo, phir page par **Set up IndicF5** dabao (ya `.venv/bin/python setup_indicf5.py`). Lagbhag 2 GB disk lagti hai. Tools `.venv-indicf5` folder mein jaate hain. Page par record ki hui clips `data/voice_test` mein rehti hain.
 
+Setup ke baad IndicF5 characters ko bhi de sakte ho: character ke Edit mein Voice = **Hindi, IndicF5 (copies a sample clip)**, phir clip aur uske shabd. Poori jaankari MOVES-GUIDE.md mein.
+
 IndicF5 AI4Bharat ka hai (MIT). Mac wala code indic-f5-mlx (Yogen Ghodke, MIT) aur f5-tts-mlx (Lucas Newman, MIT) par bana hai.
 
 ## Parler voices (Hindi: Rohit, Divya, Aman, Rani. Odia: Manas, Debjani)

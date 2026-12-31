@@ -54,6 +54,7 @@ Meera: nod 1s             <- uske baad Meera sar hilayegi
 | Move | Example |
 |---|---|
 | say | `Ravi: say Arre yaar, kya baat hai! 2s` |
+| say, bhaav ke saath | `Ravi (gusse mein): say Tum kahan the? 2s` (section 13 mein poora format) |
 
 Bubble dikhta hai, muh chalta hai, aur Prepare audio dabane par awaaz banti hai.
 Lambi line ke liye zyada time do (lagbhag 3-4 shabd = 1 second).
@@ -173,14 +174,44 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
   - 0 se 20 tak, 30, 40 … 100 aur 1000 ke number Odia mein padhe jaate hain. Baaki number shabdon mein likho.
   - Odia voice sirf Odia bolti hai, wo Hindi line ko Odia mein translate nahi karti. Dialogue Odia mein hi likho.
   - Setup na ho ya awaaz fail ho to line Hindi Piper voice padhti hai, aur app ye bata deta hai.
+- Roman se Hindi: Hindi voices ke liye app har Roman line ko pehle Hindi letters mein badalti hai (`surprise`, `bike`, `Bunty`, `gayab` jaise shabd aur aam English shabd bhi). Scripts Roman mein hi likho.
+  - Koi naya shabd ya naam galat bole to use Audio tab ke "Say it like" mein Hindi letters mein likho. Hamesha ke liye theek karna ho to `studio/hinglish_words.py` ki `WORDS` list mein `roman=हिंदी` jodo aur app dobara chalao.
+  - Roman mein `t` aur `d` do tarah ke hote hain (त/ट, द/ड/ड़), isliye list ke bahar ke shabd mein yahi galti sabse zyada ho sakti hai.
+  - Kisi line ke shabd ab alag padhe jaayenge to sirf wahi line Prepare audio mein "new" dikhegi aur dobara banegi. Baaki saved lines waisi hi rehti hain.
+  - `hi` line ya vaakya ke shuru mein "Hi" (hello) hai, beech mein "hi" (`main hi`).
 - Piper voices (Rohan, Pratham, Priyamvada): bina setup ke aur tez chalti hain, par thodi machine jaisi. 8 GB RAM wale Mac par natural awaaz ki har nayi line mein lagbhag 1 minute lagta hai.
 - Awaaz sunkar dekhna: character ke Edit mein Voice ke neeche "Try the voice" mein koi line likho aur "Listen" dabao. Jo voice upar chuni hai usi mein bolega, Save se pehle bhi.
   Voice badalkar phir Listen dabao to dono compare kar sakte ho. Rakhni ho to Save, warna Cancel. Ek baar bani line usi voice mein dobara turant chalti hai.
 - Voice test page: Audio tab mein "Open the voice test page", ya `http://127.0.0.1:8765/voice-test`. Ek line likho aur Rohit, Divya, Aman, Rani, IndicF5 aur Chatterbox mein sunkar compare karo. Isse kisi character ki voice nahi badalti.
+  - **Tone**: dropdown se bhaav chuno (jaise `Angry (gusse mein)`) aur Make dabao. Pehle "Normal" banao, phir doosra bhaav: har bhaav ka player voice ke card par rehta hai, to farak sun sakte ho. "Play all" sabko ek ke baad ek bajata hai. Bracket wale shabd hi script mein likhne hain. Parler mein farak sabse zyada, IndicF5 sirf tez ya dheere bolta hai.
   - "What the voices will read" mein line Hindi script mein dikhti hai. Galat shabd wahin theek karo, warna har voice galat padhegi. Number shabdon mein likho.
   - IndicF5 (MIT license, sirf Apple Silicon Mac) ek chhoti clip ki awaaz copy karta hai. Clip 5 se 12 second ki ho, aur uske shabd bilkul wahi likho jo clip mein bole hain. Sirf apni awaaz, ya jiski permission ho.
-  - IndicF5 abhi sirf is test page par hai, characters ke liye nahi.
+  - Clip ke shabd page Hindi script mein dikhata hai. Roman mein likho to "Change to Hindi letters" dabao (ya Make dabate hi badal jayega), phir clip sunkar galat shabd theek karo aur Make dobara dabao.
+  - Shabd clip ki lambai se bahut kam ya zyada hon to IndicF5 line nahi banata aur card par wajah likhta hai ("The words do not match the sample clip"). Clip mein jo bhi bola hai sab likho, ya doosri clip chuno. Ye jaanch sirf lambai dekhti hai, isliye ek-do galat shabd khud hi pakadne honge.
+  - Clip ke aage-peeche ki khamoshi aur lambe pause apne aap hat jaate hain (asli clip file nahi badalti). Bani hui line zyada khaali ho to app ek baar dobara banata hai, phir bhi khaali rahe to "Failed" dikhata hai.
+  - IndicF5 characters ke liye bhi hai, neeche dekho. Theek kiye hue shabd clip ke saath yaad rehte hain, aur agli baar wo clip chunne par khud aa jaate hain. Jo character us clip ko pehle se use kar raha hai, uske shabd uske Edit mein badlo.
   - Prepare audio chalte waqt ye page mat chalao, dono ek hi memory use karte hain.
+- **Line kaise bolni hai (bhaav):** naam ke baad bracket mein likho. Sirf wahi line waise bolegi, baaki lines character ki normal awaaz mein.
+  ```
+  Ravi (gusse mein): say Tum kahan the? 2s
+  Meera (dukhi, dheere): say Main thak gayi hoon. 3s
+  +Golu (phusphusa ke): say Chup! Koi aa raha hai. 2s
+  Ravi: say Theek hai, chalo. 2s
+  ```
+  - Bracket ke saath `say` chhod bhi sakte ho: `Ravi (gusse mein): Tum kahan the? 2s`. Line kisi move ke shabd (jaise look, run, jump) se shuru ho to `say` likhna zaroori hai.
+  - Bhaav: gusse mein, dukhi, rote hue, khush, hanste hue, josh mein, darte hue, ghabra kar, pareshan, hairan, pyaar se, sharma kar, taana maarte hue, garv se, thak kar, gidgida kar, shaant, gambhir, raaz bhari. English bhi chalta hai: angry, sad, happy, excited, scared, worried, sarcastic, tired.
+  - Raftaar aur zor: dheere, bahut dheere, jaldi, bahut tez, zor se, chilla kar, dheemi awaaz mein, phusphusa ke. Comma se jod sakte ho: `(gusse mein, zor se)`.
+  - Bracket ka shabd screen ke bubble mein nahi dikhta aur bola bhi nahi jaata. Jo shabd app na samjhe, use chhod kar note mein bata deta hai.
+  - Kaunsi voice kitna karti hai: **Parler** ko bhaav seedha bataya jaata hai, isliye bhaav ke liye yahi chuno. **Chatterbox** (natural aur "My voice") ko sirf itna pata chalta hai ki kitne josh ya kitni shaanti se bolna hai. **IndicF5 aur Piper** sirf raftaar badalte hain; IndicF5 ka bhaav uski sample clip se aata hai.
+  - Character ke "How this voice speaks" aur line ke bhaav mein takraav ho to line ka bhaav chalta hai.
+  - Sunkar dekhna: Edit ke "Try the voice" mein `(gusse mein) Tum kahan the?` likho aur Listen dabao. Audio tab ka Hear aur Prepare audio script se khud lete hain. Bhaav badloge to sirf wahi line nayi banegi.
+- `Hindi, IndicF5 (copies a sample clip)`: character ki awaaz ek chhoti clip jaisi (sirf Apple Silicon Mac, setup voice test page se). Purane characters apne aap isme nahi badalte, har character ke liye khud chuno.
+  - Character ke Edit mein `Voice` mein ise chuno. Phir `Sample clip` mein clip chuno: model ki apni example (ek aurat), "My voice" wali awaaz, ya voice test page par jodi hui clip. Clip wahin sun sakte ho.
+  - "Exactly what is said in the clip" mein clip ke saare shabd likho. Roman mein likhoge to Listen ya Save dabate hi Hindi letters mein badal kar rukta hai: galat shabd theek karo, phir button dobara dabao.
+  - Listen aur Prepare audio dono isme chalte hain, aur bani hui lines save rehti hain. Clip ya uske shabd badloge to us character ki lines nayi banengi.
+  - Jaanch wahi hai jo test page par hai: shabd clip ki lambai se match na karein to "Failed" aur wajah, khaali jagah apne aap hatti hai, kharab line ek baar dobara banti hai. Prepare audio mein Failed line khaali rehti hai aur button phir se dikhta hai.
+  - Final video banate waqt koi IndicF5 line fail ho to video nahi rukta: wo line normal Hindi voice bolti hai aur note mein wajah aati hai. IndicF5 ka setup na ho (jaise Windows par) to bhi normal voice bolti hai.
+  - Audio tab ki Voices list mein bhi har clip ke naam se milta hai. Custom voice delete karoge to use copy karne wale character normal voice par laut jaate hain.
 
 ## 14. Manifest: poori story ek file se
 
@@ -188,10 +219,14 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
 
 **Import:** Home page par "Import manifest" se naya project banta hai. Project ke andar Scenes tab mein "Import manifest" us project ke aakhir mein scenes jodta hai, purane scenes nahi badalte.
 Teen tarike: ek zip (manifest.json + images), ya manifest.json aur images ek saath select karke, ya sirf manifest.json. Sirf manifest.json chuno aur usme images ke naam hon to app khud un images ko maangta hai ("Choose pictures").
+Import se pehle page purana ho (app update hui par tab khula raha) to app "Reload the page" kehti hai: Cmd+R dabao aur dobara import karo. Script mein `[object Object]` dikhe to wajah yahi hai: wo project delete karo, page reload karo aur zip dobara import karo.
 **Play:** import ke baad "Play all scenes, one after another" apne aap on hota hai, to Play dabate hi saare scenes chalte hain. Drag ya Pose mode ke liye ise off karo.
 **Export:** Scenes tab mein "Export manifest". Project mein apni images hain to zip banti hai, warna .json file.
 
 Ready example: `stories/dadi-ki-dawai.zip` (4 scenes). Khuli files `stories/dadi-ki-dawai/` mein hain.
+`stories/` ki sabhi stories mein ab bhaav hai: `dadi-gayab`, `dadi-ki-dawai`, `band-ghar-ka-raaz`, `new-year-surprise`, `awaaz-test` aur `hindi-awaaz-test`.
+Bhaav wala example: `stories/new-year-surprise.zip` (3 scenes). Har dialogue mein bracket mein likha hai ki line kaise bolni hai, jaise `Bunty (dukhi): say Iss saal New Year akele? 2.5s`.
+Awaaz jaanchne ke liye: `stories/awaaz-test.zip` (1 scene, 7 chhoti-badi lines, bhaav ke saath). Ravi, Meera aur Priya apni saved voice mein bolte hain. Ye saaf sunai de par koi purani story nahi, to dikkat us story ke shabdon mein hai, voice mein nahi. Bina bhaav ke sunna ho to bracket hata do. Galat bola shabd Audio tab ke "Say it like" mein Hindi letters mein likhkar theek karo.
 
 ```json
 {
@@ -232,9 +267,27 @@ Ready example: `stories/dadi-ki-dawai.zip` (4 scenes). Khuli files `stories/dadi
 | cast: x | Jagah: 1 (left) se 100 (right). Na likho to khaali jagah |
 | cast: size | 20 se 300. Na likho to 100 |
 | cast: image, type, rolls | Apna prop: `"image": "thela.png"`, `"type": "prop"` ya `"vehicle"`, gol cheez ke liye `"rolls": true` |
-| script | Lines ki list, isi guide ke rules se |
+| script | Lines ki list, isi guide ke rules se. Har item seedhi line hai, ya `{ "line": ..., "voice_text": ... }` (neeche dekho) |
 | sounds | time (second), file, volume. File pehle se app mein honi chahiye |
 | say_like | Zaroori nahi. Bolne ka tarika: `{ "likhi line": "jaise bolna hai" }` |
+
+**Hindi voice text (`voice_text`), har line ke liye alag, zaroori nahi:**
+
+```json
+"script": [
+  { "line": "Golu: say Namaste Meera! 2s", "voice_text": "नमस्ते मीरा!" },
+  "Meera: say Kaise ho? 2s"
+]
+```
+
+- `line` wahi Roman line hai jo screen aur bubble mein dikhti hai. `voice_text` sirf voice padhti hai, seedha, bina Roman se Hindi badle. Bhaav (`Golu (khush): say ...`) pehle jaisa chalta hai.
+- `voice_text` na ho to line pehle ki tarah Roman se Hindi mein badalti hai.
+- `voice_text` mein sirf bola jaane wala hissa likho: naam, `say` aur time nahi.
+- Audio tab mein us line par "Hindi voice text is set" likha aata hai, Hindi letters nahi dikhte. "Remove Hindi voice text" se hatao, ya box mein naya likhkar badlo.
+- Script mein Roman line ke shabd badloge to purana `voice_text` us line par nahi lagta, aur line phir Roman se badalti hai.
+- Ek scene mein wahi line do baar ho to dono ka `voice_text` ek hi hota hai.
+- "Export manifest" ise saath le jaata hai.
+- Example: `stories/hindi-awaaz-test.zip` (1 scene, 7 lines, sab mein `voice_text` aur bhaav, jaise `Golu (khush): say Namaste Meera! 2s`; Golu, Meera aur Rahul).
 
 - Sirf `scenes` zaroori hai. Script mein likha saved character cast mein na ho to khud jud jaata hai.
 - Characters sirf naam se jaate hain, unki pictures aur awaaz manifest mein nahi hoti. Doosre computer par wo characters pehle se saved hone chahiye.

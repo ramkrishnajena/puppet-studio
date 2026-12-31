@@ -1,8 +1,8 @@
-"""IndicF5 (ai4bharat/IndicF5, MIT) for the voice test page: speaks in the voice of a short sample clip.
+"""IndicF5 (ai4bharat/IndicF5, MIT) for the voice test page and for characters: speaks in the voice of a short sample clip.
 
 Only on Macs with Apple Silicon. The tools live in .venv-indicf5, and the model runs in a helper program
 (indicf5_worker.py) that closes itself when it is not used. Set it up with setup_indicf5.py or the button on the page.
-No character uses this voice: it is only for comparing.
+A character's voice is written "f5:cv_ab12|what is said in that clip", see f5_split in run.py.
 """
 import hashlib
 import json
@@ -121,7 +121,7 @@ def _start():
     threading.Thread(target=_idle, args=(_proc,), daemon=True).start()
 
 
-def speak(text, ref_wav, ref_text, out_path):
+def speak(text, ref_wav, ref_text, out_path, speed=1.0):
     """Make one clip in the voice of ref_wav. ref_text is exactly what is said in it."""
     global _used
     pieces = []
@@ -132,7 +132,7 @@ def speak(text, ref_wav, ref_text, out_path):
     with _lock:
         _used = time.time()
         _start()
-        _proc.stdin.write(json.dumps({"text": pieces, "ref": os.path.abspath(ref_wav), "ref_text": ref_text, "seed": seed,
+        _proc.stdin.write(json.dumps({"text": pieces, "ref": os.path.abspath(ref_wav), "ref_text": ref_text, "seed": seed, "speed": speed,
                                       "out": os.path.abspath(out_path)}) + "\n")
         _proc.stdin.flush()
         try:
