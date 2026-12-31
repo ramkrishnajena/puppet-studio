@@ -97,39 +97,40 @@ Sound files that exist (use no others): `applause.wav` `boing.wav` `cheer.wav` `
 
 ### Characters
 
-These 29 characters are saved in the app. Pick from this list and write the name exactly. Use someone else only if the user asks for a new character (section 16) or tells you the name of one they already added.
+These 30 characters are saved in the app. Pick from this list and write the name exactly. Use someone else only if the user asks for a new character (section 16) or tells you the name of one they already added.
 
 | Name | Looks like | Good for |
 |---|---|---|
 | `Ravi` | young man, blue t-shirt | hero, everyman |
 | `Meera` | young woman, long hair, orange top, purple trousers | heroine, friend |
-| `Arjun` | man with a beard, blue shirt | husband, office man |
-| `Priya` | woman, long hair, yellow kurta, bindi | wife, sister |
-| `Rahul` | teenage boy, yellow hoodie, jeans | son, student |
-| `Papa` | man, moustache, blue checked shirt | father |
-| `Mummy` | woman, hair bun, purple sari | mother |
-| `Dadi` | old woman, white hair, glasses, green sari | grandmother |
-| `Kaka` | dark man, moustache, brown jacket, checked lungi | villager, uncle, dacoit |
-| `Sharma Uncle` | old bald man, glasses, white moustache, brown waistcoat | neighbour, grandfather |
-| `Verma Ji` | man, moustache, light blue shirt | neighbour, boss, clerk |
-| `Lala Ji` | man, white cap, moustache, yellow kurta | shopkeeper, rich man |
-| `Madam` | woman, glasses, teal kurta | teacher, officer |
-| `Dr Mehta` | man, glasses, white coat, tie | doctor, scientist |
-| `Inspector` | policeman, khaki uniform, cap | police |
-| `Don` | man, dark glasses, black jacket, red shirt | villain, thief, cool man |
-| `Meenu` | girl, hair bun, red dotted top | child |
-| `Pinky` | small girl, two ponytails, pink frock | child |
-| `Bunty` | boy, curly hair, orange checked shirt | child, naughty friend |
-| `Golu` | boy, red t-shirt, blue shorts | child, foodie |
-| `Chintu` | boy, spiky hair, green t-shirt | child, prankster |
-| `Tenali` | man, orange turban, thin curled moustache, tilak, maroon kurta with a cream shawl, cream dhoti | clever hero, court poet, Tenali Rama |
-| `Raja Krishnadev` | king, gold crown, big moustache, red and purple royal clothes, gold necklace | king, judge |
-| `Sharda` | woman, hair bun, bindi, gold earrings, green sari, red blouse | wife, village woman |
-| `Kallu` | thief, black eye mask, red dotted headscarf, stubble, grey and white striped shirt | thief, villain's helper |
-| `Mallu` | thief, black eye mask, spiky hair, small beard, green striped shirt | thief, silly partner of Kallu |
-| `Lakshman` | young man, hair in a top bun, tilak, gold earrings, orange robe, bead necklace | prince, young sage, loyal brother |
-| `Nidra Devi` | dark blue and blue top, dark blue lower clothes | any role that fits the look |
-| `Urmila` | pink top, pink lower clothes | any role that fits the look |
+| `Arjun` | man with a beard, blue shirt. Moving face | husband, office man |
+| `Priya` | woman, long hair, yellow kurta, bindi. Moving face | wife, sister |
+| `Rahul` | teenage boy, yellow hoodie, jeans. Moving face | son, student |
+| `Papa` | man, moustache, blue checked shirt. Moving face | father |
+| `Mummy` | woman, hair bun, purple sari. Moving face | mother |
+| `Dadi` | old woman, white hair, glasses, green sari. Moving face | grandmother |
+| `Kaka` | dark man, moustache, brown jacket, checked lungi. Moving face | villager, uncle, dacoit |
+| `Sharma Uncle` | old bald man, glasses, white moustache, brown waistcoat. Moving face | neighbour, grandfather |
+| `Verma Ji` | man, moustache, light blue shirt. Moving face | neighbour, boss, clerk |
+| `Lala Ji` | man, white cap, moustache, yellow kurta. Moving face | shopkeeper, rich man |
+| `Madam` | woman, glasses, teal kurta. Moving face | teacher, officer |
+| `Dr Mehta` | man, glasses, white coat, tie. Moving face | doctor, scientist |
+| `Inspector` | policeman, khaki uniform, cap. Moving face | police |
+| `Don` | man, dark glasses, black jacket, red shirt. Moving face | villain, thief, cool man |
+| `Meenu` | girl, hair bun, red dotted top. Moving face | child |
+| `Pinky` | small girl, two ponytails, pink frock. Moving face | child |
+| `Bunty` | boy, curly hair, orange checked shirt. Moving face | child, naughty friend |
+| `Golu` | boy, red t-shirt, blue shorts. Moving face | child, foodie |
+| `Chintu` | boy, spiky hair, green t-shirt. Moving face | child, prankster |
+| `Tenali` | man, orange turban, thin curled moustache, tilak, maroon kurta with a cream shawl, cream dhoti. Moving face | clever hero, court poet, Tenali Rama |
+| `Raja Krishnadev` | king, gold crown, big moustache, red and purple royal clothes, gold necklace. Moving face | king, judge |
+| `Sharda` | woman, hair bun, bindi, gold earrings, green sari, red blouse. Moving face | wife, village woman |
+| `Kallu` | thief, black eye mask, red dotted headscarf, stubble, grey and white striped shirt. Moving face | thief, villain's helper |
+| `Mallu` | thief, black eye mask, spiky hair, small beard, green striped shirt. Moving face | thief, silly partner of Kallu |
+| `Lakshman` | young man, hair in a top bun, tilak, gold earrings, orange robe, bead necklace. Moving face | prince, young sage, loyal brother |
+| `Nidra Devi` | dark blue and blue top, dark blue lower clothes. Moving face | any role that fits the look |
+| `Urmila` | pink top, pink lower clothes. Moving face | any role that fits the look |
+| `Gappu` | simple doodle boy, big round head, red woollen cap with pom-pom, teal egg body, thin stick arms and legs. Moving face | funny hero, greedy or unlucky friend, big feelings |
 
 - Give someone another name in the story with `"as"`: `{ "character": "Don", "as": "Chor", "x": 20 }`. Then the script uses **only** the new name: `Chor: run right 1s`.
 - Children (`Meenu`, `Pinky`, `Bunty`, `Golu`, `Chintu`): size 80 to 85. Adults: 100.
@@ -190,7 +191,7 @@ Work out where people end up: start x plus the distance. They stop at the edge.
 
 **Body** (work for every character): `jump` 0.9, `bounce` 2, `spin` 1.5, `sit` 0.6 (stays sitting until `stand`), `stand` 0.6, `wave right` 1.5, `raise arms` 1, `raise right arm` 1, `rotate right arm` 2, `clap` 1.5, `dance` 2, `bow` 1.2, `nod` 1, `shake head` 1, `shrug` 1.2, `tilt head left` 1, `scratch head` 1.5, `cross arms` 2, `hands on hips` 2, `point right` 1.5, `thumbs up` 1.5, `tense` 1.5, `shiver` 1.5, `laugh` 1.5, `snore` 3, `wait` 1. Where a side is shown, left or right both work.
 
-**Face**: `blink`, `wink left`, `close eyes`, `smile`, `frown`, `sad`, `surprised`, `angry`, `brows up`, `look left` (left, right, up, down). These show fully only on `Ravi` and `Meera`. The other 19 have painted faces, so show their feelings with the body: scared = `shiver`, angry = `hands on hips` or `point`, sad = `sad` (the head tilts), surprised = `jump`, thinking = `scratch head`.
+**Face**: `blink`, `wink left`, `close eyes`, `smile`, `frown`, `sad`, `surprised`, `angry`, `brows up`, `look left` (left, right, up, down). These show fully on `Ravi`, `Meera` and every character with "Moving face" in the table of section 4: their face also follows the `tone` while they speak. `Tenali` and `Inspector` show it with eyes and mouth only (the turban and the cap cover the brows), and `Don` with brows and mouth (dark glasses). A character without "Moving face" has a painted face. Body moves make every feeling stronger, and a painted face needs them: scared = `shiver`, angry = `hands on hips` or `point`, sad = `sad` (the head tilts), surprised = `jump`, thinking = `scratch head`.
 
 **Saved poses** (all except Ravi and Meera): `Dadi: pose namaste 1s`, `pose hands up`, `pose arms open`, `pose thinking`. The pose stays until `Dadi: pose reset`.
 
@@ -341,7 +342,7 @@ If you cannot run Python, go through the rules by hand with the same care.
 # build_zip.py: checks manifest.json, then makes the zip. Run: python build_zip.py story-name.zip [names of new characters]
 import json, os, re, sys, zipfile
 
-CHARS = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila""".lower().split("|") + [x.lower() for x in sys.argv[2:]]
+CHARS = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila|Gappu""".lower().split("|") + [x.lower() for x in sys.argv[2:]]
 BUILTIN = "bike cycle car ball circle box star".split()
 TRANS = "none fade black white zoom zoomout slide slideup wipe circle".split()
 SOUNDS = "applause boing cheer clap click countdown ding firecracker fireworks jump knock laugh party_horn pop punch rocket splash steps tada whoosh".split()
@@ -634,7 +635,8 @@ Only when the user asks for one. A character is **8 pictures and one json file i
 
 **Rules**
 - **Take a new name.** If the name is already in the app (section 4, or one the user added), the import replaces the pictures of that character.
-- The name comes from the file names: `robo_head.png` becomes `Robo`, `chhota_robo_head.png` becomes `Chhota Robo`. Small letters, `_` between words, no digits. The name must not have words like head, body, arm, hand, leg, foot, left, right, upper, lower, `l` or `r`.
+- The name comes from the file names: `robo_head.png` becomes `Robo`, `chhota_robo_head.png` becomes `Chhota Robo`. Small letters, `_` between words, no digits. The name must not have words like head, body, arm, hand, leg, foot, eyes, mouth, left, right, upper, lower, `l` or `r`.
+- Give every person, animal or robot that speaks a moving face.
 - An original design. Not a film, TV or cartoon character, and not a living person. People from history and folk tales (Tenali Rama, Akbar, Birbal) are fine with a design of your own.
 
 ### The zip
@@ -653,9 +655,38 @@ robo-character.zip
     └── robo_foot.png
 ```
 
+Face pictures (`robo_eyes_normal.png`, `robo_mouth_talk.png` ...) go in the same folder: see "The face pictures" below.
+
 One picture is used for both sides, and it is **not** mirrored. If the two sides differ, give both: `robo_left_hand.png` and `robo_right_hand.png` (json keys `hand_l` and `hand_r`). Left means the left side of the picture.
 
-All 8 are needed. The app draws a missing piece itself, in plain colours that do not match. There are no separate pictures for eyes, mouth or hair: they are painted on the head. So the face does not change and the mouth does not move. Feelings are shown with the body, as for the other characters with painted faces (section 6).
+All 8 are needed. The app draws a missing piece itself, in plain colours that do not match. **The face:** give the character face pictures (next part), so that it blinks, talks and shows feelings. Without them the face is painted on the head and never changes.
+
+**Simple doodle style** (big round head, egg body, stick arms and legs) works well: `head` with `s` 1.5, limbs as one thick line (about 20 px wide), `look` `"flat"`. `check_character.py` may then say that a limb looks thin: that is fine.
+
+### The face pictures
+
+Draw the `head` **without eyes and mouth**. Then draw the eyes and the mouths alone, each on a transparent canvas of **exactly the size of the head picture**, at the place where they belong on the face. The app lays them over the head. They need no entry in the json.
+
+| File | When the app shows it | Needed? |
+|---|---|---|
+| `robo_eyes_normal.png` | normally | yes |
+| `robo_eyes_closed.png` | `blink`, `close eyes`, `snore`, a wink, and a blink now and then by itself | yes |
+| `robo_eyes_happy.png` | `smile`, `thumbs up`, `clap`, `dance`, and tones like happy, excited, joking, proud, loving, relieved | should |
+| `robo_eyes_laugh.png` | `laugh`. Eyes shut tight, like > < | should |
+| `robo_eyes_surprised.png` | `surprised`, `brows up`, tones surprised, confused, curious | should |
+| `robo_eyes_angry.png` | `angry`, `frown`, tones angry, sarcastic. With eyebrows | should |
+| `robo_eyes_sad.png` | `sad`, tones sad, crying, tired, begging, shy | should |
+| `robo_eyes_scared.png` | `shiver`, `tense`, tones scared, worried, urgent | optional |
+| `robo_mouth_normal.png` | normally | yes |
+| `robo_mouth_talk.png` | while speaking, in turn with the mouth of the feeling | yes |
+| `robo_mouth_shout.png` | instead of talk when the tone has `loud` | optional |
+| `robo_mouth_happy.png`, `_laugh`, `_surprised`, `_angry`, `_sad`, `_scared` | together with the eyes of the same name | should |
+
+- Eyebrows belong to the eyes pictures. Use only these names.
+- A missing `laugh` uses `happy`, a missing `scared` uses `surprised`, a missing `shout` uses `talk`, everything else uses `normal`.
+- The two eyes stand left and right of the middle of the picture: for a wink the app closes one half.
+- Make the feelings very different from each other. They are small on a phone.
+- A one-picture character cannot have them.
 
 ### The pictures
 
@@ -663,7 +694,7 @@ PNG (or WEBP) with a **transparent** background. Use these canvas sizes and join
 
 | Piece | Canvas (px) | Joints: `[x, y]`, 0 to 1 from the left and top of the picture | Draw |
 |---|---|---|---|
-| `head` | 400 x 400 | `a` neck [0.5, 0.835] | face, hair, ears, hat. The chin is at about 84% of the height |
+| `head` | 400 x 400 | `a` neck [0.5, 0.835] | hair, ears, hat, nose, cheeks. No eyes and no mouth if you make face pictures. The chin is at about 84% of the height |
 | `body` | 300 x 450 | `a` neck [0.5, 0.0756], `b` middle of the hips [0.5, 0.9333], `sl` `sr` shoulders [0.1267, 0.1756] [0.8733, 0.1756], `hl` `hr` hips [0.3133, 0.9333] [0.6867, 0.9333] | neck, chest, belly, hips. No arms or legs |
 | `upperarm` | 84 x 242 | `a` shoulder [0.5, 0.149], `b` elbow [0.5, 0.851] | sleeve |
 | `forearm` | 74 x 219 | `a` elbow [0.5, 0.146], `b` wrist [0.5, 0.854] | no hand on it |
@@ -716,8 +747,19 @@ def head(box, dot):
     box(192, 40, 208, 90, GREY); dot(200, 34, 18, "#e94f37", 5)              # antenna
     box(44, 170, 80, 240, GREY, 12); box(320, 170, 356, 240, GREY, 12)       # ears
     box(64, 80, 336, 336, TEAL, 60); box(96, 130, 304, 270, "#12343b", 40)   # head and screen
-    for x in (156, 252): dot(x, 185, 24, "white"); dot(x + 7, 188, 12, "#12343b")   # looks a little to the right
-    box(150, 232, 250, 248, LIGHT, 8, 0)                                     # mouth
+# the face, on the same canvas as the head: robo_eyes_happy.png, robo_mouth_talk.png ...
+def eyes(r, look=(7, 3), brow=0, shut=0):
+    def f(box, dot):
+        for x, side in ((156, 1), (252, -1)):
+            if shut: box(x - 24, 182, x + 24, 192, LIGHT, 5, 0); continue
+            dot(x, 185, r, "white"); dot(x + look[0], 185 + look[1], 11, "#12343b")
+            for i in range(-26, 27, 2): brow and dot(x + i, 146 + side * i * brow, 5, LIGHT)
+    return f
+def mouth(w, h, bend=0):          # bend: + smiles, - is sad
+    def f(box, dot):
+        if bend: [dot(204 + i, 240 - bend * (i / w) ** 2, 6, LIGHT) for i in range(-w, w + 1, 2)]
+        else: box(204 - w, 238 - h, 204 + w, 238 + h, LIGHT, min(w, h), 0)
+    return f
 def body(box, dot):
     box(120, 6, 180, 70, GREY, 10); box(34, 44, 266, 440, TEAL, 46)          # neck, body
     box(80, 120, 220, 230, LIGHT, 18)
@@ -727,6 +769,8 @@ def hand(box, dot): box(18, 4, 72, 60, GREY, 14); dot(45, 66, 30, GREY, 5)
 def foot(box, dot): box(6, 6, 146, 80, "#e94f37", 26)
 
 pic("head", 400, 400, head); pic("body", 300, 450, body)
+for n, f in {"normal": eyes(24), "closed": eyes(0, shut=1), "happy": eyes(24, (0, -8)), "surprised": eyes(32, (0, 0)), "angry": eyes(20, brow=.4), "sad": eyes(22, (0, 9), brow=-.4)}.items(): pic("eyes_" + n, 400, 400, f)
+for n, f in {"normal": mouth(48, 6), "talk": mouth(26, 16), "shout": mouth(44, 22), "happy": mouth(50, 0, 26), "surprised": mouth(14, 18), "angry": mouth(30, 6), "sad": mouth(44, 0, -24)}.items(): pic("mouth_" + n, 400, 400, f)
 pic("upperarm", 84, 242, limb(84, 242, TEAL)); pic("forearm", 74, 219, limb(74, 219, GREY)); pic("hand", 90, 112, hand)
 pic("thigh", 94, 277, limb(94, 277, TEAL)); pic("shin", 84, 262, limb(84, 262, GREY)); pic("foot", 150, 84, foot)
 
@@ -756,7 +800,7 @@ print("Made the folder robo")
 Save as `check_character.py` next to the folder. Run `python check_character.py robo`.
 
 - `ERROR`: fix it and run again. `CHECK`: look at it.
-- It draws `robo/preview.png`, the pieces put together the way the app does it, in three poses. **Look at it**: no gaps at the elbows and knees, the head sits on the neck, the feet are on the ground.
+- It draws `robo/preview.png`, the pieces put together the way the app does it, in three poses, and with each feeling when there are face pictures. **Look at it**: no gaps at the elbows and knees, the head sits on the neck, the feet are on the ground.
 - Then it makes `robo-character.zip`. The preview is not in the zip.
 - It knows the characters that were in the app when the user gave you this file, not later ones. Ask the user if you are not sure that the name is free.
 
@@ -765,13 +809,15 @@ Save as `check_character.py` next to the folder. Run `python check_character.py 
 import json, math, os, re, sys, zipfile
 from PIL import Image
 
-TAKEN = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila
+TAKEN = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila|Gappu
 |Bike|Cycle|Car|Ball|Circle|Box|Star|Narrator|Sutradhar|Voiceover|Voice Over|Camera|FX""".replace("\n", "").lower().split("|")
-WORDS = """left right upper lower l r lft rgt lt rt head face body torso chest trunk arm arms upperarm bicep biceps forearm lowerarm hand hands palm fist
+WORDS = """left right upper lower l r lft rgt lt rt head face eyes mouth body torso chest trunk arm arms upperarm bicep biceps forearm lowerarm hand hands palm fist
 leg legs thigh thighs upperleg shin shins calf lowerleg foot feet shoe shoes""".split()
 NEED = {"head": "a", "body": "a b sl sr hl hr", "upperarm": "a b", "forearm": "a b", "hand": "a", "thigh": "a b", "shin": "a b", "foot": "a"}
 LENGTH = {"body": 120, "upperarm": 68, "forearm": 62, "thigh": 78, "shin": 76}   # how long the app draws joint a to joint b
-WIDTH = {"body": (55, 150), "upperarm": (14, 45), "forearm": (12, 42), "thigh": (16, 55), "shin": (14, 50)}
+WIDTH = {"body": (55, 150), "upperarm": (6, 45), "forearm": (6, 42), "thigh": (6, 55), "shin": (6, 50)}
+FEEL = "normal happy laugh surprised angry sad scared".split()
+FACES = ["eyes_" + x for x in FEEL + ["closed"]] + ["mouth_" + x for x in FEEL + ["talk", "shout"]]
 KEYS = "sL eL sR eR hL kL hR kR lean headTilt".split()
 bad, warn, ims, J = [], [], {}, {}
 folder = sys.argv[1].rstrip("/\\"); base = os.path.basename(os.path.abspath(folder)); name = base.replace("_", " ").title()
@@ -793,6 +839,12 @@ for z in pack.get("poses", []):
 
 for f in sorted(os.listdir(folder)):
     if f.startswith(".") or f in (base + ".json", "preview.png"): continue
+    g = re.fullmatch(re.escape(base) + "_(" + "|".join(FACES) + r")\.(png|webp)", f)
+    if g:   # eyes or a mouth: the same canvas as the head, nothing else on it
+        im = ims[g[1]] = Image.open(os.path.join(folder, f)).convert("RGBA"); box = im.getchannel("A").getbbox()
+        if not box: bad.append(f"{f}: the picture is empty")
+        elif (box[2] - box[0]) * (box[3] - box[1]) > im.width * im.height * .5: bad.append(f"{f}: only the eyes or the mouth, on a transparent background, not a whole face")
+        continue
     g = re.fullmatch(re.escape(base) + r"_(?:(left|right)_)?(" + "|".join(NEED) + r")\.(png|webp)", f)
     if not g: bad.append(f"{f}: name it like {base}_head.png or {base}_left_hand.png"); continue
     key = g[2] + ("_" + g[1][0] if g[1] else "")
@@ -823,8 +875,19 @@ if not bad or not any("joint" in b for b in bad):
 for p in NEED:
     if p not in ims and not (p + "_l" in ims and p + "_r" in ims): bad.append(f"the picture {base}_{p}.png is missing")
 
-def figure(v):   # puts the pieces together the way the app does
-    S, W, H = 1.3, 500, 620; out = Image.new("RGBA", (W, H), "#bfe3f7"); O = (W / 2, H - 50)
+faces = [k for k in ims if k in FACES]
+if faces:
+    for k in ("eyes_normal", "eyes_closed", "mouth_normal", "mouth_talk"):
+        if k not in ims: bad.append(f"the picture {base}_{k}.png is missing: a face needs it")
+    for k in faces:
+        if "head" in ims and ims[k].size != ims["head"].size: bad.append(f"{base}_{k}.png must be as big as the head picture, {ims['head'].size}")
+    for k in ("happy", "surprised", "angry", "sad"):
+        for t in ("eyes_", "mouth_"):
+            if t + k not in ims: warn.append(f"no {base}_{t}{k}.png: the normal one is shown for this feeling")
+else: warn.append("no eyes and mouth pictures: the face will never move")
+
+def figure(v, feel="normal"):   # puts the pieces together the way the app does
+    S, W, H = 1.3, 500, 700; out = Image.new("RGBA", (W, H), "#bfe3f7"); O = (W / 2, H - 50)
     get = lambda t, i: next(k for k in (t + "_" + "lr"[i], t) if k in ims)
     def put(key, A, P, k, a1=0, a2=0, wide=1, flip=1):   # the point A of the picture lands on P
         im = ims[key]; c1, s1, c2, s2 = math.cos(a1), math.sin(a1), math.cos(a2), math.sin(a2); k *= S; q = k * wide * flip
@@ -844,15 +907,17 @@ def figure(v):   # puts the pieces together the way the app does
     for i, n in enumerate(("sl", "sr")):
         a1 = v.get("sLsR"[i * 2:i * 2 + 2], 0); a2 = a1 + v.get("eLeR"[i * 2:i * 2 + 2], 0); P = spot(n); E = go(P, 68, a1); H1 = go(E, 62, a2)
         seg(get("forearm", i), E, H1); seg(get("upperarm", i), P, E); h = get("hand", i); put(h, J[h]["a"], H1, 36 * J[h].get("s", 1) / ims[h].width, 0, -a2)
-    put("head", J["head"]["a"], (0, neck - 6), 130 * J["head"].get("s", 1) / ims["head"].width, 0, v.get("headTilt", 0))
+    for key in ["head"] + [next((k for k in (t + feel, t + "normal") if k in ims), None) for t in ("eyes_", "mouth_")]:
+        if key: put(key, J["head"]["a"], (0, neck - 6), 130 * J["head"].get("s", 1) / ims["head"].width, 0, v.get("headTilt", 0))
     return out
 
 for x in warn: print("CHECK ", x)
 for x in bad: print("ERROR ", x)
 if bad: sys.exit("Fix every ERROR and run this again. No zip was made.")
 show = [{"sL": -.12, "eL": .1, "sR": .12, "eR": -.1, "hL": -.05, "hR": .05}, {"sL": -1.3, "eL": -1, "sR": .5, "eR": 1.4, "hL": -.5, "kL": .8, "hR": .3}, {"sL": -.3, "eL": 2.62, "sR": .3, "eR": -2.62}]
-sheet = Image.new("RGB", (1500, 620))
-for i, v in enumerate(show): sheet.paste(figure(v).convert("RGB"), (i * 500, 0))
+look = ["normal", "happy", "surprised", "angry", "sad", "scared", "laugh"] if faces else ["normal"] * 3
+sheet = Image.new("RGB", (500 * len(look), 700))
+for i, x in enumerate(look): sheet.paste(figure(show[i % 3], x).convert("RGB"), (i * 500, 0))
 sheet.save(os.path.join(folder, "preview.png")); out = base + "-character.zip"
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     for f in sorted(os.listdir(folder)):

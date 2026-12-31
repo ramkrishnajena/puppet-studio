@@ -308,7 +308,7 @@ const DEF={
     end:(s,a)=>({...s,facing:a.f}),run:(p,tl,d,s0,s1)=>{p.facing=lerp(s0.facing,s1.facing,ease(tl/d))}},
   nod:{d:1,help:'nod 1s',run:(p,tl,d)=>{p.nod=Math.max(0,Math.sin(tl*9))*9*env(tl,d)}},
   shake:{d:1,help:'shake head 1s',run:(p,tl,d)=>{p.shake=Math.sin(tl*14)*9*env(tl,d)}},
-  say:{d:2,help:'say Hello! 2s',parse:a=>{if(!a.length)throw'say needs some words';return{text:a.join(' ')}},run:(p,tl,d,s0,s1,a)=>{p.bubble=a.text;p.bubbleA=env(tl,d,.15);p.mouth=Math.max(p.mouth,(Math.sin(tl*17)*.5+.5)*env(tl,d,.1))}},
+  say:{d:2,help:'say Hello! 2s',parse:a=>{if(!a.length)throw'say needs some words';return{text:a.join(' ')}},run:(p,tl,d,s0,s1,a)=>{p.bubble=a.text;p.bubbleA=env(tl,d,.15);p.talk=1;if(!p.feel&&a.how)p.feel=howFeel(a.how);if(/loud|zor|chilla|shout/i.test(a.how||''))p.loud=1;p.mouth=Math.max(p.mouth,(Math.sin(tl*17)*.5+.5)*env(tl,d,.1))}},
   clap:{d:1.5,help:'clap 1.5s',run:(p,tl,d)=>{const w=env(tl,d),o=(Math.sin(tl*16)*.5+.5)*.45;p.bob+=o*4*w;
       mix(p,'sL',-.4,w);mix(p,'eL',2.3-o,w);mix(p,'sR',.4,w);mix(p,'eR',-(2.3-o),w);p.mouth=Math.max(p.mouth,.5*w)}},
   dance:{d:2,help:'dance 2s',run:(p,tl,d)=>{const w=env(tl,d),b=tl*7;p.bob+=Math.abs(Math.sin(b))*10*w;p.lean+=Math.sin(b/2)*.12*w;p.sway+=Math.sin(b)*.1*w;
@@ -494,7 +494,8 @@ function poseAt(who,T,c,seed=0){
     eyeL:1,eyeR:1,lookX:0,lookY:0,brow:0,browAng:0,smile:0,headTilt:0,shrug:0,zzz:0,zzzT:0,jitter:0,thumb:0};
   if(s.pose)Object.assign(p,s.pose);
   if(POSE_EDIT&&POSE_EDIT.who===who&&POSE_EDIT.comp===c){for(const l of c.lines)if(l.who===who&&l.name==='pose'&&l.start<=T&&T<l.start+l.dur)Object.assign(p,l.s1.pose||{});Object.assign(p,POSE_EDIT.vals)}
-  for(const l of c.lines)if(l.who===who&&T>=l.start&&T<l.start+l.dur&&l.def.run&&!(POSE_EDIT&&POSE_EDIT.who===who&&POSE_EDIT.comp===c&&l.name==='pose'))l.def.run(p,T-l.start,l.dur,l.s0,l.s1,l.args);
+  for(const l of c.lines)if(l.who===who&&T>=l.start&&T<l.start+l.dur&&l.def.run&&!(POSE_EDIT&&POSE_EDIT.who===who&&POSE_EDIT.comp===c&&l.name==='pose')){l.def.run(p,T-l.start,l.dur,l.s0,l.s1,l.args);const f=MOVEFEEL[l.name];if(f&&env(T-l.start,l.dur,.1)>.4)p.feel=f}
+  p.T=T+seed;
   p.jx=p.jitter?(Math.sin(T*47)+Math.sin(T*71))*p.jitter*2:0;
   const tgt=p.mountTarget||s.on,mk=p.mountK!==undefined?p.mountK:(s.on?1:0);
   if(tgt&&mk>0&&c.cast&&c.cast[tgt]&&tgt!==who){const pp=poseAt(tgt,T,c),sh=c.cast[tgt].ch.shape,st=SEAT[sh]||{seat:70,off:0},sz=(+c.cast[tgt].c.size||100)/100,f=fs(pp.facing);
@@ -509,6 +510,8 @@ function poseAt(who,T,c,seed=0){
 // ---------- images ----------
 const IMG={};let onImg=()=>{};
 function img(ref){if(!ref||!ref.url)return null;let i=IMG[ref.url];if(!i){i=IMG[ref.url]=new Image();i.onload=()=>onImg();i.src=ref.url}return i.complete&&i.naturalWidth?i:null}
+// asks for every picture of a project at once and tells how many are still loading, so no scene starts with a face missing
+function warm(p){let n=0;if(p)for(const r of[...(p.chars||[]).flatMap(c=>[c.img,...Object.values(c.parts||{})]),...(p.assets||[]).filter(a=>a.type!=='sound')])if(r&&r.url){img(r);if(!IMG[r.url].complete)n++}return n}
 
 // ---------- drawing ----------
 let cx;
@@ -601,6 +604,22 @@ function endPiece(ref,type,P,ang,flip){const im=img(ref);if(!im)return false;con
   cx.save();cx.translate(P[0],P[1]);if(type==='hand')cx.rotate(ang-Math.PI/2);else if(flip)cx.scale(-1,1);cx.scale(k,k);cx.drawImage(im,-a[0]*iw,-a[1]*ih);cx.restore();return true}
 function bodyMap(im,ref,q){const iw=im.naturalWidth,ih=im.naturalHeight,a=JP(ref,'body','a'),b=JP(ref,'body','b'),A=[a[0]*iw,a[1]*ih],B=[b[0]*iw,b[1]*ih],li=Math.hypot(B[0]-A[0],B[1]-A[1])||1,
   u=[(B[0]-A[0])/li,(B[1]-A[1])/li],d=[q[0]*iw-A[0],q[1]*ih-A[1]],t=d[0]*u[0]+d[1]*u[1],v=-d[0]*u[1]+d[1]*u[0],k=TOR/li;return[-v*k*pw(ref),-TOR+t*k]}
+// ---- face pictures: eyes and mouths on their own, drawn over a head without a face. Same canvas as the head picture ----
+const FEELS=['normal','happy','laugh','surprised','angry','sad','scared'],EYES=[...FEELS,'closed'],MOUTHS=[...FEELS,'talk','shout'];
+const FACEP=[...EYES.map(k=>['eyes_'+k,'Eyes: '+k]),...MOUTHS.map(k=>['mouth_'+k,'Mouth: '+k])],isFaceP=k=>FACEP.some(x=>x[0]===k);
+// a feeling without its own picture uses the next one in its row
+const FEELNEXT={laugh:['happy'],scared:['surprised'],shout:['talk'],surprised:[],happy:[],angry:[],sad:[],closed:[],talk:[]};
+const MOVEFEEL={smile:'happy',thumbs:'happy',dance:'happy',clap:'happy',laugh:'laugh',surprised:'surprised',brows:'surprised',angry:'angry',frown:'angry',sad:'sad',tense:'scared',shiver:'scared'};
+// the tone of a line, English or Hinglish, picks the face while it is spoken
+const HOWFEEL=[['happy',/excit|happy|cheer|lov|jok|proud|reliev|khush|josh|mazaa?k|pyaa?r|garv|raahat/],['surprised',/surpris|confus|curious|hairan|uljhan|utsuk/],['angry',/angry|sarcas|gus+[ea]|taana/],['scared',/scare|worr|urgent|dar+te|pareshan|hadbadi/],['sad',/sad|cry|tired|beg|shy|dukhi|rote|thak|gidgida|sharma/]];
+function howFeel(how){for(const w of String(how).toLowerCase().split(/[,;]/)){const f=HOWFEEL.find(x=>x[1].test(w));if(f)return f[0]}return null}
+function facePick(P,t,k){for(const x of[k,...(FEELNEXT[k]||[]),'normal']){const r=P[t+'_'+x];if(r&&img(r))return img(r)}return null}
+function drawFacePics(P,p,x,y,w,h){for(const [k] of FACEP)if(P[k])img(P[k]);  // ask for all of them early, so none is missing when it is needed
+  const feel=p.feel||'normal',flip=p.facing<-.05,T=p.T||0,shut=v=>v<.4&&feel!=='laugh';let L=shut(p.eyeL),R=shut(p.eyeR);if(flip)[L,R]=[R,L];
+  if(!p.feel&&T%3.7>3.57)L=R=true;  // a blink now and then
+  const ex=(p.lookX||0)*(flip?-1:1)*w*.03,ey=(p.lookY||0)*w*.02,eye=(k,part)=>{const im=facePick(P,'eyes',k);if(!im)return;if(part){cx.save();cx.beginPath();cx.rect(part<0?x-w:x+w/2,y-h,w*1.5,h*3);cx.clip()}cx.drawImage(im,x+ex,y+ey,w,h);if(part)cx.restore()};
+  if(L===R)eye(L?'closed':feel);else{eye(L?'closed':feel,-1);eye(R?'closed':feel,1)}
+  const open=p.mouth>.35,m=facePick(P,'mouth',p.talk?(open?(p.loud?'shout':'talk'):feel==='surprised'||feel==='laugh'?'normal':feel):p.feel?feel:open?'talk':'normal');if(m)cx.drawImage(m,x,y,w,h)}
 function drawRig(ch,p){
   const col={...RIGDEF,...(ch.colors||{})},P=ch.kind==='parts'?ch.parts||{}:{};
   const bRef=P.body&&img(P.body)?P.body:null,iBody=bRef&&img(bRef),hRef=P.head&&img(P.head)?P.head:null,iHead=hRef&&img(hRef);
@@ -645,8 +664,8 @@ function drawRig(ch,p){
       if(hd)endPiece(hd,'hand',Hh,Math.atan2(hy-ey,hx-ex));else if(!lower)hand()}
     if(side>0&&p.thumb>.3){cx.fillStyle=col.skin;cx.save();cx.translate(hx,hy);cx.rotate(a2+Math.PI);rr(-4,-26,9,20,4);cx.fill();cx.restore()}}
   cx.save();cx.translate(headX,headY+(p.shrug||0)*.4);cx.rotate(lean*.6+p.shake*.004+(p.headTilt||0));
-  if(iHead&&hRef.j){const a=JP(hRef,'head','a'),w=130*pw(hRef),h=w*iHead.naturalHeight/iHead.naturalWidth,top=52-a[1]*h;cx.save();if(p.facing<-.05)cx.scale(-1,1);cx.drawImage(iHead,-a[0]*w,top+p.nod*.5,w,h);cx.restore();cx.restore();return{x:headX,y:headY+top}}
-  if(iHead){const w=130,h=w*iHead.naturalHeight/iHead.naturalWidth;cx.save();if(p.facing<-.05)cx.scale(-1,1);cx.drawImage(iHead,-w/2,-h/2+p.nod*.5,w,h);cx.restore();cx.restore();return{x:headX,y:headY-h/2}}
+  if(iHead&&hRef.j){const a=JP(hRef,'head','a'),w=130*pw(hRef),h=w*iHead.naturalHeight/iHead.naturalWidth,top=52-a[1]*h;cx.save();if(p.facing<-.05)cx.scale(-1,1);cx.drawImage(iHead,-a[0]*w,top+p.nod*.5,w,h);drawFacePics(P,p,-a[0]*w,top+p.nod*.5,w,h);cx.restore();cx.restore();return{x:headX,y:headY+top}}
+  if(iHead){const w=130,h=w*iHead.naturalHeight/iHead.naturalWidth;cx.save();if(p.facing<-.05)cx.scale(-1,1);cx.drawImage(iHead,-w/2,-h/2+p.nod*.5,w,h);drawFacePics(P,p,-w/2,-h/2+p.nod*.5,w,h);cx.restore();cx.restore();return{x:headX,y:headY-h/2}}
   cx.fillStyle=col.skin;cx.beginPath();cx.arc(0,0,50,0,7);cx.fill();
   const f=p.facing*14+p.shake,ny=p.nod+(p.lookY||0)*2;
   cx.beginPath();cx.ellipse(-50+(p.facing<0?6:0),4,9,13,0,0,7);cx.ellipse(50-(p.facing>0?6:0),4,9,13,0,0,7);cx.fill();
@@ -961,7 +980,10 @@ function libSync(){for(const p of S.projects){let changed=0;
 // ----- import many characters from a folder or a zip -----
 const PWORDS={upperarm:['upperarm','bicep','biceps'],forearm:['forearm','lowerarm'],hand:['hand','hands','palm','fist'],arm:['arm','arms'],thigh:['thigh','thighs','upperleg'],
   shin:['shin','shins','calf','lowerleg'],foot:['foot','feet','shoe','shoes'],leg:['leg','legs'],head:['head','face'],body:['body','torso','chest','trunk']};
-function partOf(base){let t=base.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+// "gappu_eyes_happy" or "gappu_mouth_talk": a face picture
+function faceOf(base){const m=/^(?:(.*?)[^a-z0-9]+)?(eyes|mouth)[^a-z0-9]+([a-z]+)$/i.exec(base);if(!m)return null;const key=(m[2]+'_'+m[3]).toLowerCase();
+  return isFaceP(key)?{type:'face',key,prefix:(m[1]||'').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join(' ')}:null}
+function partOf(base){const fp=faceOf(base);if(fp)return fp;let t=base.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   t=t.flatMap(x=>{for(const pre of['left','right','upper','lower'])if(x.startsWith(pre)&&x.length>pre.length+1)return[pre,x.slice(pre.length)];return[x]});
   const at=w=>t.indexOf(w),any=ws=>{let b=-1;for(const w of ws){const i=at(w);if(i>=0&&(b<0||i<b))b=i}return b},up=at('upper'),lo=at('lower');
   const two=(i,a,b)=>i>=0?i:(a>=0&&b>=0?Math.min(a,b):-1);
@@ -990,6 +1012,7 @@ function groupChars(items){const G=new Map(),packs=new Map();
     if(!G.has(key))G.set(key,{name,folder,parts:{},singles:[]});const g=G.get(key);
     if(info.type){if(!g.parts[info.key])g.parts[info.key]=it.ref}else g.singles.push({base,ref:it.ref})}
   const out=[];for(const g of G.values()){const pk=packs.get(g.folder)||[],mine=pk.find(x=>x.base.replace(/[^a-z0-9]+/g,' ').trim()===String(g.name).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim())||(pk.length===1?pk[0]:null);
+    if(Object.keys(g.parts).length&&Object.keys(g.parts).every(isFaceP))continue;  // a face needs a head
     if(Object.keys(g.parts).length)out.push({name:nice(g.name),kind:'parts',parts:g.parts,pack:mine&&cleanPack(mine.pack)});
     else for(const sg of g.singles)out.push({name:nice(g.singles.length>1||!g.name?sg.base:g.name),kind:'image',img:sg.ref})}
   // pictures with no part name that sit next to part pictures (like a preview) are left out
@@ -1049,8 +1072,8 @@ function thumbs(){document.querySelectorAll('canvas[data-thumb]').forEach(c=>{co
 onImg=()=>{if(S.tab==='assets'&&S.view==='project')thumbs();if($('ed-prev')&&edit)edPreview()};
 // ----- character editor: pieces, joint marks and saved poses -----
 const PIECES=[['head','Head'],['body','Body'],['arm','Whole arm'],['upperarm','Upper arm'],['forearm','Forearm'],['hand','Hand'],['leg','Whole leg'],['thigh','Thigh'],['shin','Shin (lower leg)'],['foot','Foot']];
-const pieceName=k=>{const t=ptype(k);return((PIECES.find(x=>x[0]===t)||[0,t])[1])+(k.endsWith('_l')?' (left)':k.endsWith('_r')?' (right)':'')};
-const pieceOrder=(a,b)=>PIECES.findIndex(x=>x[0]===ptype(a))-PIECES.findIndex(x=>x[0]===ptype(b))||a.localeCompare(b);
+const pieceName=k=>{const t=ptype(k),fp=FACEP.find(x=>x[0]===k);if(fp)return fp[1];return((PIECES.find(x=>x[0]===t)||[0,t])[1])+(k.endsWith('_l')?' (left)':k.endsWith('_r')?' (right)':'')};
+const pieceRank=k=>{const i=PIECES.findIndex(x=>x[0]===ptype(k));return i<0?99:i},pieceOrder=(a,b)=>pieceRank(a)-pieceRank(b)||a.localeCompare(b);
 const JNAMES={head:[['a','Neck (where the head joins)']],body:[['a','Neck'],['b','Hip (middle)'],['sl','Left shoulder'],['sr','Right shoulder'],['hl','Left hip'],['hr','Right hip']],
   arm:[['a','Shoulder'],['b','Elbow'],['c','Wrist']],leg:[['a','Hip'],['b','Knee'],['c','Ankle']],upperarm:[['a','Shoulder'],['b','Elbow']],forearm:[['a','Elbow'],['b','Wrist']],
   thigh:[['a','Hip'],['b','Knee']],shin:[['a','Knee'],['b','Ankle']],hand:[['a','Wrist']],foot:[['a','Ankle']]};
@@ -1071,7 +1094,7 @@ function edDraw(){const c=$('ed-prev');if(!c||!edit)return;const posing=S.edPose
   if(jed)drawJed()}
 const cpt=(c,e)=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/(r.width||c.width),y:(e.clientY-r.top)*c.height/(r.height||c.height)}};
 function pcList(){const el=$('pc-list');if(!el)return;const ks=Object.keys(edit.parts).filter(k=>edit.parts[k]).sort(pieceOrder);
-  el.innerHTML=ks.length?ks.map(k=>`<div class="prow"><img class="thumb" src="${esc(edit.parts[k].url)}" alt=""><span class="pname">${esc(pieceName(k))}${edit.parts[k].j?'<small>joints marked</small>':''}</span><button class="small" data-act="pjoint" data-id="${esc(k)}">Mark joints</button><button class="small danger" data-act="pdel" data-id="${esc(k)}" aria-label="Remove ${esc(pieceName(k))}">✕</button></div>`).join(''):'<p class="hint">No pictures yet. Pick a piece, then choose its picture.</p>'}
+  el.innerHTML=ks.length?ks.map(k=>`<div class="prow"><img class="thumb" src="${esc(edit.parts[k].url)}" alt=""><span class="pname">${esc(pieceName(k))}${edit.parts[k].j?'<small>joints marked</small>':''}</span>${isFaceP(k)?'':`<button class="small" data-act="pjoint" data-id="${esc(k)}">Mark joints</button>`}<button class="small danger" data-act="pdel" data-id="${esc(k)}" aria-label="Remove ${esc(pieceName(k))}">✕</button></div>`).join(''):'<p class="hint">No pictures yet. Pick a piece, then choose its picture.</p>'}
 function openJed(key){const ref=edit.parts[key];if(!ref)return;const t=ptype(key);ref.j=ref.j||{};if((t==='arm'||t==='leg')&&!ref.j.mode)ref.j.mode='one';jed={key,t,drag:null};
   const box=$('jed'),lim=t==='arm'||t==='leg';box.hidden=false;
   box.innerHTML=`<h3>Mark joints: ${esc(pieceName(key))}</h3><p class="hint" style="margin-top:0">Drag each dot onto its spot on the picture. The preview bends at these points.</p>
@@ -1119,11 +1142,11 @@ function openEditor(ch){
       <label>Image faces<select id="ed-faces">${['right','left','front'].map(f=>`<option${(edit.faces||'right')===f?' selected':''}>${f}</option>`).join('')}</select></label></div>
       <p class="hint">A PNG with a see-through background looks best. It flips when the character turns.</p></div>
     <div id="ed-parts" ${k==='parts'?'':'hidden'}><h3 style="margin-top:0">Body part pictures</h3>
-      <div class="flex"><label>Piece<select id="pc-type">${PIECES.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>
+      <div class="flex"><label>Piece<select id="pc-type">${PIECES.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}<optgroup label="Face pictures">${FACEP.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</optgroup></select></label>
         <label>Side<select id="pc-side"><option value="">Both sides</option><option value="_l">Left only</option><option value="_r">Right only</option></select></label>
         <label class="btn ghost">Choose picture<input type="file" accept="image/*" id="pc-file" hidden></label></div>
       <div class="plist" id="pc-list"></div>
-      <p class="hint">Easiest: head, body, arm and leg. For an arm or leg picture that shows the whole limb, press Mark joints and pick "cut at the elbow" (or knee). You can also add separate upper arm, forearm, hand, thigh, shin and foot pictures, and left or right ones. Left and right mean the sides of the screen.</p>
+      <p class="hint">Easiest: head, body, arm and leg. For an arm or leg picture that shows the whole limb, press Mark joints and pick "cut at the elbow" (or knee). You can also add separate upper arm, forearm, hand, thigh, shin and foot pictures, and left or right ones. Left and right mean the sides of the screen. <b>A face that moves:</b> use a head picture without eyes and mouth, and add eyes and mouth pictures of the same size as the head picture. Normal, closed eyes and a talking mouth are enough to start.</p>
       <div id="jed" class="jed" hidden></div></div>
     ${k!=='image'?`<details class="fold" id="ed-poses"${S.edPoseOpen?' open':''}><summary><b>Poses</b><span class="sum">${edit.poses.length} saved</span></summary>
       <p class="hint" style="margin-top:4px">Drag the dots on the picture or move the sliders, then name the pose and save it. In a script, write <b>${esc(edit.name)}: pose hands up</b>, or just <b>${esc(edit.name)}: hands up</b>.</p>
@@ -1160,7 +1183,7 @@ function openEditor(ch){
   const lg=$('ed-long');if(lg)lg.onchange=e=>{edit.colors.long=e.target.checked;edPreview()};
   const fa=$('ed-faces');if(fa)fa.onchange=e=>{edit.faces=e.target.value;edPreview()};
   const fi=$('ed-file');if(fi)fi.onchange=async e=>{const f=e.target.files[0];if(!f)return;toast('Uploading…');const r=await upload(f);if(r){edit.img=r;toast('Uploaded');edPreview()}};
-  const pf=$('pc-file');if(pf)pf.onchange=async e=>{const f=e.target.files[0];if(!f)return;const key=$('pc-type').value+$('pc-side').value;toast('Uploading…');const r=await upload(f);e.target.value='';
+  const pf=$('pc-file');if(pf)pf.onchange=async e=>{const f=e.target.files[0];if(!f)return;const pt=$('pc-type').value,key=isFaceP(pt)?pt:pt+$('pc-side').value;toast('Uploading…');const r=await upload(f);e.target.value='';
     if(r){edit.parts[key]=r;toast('Added '+pieceName(key));pcList();edPreview();if(['arm','leg'].includes(ptype(key)))openJed(key)}};
   m.querySelectorAll('[data-pz]').forEach(r=>r.oninput=()=>{edPose[r.dataset.pz]=+r.value;edPreview()});
   const ps=$('ed-poses');if(ps)ps.ontoggle=()=>{S.edPoseOpen=ps.open;edPreview()};
@@ -1237,7 +1260,7 @@ function tabScenes(){
       <p class="hint">To set how a line is spoken, write it after the name: <b>Name (gusse mein): say Tum kahan the? 2s</b>. Also dukhi, khush, darte hue, phusphusa ke, dheere, jaldi, or English words like excited, urgent, surprised, scared, calm. In a manifest.json this is the "tone" of the line. It works in every voice.</p>
       <p class="hint"><b>Narrator:</b> lines are a voice over the video, and need no character: <b>Narrator: Ek gaon mein Ravi rehta tha.</b> The moves below it play while the narrator talks, and the scene lasts until the narrator is done. <b>Narrator: wait 1s</b> holds the moves until then. Pick the voice in the Audio tab.</p>
       <p class="hint"><b>Camera:</b> lines move the view: zoom in on Name, zoom 2, zoom out, pan left, follow Name, shake, reset. <b>FX:</b> lines add screen effects.</p>
-      <p class="hint">Saved poses: <b>Name: pose hands up</b>. Make them in Characters, Edit, Poses, or with Pose mode under the stage. Face moves change the drawn cartoon face; on an uploaded head picture only tilt, tense, shiver, shrug, laugh and snore show.</p></details></div>
+      <p class="hint">Saved poses: <b>Name: pose hands up</b>. Make them in Characters, Edit, Poses, or with Pose mode under the stage. Face moves change the drawn cartoon face; and characters with their own eyes and mouth pictures. On a head picture with a painted face only tilt, tense, shiver, shrug, laugh and snore show.</p></details></div>
    </div></div>`;
   const f=$('f-setup');f.ontoggle=()=>{S.fold.setup=f.open};
   $('s-name').oninput=e=>{sc.name=e.target.value;save(p);const b=document.querySelector(`[data-act=pick][data-id="${CSS.escape(sc.id)}"] .st`);if(b)b.textContent=sc.name};
@@ -1502,7 +1525,7 @@ function startAudio(T){stopAudio();const ctx=AUD.ctx;if(!ctx||!LOCAL)return;if($
     if(x.start>=T)src.start(now+(x.start-T));else src.start(now,T-x.start);AUD.srcs.push(src)}
   AUD.on=true;AUD.t0=T;AUD.a0=now}
 let raf=0,last=0;
-function startStage(scenes,auto){
+function startStage(scenes,auto){warm(cur());
   const p=cur(),c=$('stage');const [w,h]=dims(p.aspect);c.width=w;c.height=h;
   player={scenes,t:0,playing:!!auto,segs:[],total:0,ctx:c.getContext('2d'),canvas:c,rec:null};AUD.asked.clear();rebuild(true);
   $('play').onclick=()=>{if(player.rec)return;if(!player.playing&&player.t>=player.total)player.t=0;player.playing=!player.playing;if(player.playing)ensureCtx()};
@@ -1746,8 +1769,10 @@ function tabExport(){
 }
 async function copy(text,el,ok){try{await navigator.clipboard.writeText(text);el.textContent=ok}catch(e){el.textContent='Copy was blocked here. Select the text and copy it by hand.'}}
 function pickMime(snd){const M=window.MediaRecorder;if(!M)return null;for(const m of[...(snd?['video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus']:[]),'video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'])if(M.isTypeSupported&&M.isTypeSupported(m))return m;return''}
-let recAnyway=0;
+let recAnyway=0,recWait=0;
 function startRec(){
+  if(warm(cur())&&$('x-msg')){recWait=recWait||Date.now();if(Date.now()-recWait<15000){ensureCtx();$('x-rec').disabled=true;$('x-msg').textContent='Loading the pictures…';setTimeout(()=>{if($('x-msg'))startRec();else recWait=0},150);return}}
+  recWait=0;if($('x-rec'))$('x-rec').disabled=false;
   const msg=$('x-msg'),wait=LOCAL&&narrMissing(cur(),player.scenes).length;ensureCtx();
   if(wait&&Date.now()-recAnyway>60000){recAnyway=Date.now();msg.textContent=`${wait} spoken line${wait>1?'s have':' has'} no voice yet, so the scenes do not know how long to wait and voices may overlap. Press Prepare audio under the picture first, then Record. To record anyway, press Record again.`;return}recAnyway=0;const withSnd=!!(LOCAL&&AUD.dest&&AUD.buf.size&&(!$('snd-on')||$('snd-on').checked)),mime=pickMime(withSnd);
   if(mime===null||!player.canvas.captureStream){msg.textContent='This browser cannot record. Try Chrome or Edge on a computer.';return}

@@ -86,6 +86,8 @@ def looks(ch, uploads):
                 bits.append(colour(*bytes.fromhex(m[1])) + " " + word)
         text = ", ".join((["long hair"] if c.get("long") else []) + bits)
     text = text or "added by the user"
+    if kind == "parts" and isinstance(ch.get("parts"), dict) and ch["parts"].get("eyes_normal"):
+        text += ". Moving face"
     if kind == "image":
         text += ". One picture: moves as a whole, no arms, legs or poses"
     return text

@@ -108,8 +108,24 @@ Ravi: look down 1s
 | shiver | `Ravi: shiver 1.5s` |
 | snore | `Ravi: snore 3s` (Zzz ke saath) |
 
-Note: jin characters ka head ek picture hai (jaise Arjun, Priya), unke chehre par
+Ye moves Ravi, Meera aur **chalte chehre wale characters** par poore dikhte hain. App ke saare purane characters
+(Arjun, Dadi, Golu, Tenali, Urmila aur baaki, kul 27) aur Gappu ka chehra ab chalta hai. Unka normal chehra pehle jaisa hi hai.
+Tenali aur Inspector ki bhaunh pagdi aur topi ke neeche hai, isliye wahan sirf aankhein aur muh badalte hain. Don ke kaale chashme ke
+peeche aankhein nahi dikhti, uski bhaunh aur muh badalte hain.
+Jis naye character ka chehra sir ki picture mein hi bana ho (aankh-muh ki alag pictures na hon), uske chehre par
 blink/smile/frown jaise moves nahi dikhte. Tilt, shrug, laugh, haath-pair wale moves chalte hain.
+
+**Chalta chehra (naye characters ke liye):** sir ki picture bina aankh aur muh ke banao, aur aankhein aur muh alag pictures mein, sir ki picture jitne hi canvas par, transparent background.
+
+- Aankhein: `naam_eyes_normal.png`, `_closed`, `_happy`, `_laugh`, `_surprised`, `_angry`, `_sad`, `_scared`
+- Muh: `naam_mouth_normal.png`, `_talk`, `_shout`, `_happy`, `_laugh`, `_surprised`, `_angry`, `_sad`, `_scared`
+- Zaroori: `eyes_normal`, `eyes_closed`, `mouth_normal`, `mouth_talk`. Baaki na hon to milta-julta ya normal chehra dikhta hai.
+- Bolte waqt muh khud chalta hai, aur line ka bhaav (`tone`) chehra chunta hai: happy, excited, joking = `happy`; surprised, confused = `surprised`; angry = `angry`; sad, crying = `sad`; scared, worried = `scared`. `loud` ho to `shout` wala muh. Calm, serious aur mysterious mein chehra normal rehta hai.
+- `smile`, `laugh`, `surprised`, `angry`, `frown`, `sad`, `blink`, `wink`, `close eyes`, `look` seedhe chehra badalte hain. `shiver` aur `tense` dara hua, `clap`, `dance` aur `thumbs up` khush chehra dikhate hain.
+- Beech-beech mein aankhein khud jhapakti hain.
+- **Record** dabane par app pehle saari pictures load hone ka intezaar karti hai ("Loading the pictures…"), taaki kisi frame mein chehra gayab na ho.
+- Pictures character ke folder ki zip mein daalo, ya app mein Edit > Body part pictures > Piece mein "Eyes" ya "Mouth" chunkar jodo.
+- Example: `stories/gappu-ka-note.zip` ("Gappu ka note", 9:16, 3 scenes). Isme naya character Gappu, do detailed backgrounds (`Bazaar Gali`, `Samosa Dukaan`), saare chehre aur camera zoom hain. Pictures banane ke niyam: `AI-STORY-GUIDE.md` section 16, "The face pictures".
 
 ## 5. Poses
 
@@ -163,7 +179,7 @@ Baad mein jode gaye: Tenali, Raja Krishnadev, Sharda, Kallu, Mallu, Lakshman. Po
 Bachche (Meenu, Bunty, Golu, Pinky, Chintu) ke liye cast mein Size 80-85% rakho, bade 100%.
 Har character ka "Look" Edit mein: 3D shading (default) ya Flat.
 
-**Naya character jodna:** ek zip chahiye jismein ek folder ho, 8 pictures (head, body, upperarm, forearm, hand, thigh, shin, foot) aur ek `naam.json` (joints aur poses). Pictures PNG, transparent background. File naam jaise `robo_head.png`, usi se character ka naam `Robo` banta hai. Poore niyam, sizes, joints aur Robo ka example `AI-STORY-GUIDE.md` ke section 16 mein hain.
+**Naya character jodna:** ek zip chahiye jismein ek folder ho, 8 pictures (head, body, upperarm, forearm, hand, thigh, shin, foot) aur ek `naam.json` (joints aur poses). Chehra hilana ho to aankh aur muh ki alag pictures bhi (section 4). Pictures PNG, transparent background. File naam jaise `robo_head.png`, usi se character ka naam `Robo` banta hai. Poore niyam, sizes, joints aur Robo ka example `AI-STORY-GUIDE.md` ke section 16 mein hain.
 - Import: project kholo > Characters & backgrounds > "Import a zip". Phir Edit > Voice mein awaaz chuno (shuru mein natural Hindi voice hoti hai, json se voice nahi lagti).
 - **Naam naya rakho.** Pehle se maujood naam doge to us character ki pictures badal jaayengi.
 
