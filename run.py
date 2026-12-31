@@ -80,8 +80,8 @@ def acting(voice, how):
     got, _ = parler.delivery(how)
     normal = 0.8 if voice.endswith("-lively") else 0.5
     feel, cfg = got.get("tone", ""), 0.5
-    strong = got.get("volume") == "loud" or any(w in feel for w in ("angry", "scared", "surprised", "excited", "desperate", "tearful"))
-    quiet = got.get("volume") in ("soft", "whispering") or any(w in feel for w in ("sad", "calm", "gentle", "tired", "shy", "monotone"))
+    strong = got.get("volume") == "loud" or any(w in feel for w in ("angry", "scared", "surprised", "excited", "desperate", "tearful", "urgent"))
+    quiet = got.get("volume") in ("soft", "whispering") or any(w in feel for w in ("sad", "calm", "gentle", "tired", "shy", "monotone", "relieved"))
     level = normal
     if strong:
         level, cfg = max(normal, 0.95), 0.35

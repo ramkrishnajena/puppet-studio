@@ -267,9 +267,60 @@ Awaaz jaanchne ke liye: `stories/awaaz-test.zip` (1 scene, 7 chhoti-badi lines, 
 | cast: x | Jagah: 1 (left) se 100 (right). Na likho to khaali jagah |
 | cast: size | 20 se 300. Na likho to 100 |
 | cast: image, type, rolls | Apna prop: `"image": "thela.png"`, `"type": "prop"` ya `"vehicle"`, gol cheez ke liye `"rolls": true` |
-| script | Lines ki list, isi guide ke rules se. Har item seedhi line hai, ya `{ "line": ..., "voice_text": ... }` (neeche dekho) |
+| script | Lines ki list, isi guide ke rules se. Har item seedhi line hai, ya `{ "line": ..., "tone": ..., "voice_text": ... }` (neeche dekho) |
+| script: tone | Line kaise bolni hai, jaise `"excited"`. Zaroori nahi (neeche dekho) |
 | sounds | time (second), file, volume. File pehle se app mein honi chahiye |
 | say_like | Zaroori nahi. Bolne ka tarika: `{ "likhi line": "jaise bolna hai" }` |
+
+**Tone (`tone`), har dialogue ka bhaav, zaroori nahi:**
+
+```json
+"script": [
+  { "line": "Rahul: say Dadi, main aa gaya! 2s", "tone": "excited" },
+  { "line": "+Mummy: say Jaldi dawai lao! 2s", "tone": "urgent, loud" },
+  "Dadi (calm): say Arre, main theek hoon. 2.5s",
+  "Dadi: smile 1s"
+]
+```
+
+- `tone` aur naam ke baad ka bracket ek hi cheez hai. Import ke baad script mein `Rahul (excited): say ...` dikhta hai, aur wahin badal sakte ho.
+- Alag se kuch dabana nahi padta: Hear, Prepare audio aur final video sab tone khud laga lete hain. Tone na ho to line character ki normal awaaz mein.
+- Ek se zyada shabd comma se: `"scared, whispering"`. List bhi chalti hai: `["scared", "whispering"]`.
+- `tone` sirf `say` wali line par. Move, Camera ya FX line par ho to chhod diya jaata hai aur "Please check" mein dikhta hai.
+- Line ke bracket mein aur `tone` mein alag bhaav ho to bracket wala chalta hai.
+- "Export manifest" har bhaav wali line ko `tone` ke saath likhta hai.
+
+Tones jo app samajhti hai (English ya Hinglish, dono chalte hain):
+
+| Tone | Hinglish mein | Kab |
+|---|---|---|
+| `excited` | `josh mein` | Khushkhabri, plan, hook |
+| `happy` | `khush` | Normal khushi, hello |
+| `urgent` | `hadbadi mein` | Jaldi karo wali line (thodi tez bhi bolti hai) |
+| `surprised` | `hairan` | Twist, "Kya?!" |
+| `scared` | `darte hue` | Horror, khatra |
+| `worried` | `pareshan` | Chinta |
+| `angry` | `gusse mein` | Daant, jhagda |
+| `sad` | `dukhi` | Udaas line |
+| `crying` | `rote hue` | Rona |
+| `calm` | `shaant` | Samjhana, tasalli |
+| `loving` | `pyaar se` | Dadi, Mummy |
+| `serious` | `gambhir` | Chetavni, zaroori baat |
+| `mysterious` | `raaz bhari` | Raaz, suspense |
+| `joking` | `mazaak mein` | Comedy |
+| `sarcastic` | `taana maarte hue` | Taana |
+| `proud` | `garv se` | Shekhi |
+| `shy` | `sharma kar` | Jhijhak |
+| `tired` | `thak kar` | Thakaan |
+| `begging` | `gidgida kar` | Vinti |
+| `confused` | `uljhan mein` | Samajh nahi aaya |
+| `curious` | `utsuk` | Sawaal |
+| `relieved` | `raahat se` | Bach gaye |
+
+Saath mein jodne wale: `whispering` (`phusphusa ke`), `loud` (`zor se`), `slow` (`dheere`), `fast` (`jaldi`).
+Ek line mein ek bhaav aur zyada se zyada ek-do jodne wale shabd rakho, jaise `angry, loud`.
+
+Kaunsi voice kya karti hai: **Parler** character ki description ke upar line ka tone jodta hai. **Chatterbox** josh ya shaanti kam-zyada karta hai. **IndicF5 aur Piper** sirf raftaar badalte hain (`urgent`, `fast`, `slow`), baaki tone chhod dete hain aur ek note dikhta hai. Tone ishaara hai, guarantee nahi: sunkar dekho.
 
 **Hindi voice text (`voice_text`), har line ke liye alag, zaroori nahi:**
 

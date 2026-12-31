@@ -118,6 +118,12 @@ RULES = [  # (group, English, words). The first match in a group wins.
 ]
 # more words for how one line is spoken. Not used for a character's description, so voices that are in use stay as they are
 HOW_RULES = [
+    ("pace", "fast", r"urgent\w*|hadbad\w*|harbad\w*"),  # an urgent line is also a quick one, in every voice
+    ("tone", "urgent, tense", r"urgent\w*|hadbad\w*|harbad\w*|tense"),
+    ("tone", "confused", r"confus\w*|uljh\w*"),
+    ("tone", "curious", r"curious\w*|utsuk\w*|jigyas\w*"),
+    ("tone", "relieved", r"relie\w*|ra+hat"),
+    ("tone", "playful, funny", r"joking\w*|teasing\w*"),
     ("volume", "loud", r"chee?kh\w*|shout\w*|scream\w*|yell\w*|चिल्ला\w*"),
     ("volume", "whispering", r"kaan mein|फुसफुसा\w*"),
     ("tone", "angry", r"angrily|furious\w*|chidh?\w*|chi[rd]\w*|jhalla\w*|irritated|annoyed"),
@@ -134,7 +140,7 @@ HOW_RULES = [
     ("tone", "tired, weak", r"thak\w*|tired|weak\w*|kamzor\w*|sleepy|neend mein"),
     ("tone", "pleading, desperate", r"gidgida\w*|vinti|minnat\w*|pleading\w*|begging|desperate\w*"),
     ("tone", "mysterious, suspenseful", r"raaz\w*|rahasya\w*|myster\w*|suspense\w*"),
-    ("tone", "gentle, loving", r"gently|lovingly|romantic\w*|dula+r\w*"),
+    ("tone", "gentle, loving", r"gently|loving(?:ly)?|romantic\w*|dula+r\w*"),
     ("tone", "calm", r"calmly|a+ra+m"),
     ("tone", "serious, commanding", r"seriously|sakhti|hukum\w*|dhamki\w*|threatening\w*|warning"),
 ]

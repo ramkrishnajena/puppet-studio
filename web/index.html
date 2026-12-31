@@ -198,6 +198,7 @@ def speak(text, voice, out, voices_dir, fake, seconds):
         run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
              f"sine=frequency=440:duration={max(0.3, seconds * 0.8):.2f}", "-ar", str(RATE), out])
         return
+    voice = voice.split("||")[0]  # the part after || is the tone, which Piper cannot act
     model = find_model(voice, voices_dir)
     if not model:
         raise SystemExit(
@@ -1198,7 +1199,7 @@ function tabScenes(){
      <div class="mtabs" role="tablist">${MGROUPS.map(([k,l])=>`<button role="tab" aria-selected="${(S.mgrp||'moves')===k}" data-act="mgrp" data-id="${k}">${l}</button>`).join('')}</div>
      <div class="moves" id="m-list"></div>
      <details class="help"><summary>How to write a script</summary><p class="hint">One move per line as <b>Name: move</b>. Start a line with <b>+</b> to run it at the same time as the line above. Left and right mean the sides of the screen. Lines starting with # are notes. Add <b>2s</b> at the end to set how long a move takes.</p>
-      <p class="hint">To set how a line is spoken, write it after the name: <b>Name (gusse mein): say Tum kahan the? 2s</b>. Also dukhi, khush, darte hue, phusphusa ke, dheere, jaldi, or English words. Parler voices act it best.</p>
+      <p class="hint">To set how a line is spoken, write it after the name: <b>Name (gusse mein): say Tum kahan the? 2s</b>. Also dukhi, khush, darte hue, phusphusa ke, dheere, jaldi, or English words like excited, urgent, surprised, scared, calm. In a manifest.json this is the "tone" of the line. Parler voices act it best.</p>
       <p class="hint"><b>Camera:</b> lines move the view: zoom in on Name, zoom 2, zoom out, pan left, follow Name, shake, reset. <b>FX:</b> lines add screen effects.</p>
       <p class="hint">Saved poses: <b>Name: pose hands up</b>. Make them in Characters, Edit, Poses, or with Pose mode under the stage. Face moves change the drawn cartoon face; on an uploaded head picture only tilt, tense, shiver, shrug, laugh and snore show.</p></details></div>
    </div></div>`;
@@ -1228,6 +1229,14 @@ const whoOpts=sc=>sc.cast.map(c=>`<option${c.alias===S.mwho?' selected':''}>${es
 const whoHow=(t,known)=>{t=t.trim();const m=/^(.+?)\s*\(([^()]*)\)$/.exec(t);return m&&!known(lc(t))?[m[1].trim(),m[2].replace(/\|/g,' ').replace(/\s+/g,' ').trim().slice(0,100)]:[t,'']};
 const isName=k=>LIB.some(l=>lc(l.name)===k)||S.projects.some(q=>q.chars.some(c=>lc(c.name)===k)||q.scenes.some(s=>(s.cast||[]).some(c=>lc(c.alias)===k)));
 const isHindi=t=>/[\u0900-\u097f]/.test(t||''); // Hindi letters: the voice reads them, the screen never shows them
+// manifest "tone" and the script's brackets are the same thing: "Ravi: say Hi 2s" + excited <-> "Ravi (excited): say Hi 2s"
+const cleanTone=t=>(Array.isArray(t)?t:[t??'']).map(String).join(', ').replace(/[|():\n\r]/g,' ').replace(/\s+/g,' ').trim().slice(0,100).trim();
+const LINE=/^(\s*\+?\s*)([^:]+?)\s*:\s*(.+)$/;
+// returns [line, problem]
+function toneIn(line,tone,known){const m=LINE.exec(line),no=[line,`tone "${tone}" works only on a spoken (say) line, so it was left out.`];if(!m||/^\s*#/.test(line)||SPECIAL.has(lc(m[2])))return no;
+  const [nm,how]=whoHow(m[2],known);if(how)return[line,lc(how)===lc(tone)?'':`has two tones, so "${how}" from the line is used and not "${tone}".`];
+  return/^say\s/i.test(m[3])?[`${m[1]}${nm} (${tone}): ${m[3]}`,'']:no}
+const toneOut=line=>{const m=LINE.exec(line);return m?`${m[1]}${m[2].replace(/\s*\([^()]*\)$/,'')}: ${/^say\s/i.test(m[3])?'':'say '}${m[3]}`:line};
 const howVoice=(v,how)=>how?v+'||'+how:v;
 const SPECIAL=new Set(['camera','cam','fx']),lc=s=>String(s??'').trim().toLowerCase();
 function scriptNames(txt){const m=new Map();for(const raw of String(txt||'').split('\n')){let s=raw.trim();if(!s||s[0]==='#')continue;if(s[0]==='+')s=s.slice(1).trim();
@@ -1293,8 +1302,8 @@ async function buildManifest(p,{m,dir,files}){
       if(a)sc.bg=a.id;else W1(`background "${bg}" was not found, so Park is used. Put the picture in the zip next to manifest.json.`)}
     const tr=lc(s.transition);if(tr&&tr!=='none'&&tr!=='cut'){const t=TRANS.find(x=>x[0]===tr||lc(x[1])===tr);if(t)sc.trans=t[0];else W1(`transition "${s.transition}" is not known. Use ${TRANS.map(x=>x[0]).join(', ')}.`)}
     if(s.transition_seconds!==undefined)sc.transD=num(s.transition_seconds,.6,.1,3);
-    // a script line is text, or {line, voice_text}: the voice reads voice_text (Hindi letters) and the screen shows the line
-    const vt=new Map();sc.script=(Array.isArray(s.script)?s.script:[s.script??'']).flatMap(x=>String(x&&typeof x==='object'?x.line??'':x).split('\n').map((l,i)=>[l,!i&&x&&typeof x==='object'?String(x.voice_text??'').trim():''])).map(([l,v],i)=>{if(v)vt.set(i,v);return l}).join('\n');
+    // a script line is text, or {line, tone, voice_text}: tone is how it is spoken, and the voice reads voice_text (Hindi letters) while the screen shows the line
+    const vt=new Map(),tones=new Map();sc.script=(Array.isArray(s.script)?s.script:[s.script??'']).flatMap(x=>String(x&&typeof x==='object'?x.line??'':x).split('\n').map((l,i)=>[l,!i&&x&&typeof x==='object'?String(x.voice_text??'').trim():'',!i&&x&&typeof x==='object'?cleanTone(x.tone):''])).map(([l,v,t],i)=>{if(v)vt.set(i,v);if(t)tones.set(i,t);return l}).join('\n');
     for(const raw of Array.isArray(s.cast)?s.cast:[]){const e=typeof raw==='string'?{character:raw}:raw||{},who=String(e.character||e.name||'').trim(),k=lc(who);if(!who){W1('a cast entry has no character name.');continue}
       let id=null,alias=who;const type=e.type==='vehicle'?'vehicle':'prop';
       if(e.image){const f=fileFor(e.image),a=f&&await asset(f,type,who,e.rolls);if(a)id=a.id;else W1(`picture "${e.image}" for ${who} was not found.`)}
@@ -1308,6 +1317,7 @@ async function buildManifest(p,{m,dir,files}){
     const known=new Set([...(SOUNDS.mine||[]),...(SOUNDS.builtin||[])].map(x=>lc(x&&x.name||x)));
     for(const x of Array.isArray(s.sounds)?s.sounds:[]){if(!x||!x.file)continue;const file=String(x.file).trim();sc.sfx.push({t:num(x.time,0,0,3600),file,vol:num(x.volume,1,0,3)});if(LOCAL&&!known.has(lc(file)))W1(`sound "${file}" is not on this computer. Upload it in the Audio tab.`)}
     if(s.say_like&&typeof s.say_like==='object'&&!Array.isArray(s.say_like))sc.pron=Object.fromEntries(Object.entries(s.say_like).map(([a,b])=>[a,String(b)]));
+    if(tones.size){const names=new Set(sc.cast.map(c=>lc(c.alias)));sc.script=sc.script.split('\n').map((l,i)=>{if(!tones.has(i))return l;const [n,bad]=toneIn(l,tones.get(i),k=>names.has(k));if(bad)W1(`Line ${i+1}: ${bad}`);return n}).join('\n')}
     const cp=compile(sc,p);cp.errs.forEach(W1);
     const own=new Map();for(const l of cp.lines)if(l.name==='say'&&vt.has(l.line)){const v=vt.get(l.line),k=l.args.text;vt.delete(l.line);if(own.has(k)&&own.get(k)!==v){W1(`"${k.slice(0,40)}" is in this scene twice with different voice_text, so the first one is used for both.`);continue}own.set(k,v);sc.pron={...sc.pron,[k]:v}}
     for(const i of vt.keys())W1(`Line ${i+1}: voice_text works only on a spoken (say) line, so it was left out.`);
@@ -1345,8 +1355,8 @@ function makeManifest(p){const files=[],paths=new Map(),r1=v=>Math.round(v*10)/1
     o.transition=s.trans||'none';if(s.trans&&s.trans!=='none')o.transition_seconds=+s.transD||.6;
     o.cast=s.cast.map(c=>{const t=thing(p,c.charId);if(!t)return null;const e={character:t.name},q=p.assets.find(x=>x.id===c.charId);if(c.alias&&c.alias!==t.name)e.as=c.alias;e.x=r1(+c.x||50);e.size=r1(+c.size||100);
       if(q){e.type=q.type;const f=pic(q);if(f)e.image=f;if(q.rolls)e.rolls=true}return e}).filter(Boolean);
-    const own=new Map(),used=new Set();for(const l of compile(s,p).lines)if(l.name==='say'){const v=(s.pron||{})[l.args.text];if(isHindi(v)){own.set(l.line,v);used.add(l.args.text)}}
-    o.script=String(s.script||'').split('\n').map((l,i)=>own.has(i)?{line:l,voice_text:own.get(i)}:l);
+    const own=new Map(),used=new Set(),tones=new Map();for(const l of compile(s,p).lines)if(l.name==='say'){if(l.args.how)tones.set(l.line,l.args.how);const v=(s.pron||{})[l.args.text];if(isHindi(v)){own.set(l.line,v);used.add(l.args.text)}}
+    o.script=String(s.script||'').split('\n').map((l,i)=>own.has(i)||tones.has(i)?{line:tones.has(i)?toneOut(l):l,...(tones.has(i)&&{tone:tones.get(i)}),...(own.has(i)&&{voice_text:own.get(i)})}:l);
     const fx=(s.sfx||[]).filter(x=>x.file);if(fx.length)o.sounds=fx.map(x=>({time:+x.t||0,file:x.file,volume:+x.vol||1}));
     const pr=Object.entries(s.pron||{}).filter(([k,v])=>v&&!used.has(k));if(pr.length)o.say_like=Object.fromEntries(pr);return o});
   return{manifest:{puppet_studio_manifest:1,name:p.name,aspect:p.aspect,scenes},files}}
