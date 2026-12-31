@@ -440,13 +440,18 @@ for n, s in enumerate(m["scenes"], 1):
     secs = max(cur, narr_end, .5) + (.5 if len(m["scenes"]) > 1 else 0); total += secs
     print(f"{w}: about {secs:.1f}s")
 print(f"Whole video: about {total:.0f}s")
+people = []   # folders of new characters (section 16) go into the same zip
+for x in sys.argv[2:]:
+    d = x.lower().replace(" ", "_")
+    if not os.path.isdir(d): warn.append(f"no folder {d}, so {x} must already be in the app"); continue
+    people += [f"{d}/{f}" for f in sorted(os.listdir(d)) if not f.startswith(".") and f != "preview.png"]
 for x in warn: print("CHECK ", x)
 for x in bad: print("ERROR ", x)
 if bad: sys.exit("Fix every ERROR in manifest.json and run this again. No zip was made.")
 out = sys.argv[1] if len(sys.argv) > 1 else "story.zip"
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     z.write("manifest.json")
-    for p in sorted(pics): z.write(p)
+    for p in sorted(pics) + people: z.write(p)
 print("Made", out)
 ```
 
@@ -617,12 +622,12 @@ If the user sends back a "Please check" list from the app, fix exactly those lin
 
 ## 16. A new character
 
-Only when the user asks for one. A character is **8 pictures and one json file in a zip of its own**. The user imports it once, and it stays in the app for every story. It cannot go inside a story zip.
+Only when the user asks for one. A character is **8 pictures and one json file in a zip of its own**. The user imports it once, and it stays in the app for every story. If the user wants the story and its new characters in one file, see "One zip with everything" at the end of this section.
 
 **Rules**
 - **Take a new name.** If the name is already in the app (section 4, or one the user added), the import replaces the pictures of that character.
 - The name comes from the file names: `robo_head.png` becomes `Robo`, `chhota_robo_head.png` becomes `Chhota Robo`. Small letters, `_` between words, no digits. The name must not have words like head, body, arm, hand, leg, foot, left, right, upper, lower, `l` or `r`.
-- An original design. Not a film or cartoon character, and not a real person.
+- An original design. Not a film, TV or cartoon character, and not a living person. People from history and folk tales (Tenali Rama, Akbar, Birbal) are fine with a design of your own.
 
 ### The zip
 
@@ -845,12 +850,37 @@ If you cannot run Python, give the user both programs and these steps: `pip inst
 
 ### Give it to the user
 
-Two zips if there is a story too, and the character goes first. In the story write `{ "character": "Robo", "x": 70 }`, and build it with `python build_zip.py story-name.zip Robo`. In Roman Hinglish:
+With a story too: use one zip for both (below). To give the character alone, or if you make two zips, the character goes first. In the story write `{ "character": "Robo", "x": 70 }`, and build it with `python build_zip.py story-name.zip Robo`. In Roman Hinglish:
 
 > 1. Koi bhi project kholo (ya New project), "Characters & backgrounds" mein "Import a zip" dabao aur `robo-character.zip` chuno.
 > 2. Robo par Edit dabao, Voice mein awaaz chuno, "Listen" se suno aur Save karo.
 > 3. Ab home page par "Import manifest" se story ki zip chuno.
 
 If the story is imported first, the app says that no character is called Robo and leaves it out. Import the character, then the story again.
+
+### One zip with everything
+
+A story and its new characters can share one zip. The user imports it once, with "Import manifest": the app adds the new characters and makes the scenes. **This is the best way to give a story with new characters.**
+
+```
+tenali-rama.zip
+├── manifest.json
+├── images/
+│   ├── darbar.png           <- backgrounds and props
+│   └── balti.png
+├── tenali/                  <- one folder for each new character
+│   ├── tenali.json
+│   └── tenali_head.png ...
+└── raja_krishnadev/
+```
+
+- The app takes a character from its folder when the cast of the story uses that name. The name in the cast is the one the app makes from the file names: `raja_krishnadev_head.png` is `"character": "Raja Krishnadev"`.
+- If the user already has a character with that name, theirs is used and nothing of it changes.
+- Check every character with `check_character.py` first. Then keep the character folders next to `manifest.json` and run `python build_zip.py tenali-rama.zip Tenali "Raja Krishnadev"`: it puts the folders in the zip.
+- Steps for the user, in Roman Hinglish:
+
+> 1. Home page par "Import manifest" dabao aur ye zip chuno. Naye characters aur story dono aa jaayenge.
+> 2. "Characters & backgrounds" mein har naye character par Edit > Voice mein awaaz chuno aur Save karo.
+> 3. "Prepare audio" dabao, Play karke dekho, phir Record karo.
 
 **One picture only** (a ghost, a fish): a zip with `bhoot/bhoot.png` and nothing else also makes a character. It can speak, walk, jump and tilt as a whole, but it has no arms, legs or poses. Full figure, transparent, cut tight with the feet at the bottom edge, facing right. No json, and `check_character.py` does not check this kind.

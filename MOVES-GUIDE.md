@@ -444,4 +444,5 @@ Koi file git se hatani ho to use sirf git ki list se hatao (`git rm --cached`) a
 - Import ke baad "Please check" mein kuch aaye to wahi list AI ko wapas do, wo theek karke nayi zip dega.
 - Naya character app mein joda ho to uska naam aur roop `AI-STORY-GUIDE.md` ke section 4 ki table mein likho, aur naam (chhote akshar mein) section 13 ke program ki `CHARS` list mein bhi.
 - Naya character bhi AI se banwa sakte ho. Likho, jaise: `Is file ke section 16 se ek naya character banao: Bholu, ek mota haathi. Mujhe character ki zip do.` AI `check_character.py` se jaanch karke `bholu-character.zip` dega. Pehle character ki zip import karo, phir story ki.
+- **Sab kuch ek hi zip mein:** naye characters aur story ek zip mein aa sakte hain. Home page par "Import manifest" se ek hi baar import karo: naye characters bhi jud jaate hain aur scenes bhi ban jaate hain. Us naam ka character pehle se ho to aapka wala hi rehta hai, badalta nahi. Import ke baad har naye character ki awaaz Edit > Voice mein chuno. Example: `stories/tenali-rama.zip` (5 naye characters, 5 scenes).
 - App mein nayi move, tone, sound ya transition jude to `AI-STORY-GUIDE.md` bhi badalna hai.

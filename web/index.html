@@ -988,17 +988,18 @@ function groupChars(items){const G=new Map(),packs=new Map();
     else for(const sg of g.singles)out.push({name:nice(g.singles.length>1||!g.name?sg.base:g.name),kind:'image',img:sg.ref})}
   // pictures with no part name that sit next to part pictures (like a preview) are left out
   return out}
+// a character made from imported pictures. pk is its json file: joints, poses, look
+const packParts=(f,pk)=>f.kind==='parts'?Object.fromEntries(Object.entries(f.parts).map(([k,r])=>[k,pk.joints[k]?{...r,j:pk.joints[k]}:r])):null;
+function newChar(f,pk,parts){const c={id:rid(),name:f.name,kind:f.kind,colors:{...RIGDEF},voice:pk.voice&&!(LOCAL&&pk.voice.startsWith('hi_'))?pk.voice:defVoice(),faces:'right',poses:pk.poses};if(pk.look)c.look=pk.look;if(parts)c.parts=parts;else c.img=f.img;return c}
 function importChars(items){const p=cur();if(!p)return;const found=groupChars(items);if(!found.length){toast('No characters found. Name pictures like arjun_head.png, arjun_body.png, arjun_arm.png, arjun_leg.png');return}
   const made=[],upd=[];
   for(const f of found){const pk=f.pack||{joints:{},poses:[]};
-    const parts=f.kind==='parts'?Object.fromEntries(Object.entries(f.parts).map(([k,r])=>[k,pk.joints[k]?{...r,j:pk.joints[k]}:r])):null;
+    const parts=packParts(f,pk);
     let c=p.chars.find(x=>x.name.toLowerCase()===f.name.toLowerCase()&&x.kind!=='prop');
     if(!c){const l=LIB.find(x=>String(x.name).toLowerCase()===f.name.toLowerCase());if(l){c={...JSON.parse(JSON.stringify(l)),id:rid(),libId:l.id};p.chars.push(c)}}
     if(c){c.kind=f.kind;if(parts){c.parts=parts;delete c.img}else{c.img=f.img;c.parts={}}
       const have=new Map((c.poses||[]).map(z=>[z.name,z]));for(const z of pk.poses)have.set(z.name,z);c.poses=[...have.values()];if(pk.look)c.look=pk.look;libPut(c);upd.push(c);continue}
-    const n=f.name;
-    c={id:rid(),name:n,kind:f.kind,colors:{...RIGDEF},voice:pk.voice&&!(LOCAL&&pk.voice.startsWith('hi_'))?pk.voice:defVoice(),faces:'right',poses:pk.poses};if(pk.look)c.look=pk.look;if(parts)c.parts=parts;else c.img=f.img;
-    p.chars.push(c);libPut(c);made.push(c)}
+    c=newChar(f,pk,parts);p.chars.push(c);libPut(c);made.push(c)}
   save(p,1);libSync();render();
   const all=[...made,...upd],pieces=c=>c.kind!=='parts'?'one image':Object.keys(c.parts).sort(pieceOrder).map(pieceName).join(', ');
   $('mbody').innerHTML=`<h2>${made.length?`Added ${made.length} character${made.length>1?'s':''}`:''}${made.length&&upd.length?', ':''}${upd.length?`${made.length?'updated':'Updated'} ${upd.length}`:''}</h2>
@@ -1008,7 +1009,10 @@ async function importFolder(files){const ok=f=>!/(^|\/)(\.|__MACOSX)/.test(f.web
   for(const f of [...files].filter(f=>/\.json$/i.test(f.name)&&ok(f)&&f.size<65536)){try{packs.push({path:f.webkitRelativePath||f.name,pack:JSON.parse(await f.text())})}catch(e){}}
   if(!fl.length){toast('No pictures (PNG, JPG, WEBP) found in that folder');return}const items=[];let n=0;
   for(const f of fl){n++;toast(`Importing ${n} of ${fl.length}…`);const r=await upload(f,'image','character');if(r)items.push({path:f.webkitRelativePath||f.name,ref:r})}importChars([...items,...packs])}
-async function importZip(file){if(!file)return;toast('Reading the zip…');try{const r=await api('/api/import_zip',{method:'POST',body:file});importChars([...r.files.map(x=>({path:x.path,ref:{id:x.id,url:x.url}})),...(r.packs||[]).map(x=>({path:x.path,pack:x.json}))])}catch(e){toast('Import failed: '+e.message)}}
+async function importZip(file){if(!file)return;toast('Reading the zip…');try{const r=await api('/api/import_zip',{method:'POST',body:file});let fs=r.files.map(x=>({path:x.path,ref:{id:x.id,url:x.url}}));
+  // a story zip: its backgrounds and props are not characters
+  const mf=(r.packs||[]).find(x=>lc(baseName(x.path))==='manifest.json'&&x.json&&Array.isArray(x.json.scenes));if(mf){const pics=mfPics({m:mf.json,dir:mf.path.split('/').slice(0,-1).join('/'),files:fs});pics.forEach(f=>dropAsset(f.ref));fs=fs.filter(f=>!pics.has(f))}
+  importChars([...fs,...(r.packs||[]).map(x=>({path:x.path,pack:x.json}))])}catch(e){toast('Import failed: '+e.message)}}
 function tabAssets(){
   const p=cur(),t=$('tab');
   t.innerHTML=`<div class="two"><div class="card"><h2>Characters</h2>
@@ -1297,7 +1301,7 @@ async function readManifest(fl){
   if(zip){if(!LOCAL)throw new Error('A zip needs the local version. Pick manifest.json and its pictures instead.');
     const r=await api('/api/import_zip?manifest=1',{method:'POST',body:zip}),files=(r.files||[]).map(x=>({path:x.path,ref:{id:x.id,url:x.url}}));
     if(!r.manifest){files.forEach(f=>dropAsset(f.ref));throw new Error('Please close Puppet Studio and start it again, then retry.')}
-    return{m:r.manifest.json,dir:r.manifest.path.split('/').slice(0,-1).join('/'),files}}
+    return{m:r.manifest.json,dir:r.manifest.path.split('/').slice(0,-1).join('/'),files,packs:r.packs||[]}}
   const js=fl.find(f=>/\.json$/i.test(f.name));if(!js)throw new Error('Pick a manifest.json, or a zip that has one.');
   let m;try{m=JSON.parse((await js.text()).replace(/^\uFEFF/,''))}catch(e){throw new Error('manifest.json is not valid JSON: '+e.message)}
   return{m,dir:'',files:fl.filter(f=>f.type.startsWith('image/')).map(f=>({path:f.name,file:f}))}}
@@ -1316,6 +1320,17 @@ function narrIn(p,m,fresh){const warn=[],o=typeof m.narrator==='string'?{voice:m
   if(o.voice){const v=narrFind(String(o.voice).trim());if(v){setVoice(n,v);if(o.voice_words)n.voiceWords=String(o.voice_words).slice(0,600)}else warn.push(`the narrator's voice "${o.voice}" is not on this computer, so the normal voice is used. Pick one in the Audio tab.`)}
   if(o.speaks)n.voiceDesc=String(o.speaks).slice(0,300);if(o.captions===false)n.captions=false;return warn}
 const mfFile=({dir,files},v)=>{const k=lc(v).replace(/\\/g,'/').replace(/^\.\//,''),full=lc(dir?dir+'/'+k:k);return files.find(f=>lc(f.path)===full)||files.find(f=>lc(baseName(f.path))===baseName(k))||files.find(f=>lc(noExt(baseName(f.path)))===k)};
+// the background and prop pictures of a manifest
+function mfPics(got){const out=new Set(),add=v=>{const f=typeof v==='string'&&v.trim()&&mfFile(got,v.trim());if(f)out.add(f)};
+  for(const s of got.m.scenes){if(!s)continue;add(s.background);for(const e of Array.isArray(s.cast)?s.cast:[])if(e&&e.image)add(e.image)}return out}
+// characters that come in the same zip as the story, one folder each. One you already have is never changed: the story uses yours
+function mfChars(p,got){const added=[],kept=[];if(!got.packs)return{added,kept};const pics=mfPics(got),cast=new Set(got.m.scenes.flatMap(s=>Array.isArray(s.cast)?s.cast:[]).filter(e=>e&&!e.image).map(e=>lc(typeof e==='string'?e:e.character||e.name)));
+  const items=got.files.filter(f=>!pics.has(f)&&f.ref);
+  for(const f of groupChars([...items,...got.packs.map(x=>({path:x.path,pack:x.json}))])){const k=lc(f.name);if(!cast.has(k)&&!(f.kind==='parts'&&f.pack))continue;
+    if(k==='ravi'||k==='meera'||[...p.chars,...LIB].some(c=>lc(c.name)===k)){kept.push(f.name);continue}
+    const pk=f.pack||{joints:{},poses:[]},c=newChar(f,pk,packParts(f,pk)),refs=new Set(c.kind==='parts'?Object.values(f.parts):[f.img]);
+    items.forEach(x=>{if(refs.has(x.ref))x.used=1});p.chars.push(c);libPut(c);added.push(c.name)}
+  return{added,kept}}
 // pictures the manifest names that were not picked with it and are not in any project yet
 function mfMissing(got){const out=new Set(),isPic=v=>/\.(png|jpe?g|webp|gif|svg)$/i.test(v),has=(v,types)=>{const k=lc(noExt(baseName(v)));return S.projects.some(q=>(q.assets||[]).some(a=>types.includes(a.type)&&(lc(a.name)===lc(v)||lc(a.name)===k)))};
   for(const s of got.m.scenes){const b=String(s.background??'').trim();if(isPic(b)&&!mfFile(got,b)&&!has(b,['background']))out.add(baseName(b));
@@ -1377,10 +1392,11 @@ async function askPictures(got,into){const miss=mfMissing(got);if(!miss.length)r
 async function finishManifest(got,into){if(mfBusy)return;mfBusy=1;mfPend=null;toast('Making the scenes…');
   try{
     const m=got.m,p=into||{id:rid(),name:String(m.name||'').trim().slice(0,80)||'My story',aspect:m.aspect==='16:9'?'16:9':'9:16',updated:Date.now(),chars:[],bgs:[],assets:[],scenes:[]};
-    const {scenes,warn}=await buildManifest(p,got);if(!into)S.projects.push(p);
+    const who=mfChars(p,got),{scenes,warn}=await buildManifest(p,got);if(!into)S.projects.push(p);
     if(into&&m.aspect&&m.aspect!==p.aspect)warn.unshift(`The manifest is made for ${esc(m.aspect)}, but this project is ${p.aspect}. You can change Shape at the top.`);
     save(p,1);S.pid=p.id;S.sid=scenes[0].id;S.tab='scenes';S.view='project';render();
     $('mbody').innerHTML=`<h2>${scenes.length} scene${scenes.length>1?'s':''} ready</h2><ul class="implist">${scenes.map(s=>`<li><b>${esc(s.name)}</b>: ${esc(s.cast.map(c=>c.alias).join(', ')||'no cast')}</li>`).join('')}</ul>
+      ${who.added.length?`<p><b>New characters added:</b> ${esc(who.added.join(', '))}. They all start with the same voice: pick one for each in Characters & backgrounds, Edit, Voice.</p>`:''}${who.kept.length?`<p class="hint">Already in your saved characters, so yours stay as they are: ${esc(who.kept.join(', '))}.</p>`:''}
       ${warn.length?`<p><b>Please check:</b></p><ul class="err">${warn.slice(0,15).map(w=>`<li>${esc(w)}</li>`).join('')}${warn.length>15?`<li>and ${warn.length-15} more</li>`:''}</ul>`:''}
       <div class="flex"><button class="main" data-act="mfplay">Play all scenes</button><button class="ghost" data-act="closem">OK</button></div>`;$('modal').hidden=false}
   catch(e){mfFail(e)}
