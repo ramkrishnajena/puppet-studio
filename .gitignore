@@ -1,0 +1,39 @@
+# Python environments (made again by the setup files, several GB)
+.venv/
+.venv-*/
+
+# Python's own cache
+__pycache__/
+*.py[cod]
+
+# Everything you make in the app: projects database, pictures, voice clips,
+# your recorded voice, finished videos and the downloaded voice models.
+# To keep a story in git, export its manifest into stories/
+data/
+
+# Audio and video made by the make_audio.py script
+audio_work/
+final_audio.wav
+final_video.mp4
+
+# Spare copies left by an update
+*.new
+
+# Logins and keys
+.env
+.env.*
+*.pem
+*.key
+
+# Logs
+*.log
+
+# Files the computer and editors make
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+.claude/settings.local.json
