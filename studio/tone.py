@@ -3,6 +3,10 @@
 The voice models act a feeling only a little in Hindi (Indic Parler-TTS supports emotions in 10 languages, and Hindi is not one of them).
 So the finished clip is also changed the way a person's voice changes: higher, faster and louder when angry or excited,
 lower, slower and softer when sad or tired, and so on. The words in studio/parler.py decide which feeling a tone means.
+
+Parler and Chatterbox also drift: asked for the same line in another tone, they often come back several semitones higher or
+lower by chance, which can cancel the feeling or turn it around. So their clips are measured first, and moved to where this
+voice should be for the feeling (HOME), not just up or down from wherever the model happened to land.
 """
 import array
 import math
@@ -11,7 +15,7 @@ import wave
 
 from . import audio
 
-VERSION = 2  # raise it when the numbers below change, so that saved clips are shaped again
+VERSION = 3  # raise it when the numbers below change, so that saved clips are shaped again
 # feeling: (pitch in semitones, speed, loudness in dB, brightness in dB, shake 0 to 1)
 FEEL = {
     "angry": (2.0, 1.12, 4, 6, 0), "very happy and excited": (3.0, 1.12, 3, 4, 0), "happy, cheerful": (2.0, 1.05, 1, 3, 0),
@@ -23,6 +27,10 @@ FEEL = {
     "urgent, tense": (2.0, 1.12, 2, 4, 0), "confused": (1.5, 0.92, -1, 0, 0), "curious": (2.0, 1.0, 0, 2, 0), "relieved": (-1.0, 0.9, -2, -2, 0),
 }
 VOLUME = {"loud": (1.0, 1.0, 5, 4, 0), "soft": (0.0, 0.97, -6, -3, 0), "whispering": (0.0, 0.94, -3, 0, 0)}
+# how the voices that drift normally speak: (pitch in Hz, seconds per letter, loudness in dB), the middle of many clips without a tone
+HOME = {"parler:Rohit": (148, 0.140, -20.5), "parler:Aman": (124, 0.135, -18.7), "parler:Divya": (160, 0.103, -34.2), "parler:Rani": (238, 0.128, -16.7),
+        "natural:hi": (204, 0.18, -19.9), "natural:hi-lively": (204, 0.18, -19.9)}
+FAR = 5  # the most semitones a clip is moved: more sounds like a cartoon
 PACE = {"very slowly": 0.75, "slowly": 0.85, "fast": 1.18, "very fast": 1.32}
 
 
@@ -37,8 +45,49 @@ def effect(got, paced=False):
     return None if e == (0, 1, 0, 0, 0, False) else e
 
 
-def key(e):
-    return f"tone{VERSION}:" + ",".join(str(x) for x in e)
+def key(e, home=None):
+    return f"tone{VERSION}:" + ",".join(str(x) for x in (*e, *(home or ())))
+
+
+def measure(path):
+    """(pitch in Hz or None, seconds of speech, loudness in dB) of a clip."""
+    with wave.open(path, "rb") as w:
+        rate, x = w.getframerate(), array.array("h", w.readframes(w.getnframes()))
+    if not x:
+        return None, 0, -99
+    loud = 20 * math.log10(max(1, math.sqrt(sum(v * v for v in x) / len(x))) / 32768)
+    step = max(1, rate // 8000)  # a rough copy is enough to find the pitch, and quick
+    x = [sum(x[i:i + step]) / step for i in range(0, len(x) - step + 1, step)]
+    rate /= step
+    n, quiet, said, found = int(rate * 0.04), 10 ** ((loud - 18) / 20) * 32768, 0, []
+    for i in range(0, len(x) - n, n):
+        f = x[i:i + n]
+        mid = sum(f) / n
+        f = [v - mid for v in f]
+        power = sum(v * v for v in f)
+        if math.sqrt(power / n) < quiet:
+            continue
+        said += 1
+        best, lag = max((sum(a * b for a, b in zip(f, f[k:])), k) for k in range(int(rate / 420), int(rate / 70)))
+        if best > 0.5 * power:
+            found.append(rate / lag)
+    return (sorted(found)[len(found) // 2] if len(found) >= 5 else None), said * 0.04, loud
+
+
+def aim(clip, e, home, letters):
+    """The effect that brings a clip to where the voice should be for the feeling, wherever the model happened to land.
+    clip is what measure() gave. Also returns False if the clip is too far off to be moved there and still sound like a person."""
+    hz, secs, loud = clip
+    pitch, speed, gain, *rest = e
+    if home[0] and hz:
+        off = 12 * math.log2(hz / home[0])
+        pitch -= off if abs(off) <= 8 else 0  # further off than a voice ever drifts: the pitch was read wrong, so it is left out
+    near, pitch = abs(pitch) <= FAR, max(-FAR, min(FAR, pitch))
+    if home[1] and secs and letters >= 8:  # short lines have no steady pace
+        speed = max(0.65, min(1.5, speed * max(0.8, min(1.25, secs / letters / home[1]))))
+    if home[2]:
+        gain = max(-10, min(10, gain + home[2] - loud))
+    return (round(pitch, 2), round(speed, 3), round(gain, 1), *rest), near
 
 
 def shiver(path, depth):

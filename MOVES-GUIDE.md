@@ -243,6 +243,7 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
   - Tone do hisson mein lagta hai, har voice mein (Parler, Chatterbox, IndicF5, Piper, "My voice"):
     1. Voice model ko bhaav bataya jaata hai: Parler ko shabdon mein, Chatterbox ko josh ya shaanti ke roop mein, IndicF5 aur Piper ko sirf raftaar. Hindi mein model bhaav thoda hi dikhata hai.
     2. Isliye app bani hui clip ki pitch, raftaar, zor aur tez-pan bhi badalti hai. Gussa aur josh: oonchi, tez, zor se. Dukhi aur thaka: neechi, dheere, dheemi. Dara hua aur rota hua: kaanpti awaaz. Phusphusana: bina sur ki saans wali awaaz.
+    3. Parler aur Chatterbox har baar thodi alag pitch mein bolte hain, isliye kabhi gusse wali line normal se neechi aa jaati thi. App ab clip ko naapti hai aur us voice ki normal awaaz ke hisaab se theek karti hai. Usi line ki bina bhaav wali clip bani ho to usi se milati hai, isse farak sabse saaf hota hai.
   - Bina bhaav wali line mein kuch nahi badalta, aur character ki voice wahi rehti hai.
   - Pehle bani clips dobara voice model se nahi banti: app unhi par tone laga deti hai. Kitna badalna hai, wo `studio/tone.py` ki `FEEL` list mein hai.
   - Character ke "How this voice speaks" aur line ke bhaav mein takraav ho to line ka bhaav chalta hai.

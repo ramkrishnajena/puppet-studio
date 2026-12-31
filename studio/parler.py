@@ -177,6 +177,11 @@ def delivery(how):
     return {k: v for k, v in got.items() if k in ("tone", "volume", "pace", "pitch")}, _odd(left)
 
 
+def traits(desc):
+    """What a character's description fixes: {"pitch": "low-pitched, deep", "age": "elderly"}"""
+    return _read(" ".join(desc.lower().split()), RULES)[0]
+
+
 def describe(voice):
     """The English sentence for the model, and a hint about anything that was not understood."""
     name, desc = split(voice)

@@ -98,14 +98,53 @@ def acting(voice, how):
     return level, cfg
 
 
-def toned(path, how):
+MEASURED = {}  # clip: what tone.measure() said, so that a clip is measured once
+
+
+def measured(path):
+    k = (path, os.path.getmtime(path))
+    if k not in MEASURED:
+        MEASURED[k] = tone.measure(path)
+    return MEASURED[k]
+
+
+def home_of(path, text, voice, letters):
+    """How this voice speaks this line without a tone: (pitch, seconds per letter, loudness), and that clip if there is one.
+    None for the voices that speak a line the same way every time, so nothing has to be put right."""
+    base = parler.split_how(voice)[0]
+    if not os.path.basename(path).startswith(("parler_", "nat_", "clone_")) or os.environ.get("PUPPET_FAKE_VOICE"):
+        return None, None
+    normal = clip_path(text, base)
+    if normal != path and os.path.isfile(normal):
+        hz, secs, loud = measured(normal)
+        return (hz and round(hz, 1), round(secs / letters, 4), round(loud, 1)), normal
+    if base.startswith("clone:"):
+        ref = os.path.join(DIRS["voices_custom"], (db.custom_voice(base[6:]) or {}).get("file") or "-")
+        hz = measured(ref)[0] if os.path.isfile(ref) else None
+        return (hz and round(hz, 1), None, None), None
+    name, _, desc = base.partition("|")
+    hz, pace, loud = tone.HOME.get(name, (None, None, None))
+    if desc and set(parler.traits(desc)) & {"pitch", "age", "pace", "volume"}:  # "bhaari awaaz" is not the usual pitch of the voice
+        return (None, None, None), None
+    return (hz, pace, loud), None
+
+
+def toned(path, text, voice):
     """The clip with the tone of the line made easy to hear (studio/tone.py). path is what the voice model made; it is kept, so this takes no time."""
     name = os.path.basename(path)
-    e = tone.effect(parler.delivery(how)[0], paced=name.startswith(("tts_", "f5_")))  # Piper and IndicF5 are asked for the speed itself
+    e = tone.effect(parler.delivery(parler.split_how(voice)[1])[0], paced=name.startswith(("tts_", "f5_")))  # Piper and IndicF5 are asked for the speed itself
     if not e:
         return path
-    out = os.path.join(DIRS["work"], "tone_" + hashlib.sha1(f"{name}\n{tone.key(e)}".encode("utf-8")).hexdigest()[:16] + ".wav")
+    letters = max(1, len(re.sub(r"\W", "", hinglish.to_devanagari(text))))
+    home, normal = home_of(path, text, voice, letters)
+    out = os.path.join(DIRS["work"], "tone_" + hashlib.sha1(f"{name}\n{tone.key(e, home)}".encode("utf-8")).hexdigest()[:16] + ".wav")
     if not os.path.isfile(out) or os.path.getmtime(out) < os.path.getmtime(path):
+        if home:
+            fit, near = tone.aim(measured(path), e, home, letters)
+            if near or not normal:
+                e = fit
+            else:
+                path = normal  # the model went too far the wrong way, so the tone is put on the normal clip of this line
         tone.shape(path, out, e)
     return out
 
@@ -150,7 +189,7 @@ def clip_path(text, voice):
 def saved_clip(text, voice):
     """The clip that is already on disk for this line, in its tone, or None. Never loads a voice model."""
     p = saved_voice(text, voice)
-    return p and toned(p, parler.split_how(voice)[1])
+    return p and toned(p, text, voice)
 
 
 def saved_voice(text, voice):
@@ -266,7 +305,7 @@ def test_f5(text, rid, ref_text, how=""):
     rid, ref_text = f5_split(f"f5:{rid}|{ref_text}")
     if rid != "sample" and ref_text:
         save_ref_text(rid, text=ref_text)
-    return toned(f5_make(text, rid, ref_text, speed_of(how)), how)
+    return toned(f5_make(text, rid, ref_text, speed_of(how)), text, parler.with_how("f5:", how))
 
 
 # ---- IndicF5, for the test page and for characters. A voice is "f5:<sample clip>|<what is said in it>" ----
@@ -330,7 +369,7 @@ def tts_file(text, voice):
         lock = CLIP_LOCKS.setdefault(clip_path(text, voice), threading.Lock())
     with lock:
         path, secs, note = make_clip(text, voice)
-        out = toned(path, parler.split_how(voice)[1])
+        out = toned(path, text, voice)
     if out != path:
         path, secs = out, audio.wav_seconds(out)
     return path, secs, " ".join(x for x in (note, how_note(*parler.split_how(voice))) if x)
