@@ -120,6 +120,10 @@ def _run(cmd):
     return p.wait() == 0
 
 
+# PyTorch 2.6 (what Chatterbox asks for) was never made for Python 3.14, where Chatterbox asks for 2.9 or later
+TORCH = [f"{name}=={v}; python_version {when} '3.14'" for v, when in (("2.6.0", "<"), ("2.9.1", ">=")) for name in ("torch", "torchaudio")]
+
+
 def setup_steps():
     """The same steps as setup_custom_voices_windows.bat / _mac.command."""
     import shutil
@@ -128,8 +132,7 @@ def setup_steps():
     steps = []
     if sys.platform.startswith("win") and shutil.which("nvidia-smi"):
         steps.append(("Downloading PyTorch for your NVIDIA card (about 2.5 GB)",
-                      [py, "-m", "pip", "install", "torch==2.6.0", "torchaudio==2.6.0",
-                       "--index-url", "https://download.pytorch.org/whl/cu124"]))
+                      [py, "-m", "pip", "install", *TORCH, "--index-url", "https://download.pytorch.org/whl/cu126"]))
     # setuptools before 81: later ones have no pkg_resources, which Chatterbox's watermark package needs
     steps.append(("Installing Chatterbox (MIT license)", [py, "-m", "pip", "install", "chatterbox-tts", "setuptools<81"]))
     steps.append(("Downloading the voice model (about 2 GB, once)",
