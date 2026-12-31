@@ -126,6 +126,8 @@ blink/smile/frown jaise moves nahi dikhte. Tilt, shrug, laugh, haath-pair wale m
 - **Record** dabane par app pehle saari pictures load hone ka intezaar karti hai ("Loading the pictures…"), taaki kisi frame mein chehra gayab na ho.
 - Pictures character ke folder ki zip mein daalo, ya app mein Edit > Body part pictures > Piece mein "Eyes" ya "Mouth" chunkar jodo.
 - Example: `stories/gappu-ka-note.zip` ("Gappu ka note", 9:16, 3 scenes). Isme naya character Gappu, do detailed backgrounds (`Bazaar Gali`, `Samosa Dukaan`), saare chehre aur camera zoom hain. Pictures banane ke niyam: `AI-STORY-GUIDE.md` section 16, "The face pictures".
+- Bada example: `stories/bangalore-ka-signal.zip` ("Bangalore ka Signal", 9:16, 8 scenes, sirf narrator). Isme chaar naye chalte chehre wale dost hain: `Montu` (hamesha bhookha), `Rinki` (plan wali), `Zoya` (camera wali), `Kittu` (map wala). Saath mein Bangalore ke 4 backgrounds, taxi, signal, ghongha, dosa aur chhata.
+- Tip: jo zyada right mein khada hai wo aage dikhta hai. Isliye overtake karne wali cheez ka x thoda bada rakho (taxi 20, ghongha 22). Cheez ko sir ke upar tairana ho to picture lambi banao aur neeche khaali transparent jagah chhodo (jaise chhata).
 
 ## 5. Poses
 
