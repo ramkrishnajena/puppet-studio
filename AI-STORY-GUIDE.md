@@ -138,7 +138,7 @@ These 34 characters are saved in the app. Pick from this list and write the name
 
 - Give someone another name in the story with `"as"`: `{ "character": "Don", "as": "Chor", "x": 20 }`. Then the script uses **only** the new name: `Chor: run right 1s`.
 - Children (`Meenu`, `Pinky`, `Bunty`, `Golu`, `Chintu`): size 80 to 85. Adults: 100.
-- Voices are chosen by the user in the app. The manifest cannot set a character's voice.
+- Voices are chosen by the user in the app. The manifest cannot set a character's voice. The app has natural, Parler, IndicF5, Piper and Sarvam (37 Hindi speakers, online, with the user's own API key) voices to pick from.
 - For an animal, a ghost, a robot or a monster, make a picture and use it as a prop. It can move, but it cannot speak: let the narrator or a person say what it "says". If it must speak or use its arms and legs, make it a new character (section 16).
 
 ### Props
@@ -283,6 +283,7 @@ A voice that is heard while the scenes play. Nobody has to be in the cast for it
 
 `narrator` settings, at the top of the manifest:
 - `voice`: `Rohit` or `Aman` (men), `Divya` or `Rani` (women), or `natural`.
+  - Only if the user says they use Sarvam voices: `Sarvam Shubh` or `Sarvam Ashutosh` (men), `Sarvam Priya` or `Sarvam Suhani` (women), `Sarvam Varun` (a deep, dramatic man, for suspense). These are online, need the user's own Sarvam API key and cost them credits. Without a key a plain voice speaks instead. Never ask for the key and never write it in the manifest.
 - `speaks`: how the voice sounds in general, such as `"shaant awaaz"` or `"khush, tez"`.
 - `captions`: `false` hides the words at the bottom.
 

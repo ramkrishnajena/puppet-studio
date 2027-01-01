@@ -29,6 +29,7 @@ from studio import clone  # noqa: E402
 from studio import parler  # noqa: E402
 from studio import indicf5  # noqa: E402
 from studio import edge  # noqa: E402
+from studio import sarvam  # noqa: E402
 from studio import hinglish  # noqa: E402
 from studio import tone  # noqa: E402
 from studio import guide  # noqa: E402
@@ -175,7 +176,7 @@ def reads_hindi(voice):
         return parler.split(voice)[0] not in parler.ODIA
     if voice.startswith("clone:"):
         return ((db.custom_voice(parler.split_how(voice)[0][6:]) or {}).get("language") or "hi") == "hi"
-    return voice.startswith(("natural:", "hi", "edge:hi"))
+    return voice.startswith(("natural:", "hi", "edge:hi", "sarvam:"))
 
 
 def clip_path(text, voice):
@@ -185,13 +186,13 @@ def clip_path(text, voice):
         return f5_path(text, *f5_split(base), speed_of(how))
     if voice.startswith("parler:"):
         voice = parler.clean(voice if parler.delivery(how)[0] else base)
-    elif voice.startswith("edge:"):
+    elif voice.startswith(("edge:", "sarvam:")):
         voice = base  # asked for once: the whole tone, speed too, is put on the finished clip
     elif voice.startswith(("natural:", "clone:")):
         voice = base if acting(base, how) == acting(base, "") else "%s||%s,%s" % (base, *acting(base, how))
     else:
         voice = base if speed_of(how) == 1 else f"{base}||{speed_of(how)}"
-    kind = "parler" if voice.startswith("parler:") else "nat" if voice.startswith("natural:") else "clone" if voice.startswith("clone:") else "edge" if voice.startswith("edge:") else "tts"
+    kind = "parler" if voice.startswith("parler:") else "nat" if voice.startswith("natural:") else "clone" if voice.startswith("clone:") else "edge" if voice.startswith("edge:") else "sarvam" if voice.startswith("sarvam:") else "tts"
     new = hinglish.respelt(text) if reads_hindi(voice) else ""
     if kind in ("nat", "clone"):
         new += "\ncut"  # clips from before the cut in studio/clone.py have stray sounds after the last word, so they are made again
@@ -221,6 +222,8 @@ def saved_voice(text, voice):
         spare = None if indicf5.available() else f5_spare(voice)
     elif voice.startswith("edge:"):
         spare = None if edge.available() else edge.spare(voice)
+    elif voice.startswith("sarvam:"):
+        spare = None if sarvam.available() else sarvam.spare(voice)
     else:
         spare = None
     if spare and voice.startswith("parler:"):
@@ -432,6 +435,22 @@ def make_clip(text, voice):
                 return out, secs, ""
             except Exception as e:
                 voice, note = edge.spare(voice), f"The Microsoft Edge voice failed ({str(e)[:120]}), so a normal voice was used."
+    if voice.startswith("sarvam:"):  # Sarvam's online voices, paid for with the user's own key
+        out = clip_path(text, full(voice, how))
+        if os.path.isfile(out):
+            return out, audio.wav_seconds(out), ""
+        if not sarvam.available():
+            voice, note = sarvam.spare(voice), sarvam.NO_KEY
+        elif os.environ.get("PUPPET_FAKE_VOICE"):
+            audio.run_ffmpeg(["-f", "lavfi", "-i", f"sine=frequency=780:duration={0.3 + 0.06 * len(text):.2f}", "-ar", "24000", out])
+            return out, audio.wav_seconds(out), ""
+        else:
+            try:
+                secs = sarvam.speak(text, voice, out)
+                db.add_clip(os.path.basename(out)[7:-4], voice, text, os.path.basename(out), secs)
+                return out, secs, ""
+            except Exception as e:
+                voice, note = sarvam.spare(voice), f"The Sarvam voice failed ({str(e)[:130]}), so a normal voice was used."
     if voice.startswith("natural:"):
         out = clip_path(text, full(voice, how))
         key = os.path.basename(out)[4:-4]
@@ -703,7 +722,7 @@ class Handler(BaseHTTPRequestHandler):
         if p in ("/voice-test", "/voice-test/"):
             return self.send_file(os.path.join(WEB, "voice-test.html"))
         if p == "/api/voice_test":
-            return self.send_json({"parler": parler.status(), "edge": edge.status(), "natural": clone.available(), "indicf5": indicf5.setup_state(), "refs": test_refs()})
+            return self.send_json({"parler": parler.status(), "edge": edge.status(), "sarvam": sarvam.status(), "natural": clone.available(), "indicf5": indicf5.setup_state(), "refs": test_refs()})
         if p == "/api/setup_indicf5":
             return self.send_json(indicf5.setup_state())
         m = re.match(r"^/files/voicetest/(vt_[a-z0-9]+)\.wav$", p)
@@ -727,7 +746,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/setup_parler":
             return self.send_json(parler.setup_state())
         if p == "/api/custom_voices":
-            return self.send_json({"parler": parler.status(), "edge": edge.status(), "f5": {"ready": indicf5.available(), "supported": indicf5.supported(), "refs": test_refs()}, "voices": db.custom_voices(), "ready": clone.available(), "device": clone.device() if clone.available() else None})
+            return self.send_json({"parler": parler.status(), "edge": edge.status(), "sarvam": sarvam.status(), "f5": {"ready": indicf5.available(), "supported": indicf5.supported(), "refs": test_refs()}, "voices": db.custom_voices(), "ready": clone.available(), "device": clone.device() if clone.available() else None})
         m = re.match(r"^/files/custom/([A-Za-z0-9]+)\.wav$", p)
         if m:
             return self.send_file(os.path.join(DIRS["voices_custom"], m.group(1) + ".wav"))
@@ -839,6 +858,9 @@ class Handler(BaseHTTPRequestHandler):
                 st = dict(clone.start_setup())
                 st["log"] = st["log"][-12:]
                 return self.send_json(st)
+            if u.path == "/api/sarvam_key":  # kept in .env. The answer says only whether there is a key
+                sarvam.save_key(self.json_body().get("key"))
+                return self.send_json({"ready": sarvam.available()})
             if u.path == "/api/setup_parler":
                 if not parler.available() and not os.environ.get("PUPPET_FAKE_VOICE"):
                     parler.start_setup()

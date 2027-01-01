@@ -222,6 +222,14 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
   - Internet na ho ya service jawab na de to line normal Piper voice bolti hai aur note mein wajah aati hai. Phir se try karne ke liye page reload karo aur Prepare audio dabao.
   - Odia nahi hai: Microsoft Edge ki list mein koi Odia awaaz nahi, aur naam se maangne par bhi mana kar deta hai. Odia ke liye Parler ki Manas / Debjani use karo.
   - Doosre computer par pehle se laga app ho to ek baar package lagao: Mac par `.venv/bin/python -m pip install edge-tts`, Windows par `.venv\Scripts\python -m pip install edge-tts`. Naye setup mein ye apne aap lagta hai.
+- `Hindi, Shubh / Priya / ... (Sarvam), online`: Sarvam AI ke Bulbul v3 ki 37 Hindi awaazein (23 mard, 14 aurat). Internet aur apni Sarvam API key chahiye.
+  - Sarvam Hindi ke liye Shubh, Ashutosh (mard) aur Priya, Suhani (aurat) ki salah deta hai, isliye wo list mein sabse upar hain. Varun ki awaaz bhaari aur dramatic hai: villain ya suspense ke liye.
+  - **API key kaise lein:** https://indus.sarvam.ai/key-management kholo, account banao ya login karo, nayi API key banao aur copy karo.
+  - **Key kahan daalein:** Audio tab > "Sarvam voices: Hindi, online" mein paste karo aur "Save key" dabao. Ya Puppet Studio folder ki `.env` file mein khud likho: `SARVAM_API_KEY=tumhari_key`. Ye file git mein nahi jaati, aur app key ko dobara kabhi nahi dikhati. Key kisi ko mat bhejo.
+  - Paise: har nayi line Sarvam ko bheji jaati hai aur tumhare Sarvam credits kharch karti hai (January 2027 mein Bulbul v3 ka daam 3 rupaye per 1,000 akshar + GST tha, naya daam Sarvam ki site par dekho). Bani hui line save rehti hai, dobara paise nahi lagte.
+  - Kahan: character ke Edit > Voice, Audio tab ki Voices list, Narrator's voice, aur voice test page (ek mard aur ek aurat wala card, speaker list se chuno). Kisi purane character ki voice apne aap nahi badalti.
+  - Tone chalta hai: app bani hui clip ki pitch, raftaar aur zor badalti hai. Ek line Sarvam se ek hi baar mangni padti hai, phir har tone turant aur muft banta hai.
+  - Key na ho, galat ho, credits khatam hon ya internet na ho to line normal Piper voice bolti hai aur note mein wajah aati hai. Theek karke page reload karo aur Prepare audio dabao.
 - `Odia, Manas / Debjani (Parler)`: Odia awaazein (Manas mard, Debjani aurat). Model card par Odia ke yahi do speakers hain. Wahi Parler setup chalta hai, alag download nahi.
   - Character ke Edit mein `Language` = `Odia` chuno, phir `Voice`. "How this voice speaks" aur "Listen" isme bhi chalte hain, aur bani hui lines save rehti hain.
   - Line Roman Odia mein likho (`Rahul: say Tame kemiti achha? 2s`) ya seedha Odia script mein (`Rahul: say ତମେ କେମିତି ଅଛ? 2s`). Roman wali line khud Odia script mein badalti hai.
@@ -243,7 +251,7 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
   - Record se pehle Prepare audio dabao, tabhi scenes ko pata chalta hai narrator aur characters kitna lamba bolenge. Bhool jao to Record yaad dilata hai.
 - Awaaz sunkar dekhna: character ke Edit mein Voice ke neeche "Try the voice" mein koi line likho aur "Listen" dabao. Jo voice upar chuni hai usi mein bolega, Save se pehle bhi.
   Voice badalkar phir Listen dabao to dono compare kar sakte ho. Rakhni ho to Save, warna Cancel. Ek baar bani line usi voice mein dobara turant chalti hai.
-- Voice test page: Audio tab mein "Open the voice test page", ya `http://127.0.0.1:8765/voice-test`. Ek line likho aur Rohit, Divya, Aman, Rani, IndicF5, Chatterbox aur Microsoft Edge (Swara, Madhur) mein sunkar compare karo. Isse kisi character ki voice nahi badalti.
+- Voice test page: Audio tab mein "Open the voice test page", ya `http://127.0.0.1:8765/voice-test`. Ek line likho aur Rohit, Divya, Aman, Rani, IndicF5, Chatterbox, Sarvam aur Microsoft Edge (Swara, Madhur) mein sunkar compare karo. Isse kisi character ki voice nahi badalti.
   - **Tone**: dropdown se bhaav chuno (jaise `Angry (gusse mein)`) aur Make dabao. Pehle "Normal" banao, phir doosra bhaav: har bhaav ka player voice ke card par rehta hai, to farak sun sakte ho. "Play all" sabko ek ke baad ek bajata hai. Bracket wale shabd hi script mein likhne hain. Farak har voice mein sunai deta hai.
   - "What the voices will read" mein line Hindi script mein dikhti hai. Galat shabd wahin theek karo, warna har voice galat padhegi. Number shabdon mein likho.
   - IndicF5 (MIT license, Apple Silicon Mac ya NVIDIA card wala Windows) ek chhoti clip ki awaaz copy karta hai. Clip 5 se 12 second ki ho, aur uske shabd bilkul wahi likho jo clip mein bole hain. Sirf apni awaaz, ya jiski permission ho.
@@ -263,7 +271,7 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
   - Bhaav: gusse mein, dukhi, rote hue, khush, hanste hue, josh mein, darte hue, ghabra kar, pareshan, hairan, pyaar se, sharma kar, taana maarte hue, garv se, thak kar, gidgida kar, shaant, gambhir, raaz bhari. English bhi chalta hai: angry, sad, happy, excited, scared, worried, sarcastic, tired.
   - Raftaar aur zor: dheere, bahut dheere, jaldi, bahut tez, zor se, chilla kar, dheemi awaaz mein, phusphusa ke. Comma se jod sakte ho: `(gusse mein, zor se)`.
   - Bracket ka shabd screen ke bubble mein nahi dikhta aur bola bhi nahi jaata. Jo shabd app na samjhe, use chhod kar note mein bata deta hai.
-  - Tone do hisson mein lagta hai, har voice mein (Parler, Chatterbox, IndicF5, Piper, "My voice"):
+  - Tone do hisson mein lagta hai, har voice mein (Parler, Chatterbox, IndicF5, Piper, Sarvam, Edge, "My voice"):
     1. Voice model ko bhaav bataya jaata hai: Parler ko shabdon mein, Chatterbox ko josh ya shaanti ke roop mein, IndicF5 aur Piper ko sirf raftaar. Hindi mein model bhaav thoda hi dikhata hai.
     2. Isliye app bani hui clip ki pitch, raftaar, zor aur tez-pan bhi badalti hai. Gussa aur josh: oonchi, tez, zor se. Dukhi aur thaka: neechi, dheere, dheemi. Dara hua aur rota hua: kaanpti awaaz. Phusphusana: bina sur ki saans wali awaaz.
     3. Parler aur Chatterbox har baar thodi alag pitch mein bolte hain, isliye kabhi gusse wali line normal se neechi aa jaati thi. App ab clip ko naapti hai aur us voice ki normal awaaz ke hisaab se theek karti hai. Usi line ki bina bhaav wali clip bani ho to usi se milati hai, isse farak sabse saaf hota hai.
@@ -368,7 +376,7 @@ Awaaz jaanchne ke liye: `stories/awaaz-test.zip` (1 scene, 7 chhoti-badi lines, 
 | Field | Kya likhna hai |
 |---|---|
 | voice_mode | `characters` (na likho to yahi) ya `narrator` (sirf narrator bolega, `say` lines sirf bubble) |
-| narrator: voice | `Rohit`, `Divya`, `Aman`, `Rani`, `natural`, apni recorded voice ka naam, ya Piper ka naam jaise `hi_IN-rohan-medium`. Seedha `"narrator": "Rohit"` bhi chalta hai |
+| narrator: voice | `Rohit`, `Divya`, `Aman`, `Rani`, `natural`, apni recorded voice ka naam, `Sarvam Shubh` (koi bhi Sarvam speaker, API key chahiye), ya Piper ka naam jaise `hi_IN-rohan-medium`. Seedha `"narrator": "Rohit"` bhi chalta hai |
 | narrator: speaks | Parler voice kaise bole, jaise `shaant awaaz, dheere` |
 | narrator: captions | `false` likho to neeche shabd nahi dikhte |
 | narration (scene mein) | Scene shuru hote hi chalne wali baat: ek text, ya list. List ka item text ya `{ "text", "tone", "voice_text" }`. Lamba text vaakyon mein khud toot jaata hai |
