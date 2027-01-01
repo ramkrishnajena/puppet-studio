@@ -123,7 +123,7 @@ blink/smile/frown jaise moves nahi dikhte. Tilt, shrug, laugh, haath-pair wale m
 - Bolte waqt muh khud chalta hai, aur line ka bhaav (`tone`) chehra chunta hai: happy, excited, joking = `happy`; surprised, confused = `surprised`; angry = `angry`; sad, crying = `sad`; scared, worried = `scared`. `loud` ho to `shout` wala muh. Calm, serious aur mysterious mein chehra normal rehta hai.
 - `smile`, `laugh`, `surprised`, `angry`, `frown`, `sad`, `blink`, `wink`, `close eyes`, `look` seedhe chehra badalte hain. `shiver` aur `tense` dara hua, `clap`, `dance` aur `thumbs up` khush chehra dikhate hain.
 - Beech-beech mein aankhein khud jhapakti hain.
-- **Record** dabane par app pehle saari pictures load hone ka intezaar karti hai ("Loading the pictures…"), taaki kisi frame mein chehra gayab na ho.
+- **Record** dabane par app pehle saari pictures load hone ka intezaar karti hai ("Loading the pictures…"), taaki kisi frame mein chehra gayab na ho. Phir kuch second "Getting the recorder ready…" dikhta hai (section 17).
 - Pictures character ke folder ki zip mein daalo, ya app mein Edit > Body part pictures > Piece mein "Eyes" ya "Mouth" chunkar jodo.
 - Example: `stories/gappu-ka-note.zip` ("Gappu ka note", 9:16, 3 scenes). Isme naya character Gappu, do detailed backgrounds (`Bazaar Gali`, `Samosa Dukaan`), saare chehre aur camera zoom hain. Pictures banane ke niyam: `AI-STORY-GUIDE.md` section 16, "The face pictures".
 - Bada example: `stories/bangalore-ka-signal.zip` ("Bangalore ka Signal", 9:16, 8 scenes, sirf narrator). Isme chaar naye chalte chehre wale dost hain: `Montu` (hamesha bhookha), `Rinki` (plan wali), `Zoya` (camera wali), `Kittu` (map wala). Saath mein Bangalore ke 4 backgrounds, taxi, signal, ghongha, dosa aur chhata.
@@ -482,3 +482,18 @@ Koi file git se hatani ho to use sirf git ki list se hatao (`git rm --cached`) a
 - Naya character bhi AI se banwa sakte ho. Likho, jaise: `Is file ke section 16 se ek naya character banao: Bholu, ek mota haathi. Mujhe character ki zip do.` AI `check_character.py` se jaanch karke `bholu-character.zip` dega. Pehle character ki zip import karo, phir story ki.
 - **Sab kuch ek hi zip mein:** naye characters aur story ek zip mein aa sakte hain. Home page par "Import manifest" se ek hi baar import karo: naye characters bhi jud jaate hain aur scenes bhi ban jaate hain. Us naam ka character pehle se ho to aapka wala hi rehta hai, badalta nahi. Import ke baad har naye character ki awaaz Edit > Voice mein chuno. Example: `stories/tenali-rama.zip` (5 naye characters, 5 scenes).
 - App mein nayi move, tone, sound ya transition jude to `AI-STORY-GUIDE.md` bhi badalna hai.
+
+## 17. Record aur video quality
+
+| Cheez | Kitni |
+|---|---|
+| Video size | 9:16 = 1080 x 1920, 16:9 = 1920 x 1080 |
+| Recording | H.264 High (browser na de paye to normal H.264 ya WebM), 18 Mbps maangi jaati hai, 30 fps tak |
+| Final MP4 ("Make final video") | H.264, CRF 17, preset medium, 30 fps |
+
+- Script, `place 30%`, Size aur camera moves pehle jaise hi hain. Sirf picture zyada saaf hui hai, kisi cheez ki jagah nahi badli.
+- **Record dabane ke baad kuch second ruko.** "Getting the recorder ready…" ke dauran app poori story ek baar chhupkar chala leti hai, taaki recording ke shuru mein ya nayi picture aane par video na atke. Uske baad recording khud shuru hoti hai. Is dauran bhi ye tab saamne rakho.
+- **Upload ke liye "Make final video" wala MP4 lo.** Usme rang sahi rehte hain aur file chhoti hoti hai. "Download this recording" wali file badi hoti hai, aur kuch players mein uske rang thode tez dikh sakte hain.
+- Files pehle se badi hain: 1 minute ki recording lagbhag 130-140 MB, final MP4 lagbhag 50 MB. "Make final video" mein bhi pehle se zyada time lagta hai.
+- Purane videos apne aap saaf nahi honge. Project kholkar dobara Record karo.
+- **Zoom mein bhi saaf picture chahiye?** Jis background par `zoom 1.7` ya zyada karna ho use lagbhag 1620 x 2880 (9:16) banao, aur naye character ka sir (aur uski aankh/muh ki pictures) 800 x 800. Chhoti pictures chalti hain, bas zoom mein thodi soft dikhti hain.

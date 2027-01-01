@@ -267,7 +267,7 @@ def main():
     if a.video:
         run(["ffmpeg", "-y", "-loglevel", "error", "-i", a.video, "-i", audio,
              "-map", "0:v:0", "-map", "1:a:0", "-vf", "fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2",
-             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium",
              "-c:a", "aac", "-b:a", "192k", "-shortest", a.out])
         print(f"Made {a.out}: video and audio together, ready to upload")
 
@@ -280,6 +280,9 @@ if __name__ == "__main__":
 // ================= engine =================
 const HGT=960,G=830,SPEED=110;
 const dims=a=>a==='16:9'?[1707,960]:[540,960];
+// dims is the layout everything is placed in; outDims is the real pixel size of the stage and the recording
+const outDims=a=>a==='16:9'?[1920,1080]:[1080,1920];
+const sharp=c=>{c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';return c};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
 const env=(tl,d,r=.22)=>ease(clamp(Math.min(tl/r,(d-tl)/r,1),0,1));
@@ -740,7 +743,7 @@ function drawChar(ch,p,size){
   const pts=[[-190,-560-p.lift],[190,-560-p.lift],[-190,40],[190,40]].map(([x,y])=>[T.a*(p.x+x*s)+T.c*(G+y*s)+T.e,T.b*(p.x+x*s)+T.d*(G+y*s)+T.f]);
   const x0=Math.max(0,Math.floor(Math.min(...pts.map(q=>q[0])))),y0=Math.max(0,Math.floor(Math.min(...pts.map(q=>q[1])))),x1=Math.min(cw,Math.ceil(Math.max(...pts.map(q=>q[0])))),y1=Math.min(chh,Math.ceil(Math.max(...pts.map(q=>q[1]))));
   const w=x1-x0,hh=y1-y0;if(w<2||hh<2){const h=body();return{x:p.x+h.x*s,y:G+h.y*s}}
-  const A=offc('chA',w,hh),a=A.getContext('2d'),Bc=offc('chB',w,hh),b=Bc.getContext('2d');
+  const A=offc('chA',w,hh),a=sharp(A.getContext('2d')),Bc=offc('chB',w,hh),b=sharp(Bc.getContext('2d'));
   a.setTransform(1,0,0,1,0,0);a.clearRect(0,0,w,hh);a.setTransform(T.a,T.b,T.c,T.d,T.e-x0,T.f-y0);
   cx=a;let h;try{h=body()}finally{cx=main}
   a.setTransform(1,0,0,1,0,0);const k=Math.max(1,3.2*s*Math.hypot(T.a,T.b));
@@ -801,16 +804,16 @@ function compose(ctx,A,B,t,k,w,h){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.g
 // draws the frame at time T of a list of scenes, with the transition into a scene over its first moments
 function drawFrame(ctx,segs,proj,T){const i=segs.findIndex(s=>T<s.start+s.dur),idx=i<0?segs.length-1:i,sg=segs[idx];if(!sg)return null;
   const lt=T-sg.start,tr=sg.sc.trans,d=clamp(+sg.sc.transD||.6,.1,3);
-  if(idx>0&&tr&&tr!=='none'&&lt<d){const pv=segs[idx-1],w=ctx.canvas.width,h=ctx.canvas.height,A=offc('a',w,h),B=offc('b',w,h);
-    drawScene(A.getContext('2d'),pv.sc,proj,pv.comp,pv.dur);const cam=drawScene(B.getContext('2d'),sg.sc,proj,sg.comp,lt);compose(ctx,A,B,tr,ease(clamp(lt/d,0,1)),w,h);cx=ctx;return{sg,cam,idx}}
+  if(idx>0&&tr&&tr!=='none'&&lt<d){const pv=segs[idx-1],w=ctx.canvas.width,h=ctx.canvas.height,A=offc('a',w,h),B=offc('b',w,h),a=sharp(A.getContext('2d')),b=sharp(B.getContext('2d')),M=ctx.getTransform();
+    a.setTransform(M);b.setTransform(M);drawScene(a,pv.sc,proj,pv.comp,pv.dur);const cam=drawScene(b,sg.sc,proj,sg.comp,lt);compose(ctx,A,B,tr,ease(clamp(lt/d,0,1)),w,h);cx=ctx;return{sg,cam,idx}}
   return{sg,cam:drawScene(ctx,sg.sc,proj,sg.comp,lt),idx}}
 function drawThumb(canvas,ch,pose){
-  const c=canvas.getContext('2d');canvas.width=300;canvas.height=400;cx=c;c.clearRect(0,0,300,400);
+  const c=canvas.getContext('2d');canvas.width=300;canvas.height=400;cx=sharp(c);c.clearRect(0,0,300,400);
   c.save();c.translate(150,388);c.scale(.82,.82);c.translate(-150,-G);
   const p=poseAt('x',0,{init:{x:{x:150,facing:0,sit:0}},lines:[]});if(pose)Object.assign(p,pose);
   const s0=cx;drawChar(ch,p,100);c.restore();
 }
-window.__engine={compile,poseAt,drawScene,drawThumb,dims,drawFrame,camState};
+window.__engine={compile,poseAt,drawScene,drawThumb,dims,outDims,drawFrame,camState};
 
 // ================= app =================
 const $=i=>document.getElementById(i);
@@ -1530,8 +1533,8 @@ function startAudio(T){stopAudio();const ctx=AUD.ctx;if(!ctx||!LOCAL)return;if($
   AUD.on=true;AUD.t0=T;AUD.a0=now}
 let raf=0,last=0;
 function startStage(scenes,auto){warm(cur());
-  const p=cur(),c=$('stage');const [w,h]=dims(p.aspect);c.width=w;c.height=h;
-  player={scenes,t:0,playing:!!auto,segs:[],total:0,ctx:c.getContext('2d'),canvas:c,rec:null};AUD.asked.clear();rebuild(true);
+  const p=cur(),c=$('stage');const [w,h]=outDims(p.aspect),k=h/HGT;c.width=w;c.height=h;const g=sharp(c.getContext('2d'));g.setTransform(k,0,0,k,0,0);
+  player={scenes,t:0,playing:!!auto,segs:[],total:0,ctx:g,canvas:c,rec:null};AUD.asked.clear();rebuild(true);
   $('play').onclick=()=>{if(player.rec)return;if(!player.playing&&player.t>=player.total)player.t=0;player.playing=!player.playing;if(player.playing)ensureCtx()};
   $('restart').onclick=()=>{if(player.rec)return;stopAudio();player.t=0;player.playing=true;ensureCtx()};
   $('seek').oninput=e=>{if(player.rec)return;player.playing=false;stopAudio();player.t=e.target.value/1000*player.total};
@@ -1574,7 +1577,7 @@ function drawHandles(){const k=poseCtx();if(!k)return;cx=player.ctx;cx.save();ca
     cx.beginPath();cx.arc(X,Y,on?17:14,0,7);cx.fillStyle=on?'#ff5a36':moved?'#2bb673':'#ffd23f';cx.fill();cx.lineWidth=3;cx.strokeStyle='#1d1b22';cx.stroke()}cx.restore()}
 window.__poseEdit=()=>POSE_EDIT;
 function setupDrag(){const c=player.canvas;
-  const pt=e=>{const r=c.getBoundingClientRect(),q={x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height},cm=player&&player.cam;
+  const pt=e=>{const r=c.getBoundingClientRect(),q={x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*HGT/r.height},cm=player&&player.cam;
     return camOn(cm)?{x:(q.x-W/2)/cm.z+cm.x,y:(q.y-HGT/2)/cm.z+cm.y}:q};
   const pm=$('posemode');if(pm)pm.onchange=()=>{if(!pm.checked){POSE_EDIT=null;posebar()}$('drag-hint').textContent=pm.checked?'Click a cartoon or body-part character, then drag its yellow dots.':'Drag a character sideways to add a move, or upward for a jump.';player.playing=false};
   const pa=$('pose-add');if(pa){pa.onclick=()=>{if(!POSE_EDIT)return;const v=POSE_EDIT.vals,ks=Object.keys(v);if(!ks.length)return;const inv=Object.fromEntries(Object.entries(POSEKEYS).map(([a,b])=>[b,a]));
@@ -1605,7 +1608,7 @@ function addLine(line){const ta=$('s-script');if(!ta)return;ta.value=ta.value.re
   const sg=player.segs[0],l=sg&&sg.comp.lines[sg.comp.lines.length-1];if(l){stopAudio();player.t=l.start;player.playing=true}toast('Added: '+line)}
 function drawDrag(){if(!drag)return;const t=dragLine(drag);cx=player.ctx;cx.save();camApply(cx,player.cam);cx.strokeStyle='#ffd23f';cx.lineWidth=6;cx.setLineDash([14,10]);
   cx.beginPath();cx.moveTo(drag.x0,drag.y0);cx.lineTo(drag.x,drag.y);cx.stroke();cx.setLineDash([]);cx.fillStyle='#ffd23f';cx.beginPath();cx.arc(drag.x,drag.y,12,0,7);cx.fill();
-  if(t){cx.font='800 28px Nunito,sans-serif';const w=cx.measureText(t).width+28,x=clamp(drag.x-w/2,8,player.canvas.width-w-8),y=Math.max(10,drag.y-80);
+  if(t){cx.font='800 28px Nunito,sans-serif';const w=cx.measureText(t).width+28,x=clamp(drag.x-w/2,8,W-w-8),y=Math.max(10,drag.y-80);
     cx.fillStyle='rgba(29,27,34,.85)';rr(x,y,w,44,12);cx.fill();cx.fillStyle='#fff';cx.textBaseline='middle';cx.fillText(t,x+14,y+22)}cx.restore()}
 function stopStage(){POSE_EDIT=null;stopAudio();cancelAnimationFrame(raf);cancelAnimationFrame(heroRaf);if(player&&player.rec)stopRec(true);player=null}
 function loop(now){
@@ -1781,16 +1784,30 @@ function tabExport(){
   $('x-copypy').onclick=()=>copy($('pycode').textContent.trim(),$('x-jmsg'),'Copied make_audio.py.');
 }
 async function copy(text,el,ok){try{await navigator.clipboard.writeText(text);el.textContent=ok}catch(e){el.textContent='Copy was blocked here. Select the text and copy it by hand.'}}
-function pickMime(snd){const M=window.MediaRecorder;if(!M)return null;for(const m of[...(snd?['video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus']:[]),'video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'])if(M.isTypeSupported&&M.isTypeSupported(m))return m;return''}
+function pickMime(snd){const M=window.MediaRecorder;if(!M)return null;for(const m of[...(snd?['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus']:[]),'video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'])if(M.isTypeSupported&&M.isTypeSupported(m))return m;return''}
+const REC_BPS=18e6; // H.264 High level 4.0 allows up to 25 Mbps
 let recAnyway=0,recWait=0;
+// Runs the story once, fast and hidden, just before recording. The graphics card's video encoder can take over 2 seconds to wake up, and every
+// picture is slow the first time it is drawn. Both would freeze the recording, so both happen here instead. Then it waits until drawing is smooth.
+async function getReady(mime,cv){const w=cv.width,h=cv.height,segs=player.segs,total=player.total,p=cur(),t0=performance.now(),sec=()=>(performance.now()-t0)/1000,frame=()=>new Promise(requestAnimationFrame),here=()=>document.body.contains(cv);let st=null;
+  try{const c=document.createElement('canvas');c.width=w;c.height=h;const g=sharp(c.getContext('2d')),k=h/HGT;g.setTransform(k,0,0,k,0,0);st=c.captureStream(30);
+    const m=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:REC_BPS}:{videoBitsPerSecond:REC_BPS}),ended=new Promise(r=>{m.onstop=m.onerror=r});m.start(250);
+    for(let T=0;here()&&sec()<20&&(T<total||sec()<3);T+=.25){drawFrame(g,segs,p,total?T%total:0);await frame()}
+    if(m.state!=='inactive'){m.stop();await ended}}catch(e){}
+  if(st)st.getTracks().forEach(t=>t.stop());
+  let a=await frame(),calm=0;while(here()&&calm<700&&sec()<25){const b=await frame();calm=b-a<50?calm+b-a:0;a=b}}
 function startRec(){
   if(warm(cur())&&$('x-msg')){recWait=recWait||Date.now();if(Date.now()-recWait<15000){ensureCtx();$('x-rec').disabled=true;$('x-msg').textContent='Loading the pictures…';setTimeout(()=>{if($('x-msg'))startRec();else recWait=0},150);return}}
   recWait=0;if($('x-rec'))$('x-rec').disabled=false;
   const msg=$('x-msg'),wait=LOCAL&&narrMissing(cur(),player.scenes).length;ensureCtx();
   if(wait&&Date.now()-recAnyway>60000){recAnyway=Date.now();msg.textContent=`${wait} spoken line${wait>1?'s have':' has'} no voice yet, so the scenes do not know how long to wait and voices may overlap. Press Prepare audio under the picture first, then Record. To record anyway, press Record again.`;return}recAnyway=0;const withSnd=!!(LOCAL&&AUD.dest&&AUD.buf.size&&(!$('snd-on')||$('snd-on').checked)),mime=pickMime(withSnd);
   if(mime===null||!player.canvas.captureStream){msg.textContent='This browser cannot record. Try Chrome or Edge on a computer.';return}
-  let stream;try{stream=player.canvas.captureStream(30);if(withSnd)stream=new MediaStream([...stream.getVideoTracks(),...AUD.dest.stream.getAudioTracks()])}catch(e){msg.textContent='Recording was blocked: '+e.message;return}
-  const mr=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:8e6}:{videoBitsPerSecond:8e6});const chunks=[];
+  const cv=player.canvas;$('x-rec').disabled=true;msg.textContent='Getting the recorder ready…';
+  getReady(mime,cv).then(()=>{if(player&&player.canvas===cv&&document.body.contains(cv)&&$('x-msg')){$('x-rec').disabled=false;beginRec(withSnd,mime)}});
+}
+function beginRec(withSnd,mime){
+  const msg=$('x-msg');let stream;try{stream=player.canvas.captureStream(30);if(withSnd)stream=new MediaStream([...stream.getVideoTracks(),...AUD.dest.stream.getAudioTracks()])}catch(e){msg.textContent='Recording was blocked: '+e.message;return}
+  const mr=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:REC_BPS}:{videoBitsPerSecond:REC_BPS});const chunks=[];
   mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   mr.onstop=()=>{const type=mr.mimeType||mime||'video/webm';const blob=new Blob(chunks,{type});stream.getVideoTracks().forEach(t=>t.stop());blob.hasSound=withSnd;
     const rb=$('recbadge'),xr=$('x-rec'),xs=$('x-stop');if(rb)rb.hidden=true;if(xr)xr.disabled=false;if(xs)xs.disabled=true;if(rec&&rec.cancel){if($('x-msg'))$('x-msg').textContent='Recording stopped.';rec=null;return}rec=null;review(blob,type)};

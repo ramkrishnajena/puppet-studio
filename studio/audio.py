@@ -1,5 +1,6 @@
 """Voices (Piper) and audio/video mixing (ffmpeg) for Puppet Studio. Runs only on your computer."""
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -164,11 +165,22 @@ def mix(clips, total, out_path):
     run_ffmpeg(args + ["-filter_complex", ";".join(parts), "-map", "[mix]", "-t", f"{total:.3f}", out_path])
 
 
+def full_range(video_path):
+    """True when the recording says its colours use the full 0-255 range, as Chrome's recordings do."""
+    exe = ffmpeg_path()
+    if not exe:
+        return False
+    r = subprocess.run([exe, "-hide_banner", "-i", video_path], stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace")
+    return bool(re.search(r"Video:.*\(pc\b", r.stderr or ""))
+
+
 def merge(video_path, audio_path, out_path):
+    # Chrome's 1080p encoder says "full range" only in the MP4 header, not in the video itself. Without this the colours come out too bright.
+    fix = "setparams=range=pc," if full_range(video_path) else ""
     base = ["-i", video_path, "-i", audio_path, "-map", "0:v:0", "-map", "1:a:0",
-            "-vf", "fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2"]
+            "-vf", fix + "fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2:out_range=tv"]
     tail = ["-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out_path]
     try:
-        run_ffmpeg(base + ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "veryfast"] + tail)
+        run_ffmpeg(base + ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium"] + tail)
     except RuntimeError:
         run_ffmpeg(base + ["-c:v", "mpeg4", "-q:v", "3"] + tail)
