@@ -345,6 +345,7 @@ DEF.face=DEF.turn;
 const walkLike=(speed,rate,help)=>({d:2,help,parse:a=>{const r=DEF.walk.parse(a);r.speed=speed;return r},end:(s,a,d)=>DEF.walk.end(s,a,d),run:(p,tl,d,s0,s1,a)=>walkPose(p,tl,d,s0,s1,a,rate)});
 DEF.drive=walkLike(220,10,'drive right 2s');DEF.roll=walkLike(170,10,'roll left 2s');DEF.move=walkLike(140,10,'move right 2s');
 DEF.bounce={d:2,help:'bounce 2s',run:(p,tl,d)=>{const w=env(tl,d,.15);p.lift+=Math.abs(Math.sin(tl*6))*90*w;p.squash=Math.max(p.squash,(1-Math.abs(Math.sin(tl*6)))*.3*w)}};
+DEF.talk={d:2,help:'talk 2s (only the mouth moves, no bubble and no voice)',run:(p,tl,d)=>{p.talk=1;p.mouth=Math.max(p.mouth,(Math.sin(tl*17)*.5+.5)*(.55+.45*Math.sin(tl*5.3))*env(tl,d,.1))}};
 DEF.spin={d:1.5,help:'spin 1.5s',run:(p,tl,d)=>{p.spin+=ease(tl/d)*Math.PI*2*Math.max(1,Math.round(d))}};
 DEF.ride={d:.6,help:'ride Bike',parse:a=>{if(!a[0])throw'ride needs the name of a bike, cycle or car in this scene';return{target:a[0]}},end:s=>s,run:(p,tl,d,s0,s1,a)=>{p.mountTarget=a.target;p.mountK=ease(tl/d)}};
 DEF.get={d:.6,help:'get off',parse:a=>{if(a[0]!=='off')throw'write it as get off';return{}},end:s=>s,run:(p,tl,d,s0,s1)=>{if(s0.on){p.x=s1.x;p.mountTarget=s0.on;p.mountK=1-ease(tl/d)}}};
@@ -813,12 +814,15 @@ function drawInCar(ch,p,size,car,carSize,seat){
   cx.save();cx.translate(car.x,G-car.lift);cx.scale(f*z,z);rr(wx,wy,ww,wh,16);cx.clip();cx.scale(f/z,1/z);cx.translate(-car.x,car.lift-G);drawChar(ch,q,k*100);cx.restore();
   cx.save();cx.translate(car.x,G-car.lift);cx.scale(f*z,z);cx.fillStyle='rgba(190,230,255,.14)';rr(wx,wy,ww,wh,16);cx.fill();cx.restore();
   return{x:car.x+f*(wx+ww/2)*z,y:G-car.lift-258*z}}
+// the average colour of a picture background, so that the light on 3D characters fits it: dark at night, orange in the evening
+const MOOD=new WeakMap();
+function moodOf(scene,proj){const a=(proj.assets||[]).find(x=>x.id===scene.bg),im=a&&img(a.img);if(!im||!im.naturalWidth)return null;let m=MOOD.get(im);if(!m){try{const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');g.drawImage(im,0,0,16,16);const d=g.getImageData(0,0,16,16).data;m=[0,0,0];for(let i=0;i<d.length;i++)if(i%4<3)m[i%4]+=d[i]/255/256}catch{m=[.6,.6,.6]}MOOD.set(im,m)}return m}
 function drawScene(ctx,scene,proj,comp,T){
-  cx=ctx;W=dims(proj.aspect)[0];const cam=camState(comp,T);ctx.save();camApply(ctx,cam);drawBg(scene,proj,T);ctx.restore();const fx=comp.fx||[];drawFx(fx,T,false);ctx.save();camApply(ctx,cam);
+  cx=ctx;W=dims(proj.aspect)[0];const cam=camState(comp,T);ctx.save();camApply(ctx,cam);drawBg(scene,proj,T);ctx.restore();if(T3&&is3(proj))T3.setMood(moodOf(scene,proj));const fx=comp.fx||[];drawFx(fx,T,false);ctx.save();camApply(ctx,cam);
   const keys=Object.keys(comp.cast),ps=keys.map((k,i)=>[k,poseAt(k,T,comp,i*1.7)]).sort((a,b)=>(a[1].sortX??a[1].x)-(b[1].sortX??b[1].x));
   const heads=ps.map(([k,p])=>{const {ch,c}=comp.cast[k];if(!p.inCar)return[drawChar(ch,p,c.size),p];
     const seat=[...new Set(comp.lines.filter(l=>l.name==='ride'&&l.args.target===p.inCar).map(l=>l.who))].indexOf(k);return[drawInCar(ch,p,c.size,ps.find(x=>x[0]===p.inCar)[1],comp.cast[p.inCar].c.size,seat),p]});
-  heads.forEach(([h,p])=>p.bubble&&bubble(p.bubble,h.x,h.y,p.bubbleA,W));
+  if(T3)T3.setMood(null);heads.forEach(([h,p])=>p.bubble&&bubble(p.bubble,h.x,h.y,p.bubbleA,W));
   heads.forEach(([h,p])=>{if(!(p.zzz>0))return;cx.save();cx.textAlign='left';cx.fillStyle='#2f5bd2';cx.strokeStyle='#fff';cx.lineWidth=5;cx.lineJoin='round';
     for(let i=0;i<3;i++){const ph=((p.zzzT*.7+i/3)%1),x=h.x+30+ph*60+i*4,y=h.y-10-ph*90,sz=22+ph*26;cx.globalAlpha=p.zzz*(1-ph)*1;cx.font=`800 ${sz}px 'Baloo 2',Nunito,sans-serif`;cx.strokeText('Z',x,y);cx.fillText('Z',x,y)}cx.restore()});
   ctx.restore();drawFx(fx,T,true);drawCaption(ctx,proj,comp,T);return cam;
@@ -944,11 +948,11 @@ function newProject(name,aspect){
   return{id:rid(),name:name||'My cartoon',aspect:aspect||'9:16',updated:Date.now(),chars:[ravi,meera],bgs:[],assets:[],
     scenes:[{id:rid(),name:'Scene 1',bg:'park',color:'#bfe3ee',cast:[{charId:ravi.id,alias:'Ravi',x:15,size:100},{charId:meera.id,alias:'Meera',x:85,size:100}],script:SAMPLE,sfx:[]}]};
 }
-// the two 3D characters that come with the app
-const BUILT3=[['Chiku','/models/chiku.glb'],['Mithi','/models/mithi.glb']];
+// the 3D characters that come with the app. The first two start a new project
+const BUILT3=[['Chiku','/models/chiku.glb'],['Mithi','/models/mithi.glb'],['Bablu','/models/bablu.glb'],['Sheikh Badar','/models/sheikh-badar.glb'],['Noor','/models/noor.glb']];
 const built3=(name,base)=>({id:rid(),name,kind:'model',model:{id:null,url:(BUILT3.find(b=>lc(b[0])===lc(base||name))||BUILT3[0])[1]},bones:{},turn:0,tint:{},poses:[],voice:defVoice()});
 const SAMPLE3=SAMPLE.replace('# Ravi and Meera','# Chiku and Mithi').replace(/Ravi/g,'Chiku').replace(/Meera/g,'Mithi');
-function newProject3(name,aspect){const l=BUILT3.map(([n])=>{const have=LIB.find(x=>x.kind==='model'&&lc(x.name)===lc(n));return have?{...JSON.parse(JSON.stringify(have)),id:rid(),libId:have.id}:built3(n)});
+function newProject3(name,aspect){const l=BUILT3.slice(0,2).map(([n])=>{const have=LIB.find(x=>x.kind==='model'&&lc(x.name)===lc(n));return have?{...JSON.parse(JSON.stringify(have)),id:rid(),libId:have.id}:built3(n)});
   return{id:rid(),mode:'3d',name:name||'My 3D cartoon',aspect:aspect||'9:16',updated:Date.now(),chars:l,bgs:[],assets:[],
     scenes:[{id:rid(),name:'Scene 1',bg:'park',color:'#bfe3ee',cast:l.map((c,i)=>({charId:c.id,alias:c.name,x:i?85:15,size:100})),script:SAMPLE3,sfx:[]}]}}
 // 2D and 3D stories never share characters

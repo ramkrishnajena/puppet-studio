@@ -35,11 +35,11 @@ ffmpeg alag se install nahi karna padta, wo setup ke saath aa jata hai.
 ### 3D Studio (naya)
 
 Page 2D mein hi khulta hai. Upar **3D Studio** dabao:
-- **3D characters:** apna rigged GLB, glTF ya VRM model import karo. Chiku aur Mithi pehle se hain.
+- **3D characters:** apna rigged GLB, glTF ya VRM model import karo. Chiku, Mithi, Bablu, Sheikh Badar aur Noor pehle se hain.
 - **Motion capture:** webcam ke saamne hilo, 3D character waise hi hilega. Use record karke script mein `Chiku: motion naam` likho.
 - Script, manifest, voices, camera aur export 2D jaise hi hain.
 
-Try karne ke liye 3D Studio mein `stories/3d-test.zip` import karo. Poori jaankari `MOVES-GUIDE.md` section 18 mein. Update ke baad Puppet Studio ek baar band karke dobara chalao.
+Try karne ke liye 3D Studio mein `stories/3d-test.zip` ya Dubai wali story `stories/chai-aur-chabi-awaaz.zip` import karo. Poori jaankari `MOVES-GUIDE.md` section 18 mein. Update ke baad Puppet Studio ek baar band karke dobara chalao.
 
 ### Naya version 8 mein
 

@@ -7,13 +7,13 @@ export function make(A){
 const {S,$,esc,rid,lc,nice,api,toast,T3,app,clamp}=A;
 const COL={lArm:'#ff7a3d',lFore:'#ffb13d',rArm:'#2f9bff',rFore:'#7cc4ff',lThigh:'#e94fa8',lShin:'#ff9bd2',rThigh:'#2bb673',rShin:'#8ce0b4',body:'#ffffff'}; // the same color on the person, on the character and in the bone list
 const ref=ch=>T3.model(ch.model),copy=o=>JSON.parse(JSON.stringify(o));
-// every 3D character there is: saved ones, and the two built-in ones unless they were changed and saved
+// every 3D character there is: saved ones, and the built-in ones unless they were changed and saved
 const everyone=()=>{const l=A.lib();return[...A.BUILT3.filter(([n])=>!l.some(c=>lc(c.name)===lc(n))).map(([n])=>({...A.built3(n),id:'built:'+n})),...l]};
 
 // ---------- home ----------
 function home(){const list=S.projects.filter(A.is3).sort((a,b)=>b.updated-a.updated);
   app.innerHTML=`<section class="hero"><div><h2>Make the same stories in 3D</h2>
-    <p>Import a 3D character, or use the two built-in ones. Scripts, manifests, voices, camera and export work as in 2D Studio.</p>
+    <p>Import a 3D character, or use the five built-in ones. Scripts, manifests, voices, camera and export work as in 2D Studio.</p>
     <form id="newp3"><input id="np-name" placeholder="Project name" aria-label="Project name" autocomplete="off"><select id="np-aspect" aria-label="Video shape"><option value="9:16">Vertical 9:16 (Shorts)</option><option value="16:9">Wide 16:9</option></select><button class="main">New 3D project</button><label class="btn ghost" style="background:#22145e;color:#ffd23f;border-color:#ffd23f">Import manifest<input type="file" data-manifest="new" accept=".json,.zip,image/*" multiple hidden></label></form>
     <p class="hint" style="color:#fff">A story made for 2D can be imported here too. It becomes a 3D project, and the 2D one stays as it is.</p></div>
     <canvas id="heroc" width="960" height="540" aria-label="Sample 3D scene"></canvas></section>
@@ -80,7 +80,7 @@ async function mfChars(p,got){const added=[],kept=[],cast=new Set(got.m.scenes.f
   await A.loadMotions();return{added,kept}}
 // a role without a 3D character of its own: a built-in one plays it. "characters_3d" of the manifest can pick which, and its colors
 function stand(p,m,who,twin){const d=Object.entries(m.characters_3d&&typeof m.characters_3d==='object'?m.characters_3d:{}).find(([n])=>lc(n)===lc(who)),o=d&&d[1]&&typeof d[1]==='object'?d[1]:null,self=A.BUILT3.find(([n])=>lc(n)===lc(who));
-  const c=A.built3(self?self[0]:who,o&&typeof o.model==='string'?o.model:self?self[0]:A.BUILT3[p.chars.length%A.BUILT3.length][0]);if(o){const k=clean(o);Object.assign(c,{tint:k.tint||{},turn:k.turn||0,poses:k.poses,...(k.about&&{about:k.about})})}else if(!self)c.guess=1;
+  const c=A.built3(self?self[0]:who,o&&typeof o.model==='string'?o.model:self?self[0]:A.BUILT3[p.chars.length%2][0]);if(o){const k=clean(o);Object.assign(c,{tint:k.tint||{},turn:k.turn||0,poses:k.poses,...(k.about&&{about:k.about})})}else if(!self)c.guess=1;
   if(twin){if(!(c.poses||[]).length)c.poses=copy(twin.poses||[]);for(const k of['voice','voiceDesc','voiceWords'])if(twin[k])c[k]=twin[k]}return c}
 function forManifest(p,files){const characters={},used=new Set(p.scenes.flatMap(s=>s.cast.map(c=>c.charId)));
   for(const c of p.chars)if(c.kind==='model'&&used.has(c.id)){const k={...(c.turn&&{turn:c.turn}),...(Object.keys(c.bones||{}).length&&{bones:c.bones}),...(Object.keys(c.tint||{}).length&&{tint:c.tint}),...((c.poses||[]).length&&{poses:c.poses}),...(c.about||{})};

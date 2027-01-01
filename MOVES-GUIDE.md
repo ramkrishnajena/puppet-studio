@@ -56,6 +56,7 @@ Meera: nod 1s             <- uske baad Meera sar hilayegi
 | Move | Example |
 |---|---|
 | say | `Ravi: say Arre yaar, kya baat hai! 2s` |
+| talk | `Ravi: talk 2s`: sirf muh chalta hai, na bubble na awaaz. Jab narrator bol raha ho aur character bolta hua dikhna chahiye (`+Ravi: talk 2s`) |
 | say, bhaav ke saath | `Ravi (gusse mein): say Tum kahan the? 2s` (section 13 mein poora format) |
 
 Bubble dikhta hai, muh chalta hai, aur Prepare audio dabane par awaaz banti hai. Awaaz likhe hue time se lambi ho to line apne aap utni lambi ho jaati hai, taaki agli line uske upar na bole. Sound effects bhi saath mein khisak jaate hain.
@@ -127,6 +128,9 @@ blink/smile/frown jaise moves nahi dikhte. Tilt, shrug, laugh, haath-pair wale m
 - Pictures character ke folder ki zip mein daalo, ya app mein Edit > Body part pictures > Piece mein "Eyes" ya "Mouth" chunkar jodo.
 - Example: `stories/gappu-ka-note.zip` ("Gappu ka note", 9:16, 3 scenes). Isme naya character Gappu, do detailed backgrounds (`Bazaar Gali`, `Samosa Dukaan`), saare chehre aur camera zoom hain. Pictures banane ke niyam: `AI-STORY-GUIDE.md` section 16, "The face pictures".
 - Bada example: `stories/bangalore-ka-signal.zip` ("Bangalore ka Signal", 9:16, 8 scenes, sirf narrator). Isme chaar naye chalte chehre wale dost hain: `Montu` (hamesha bhookha), `Rinki` (plan wali), `Zoya` (camera wali), `Kittu` (map wala). Saath mein Bangalore ke 4 backgrounds, taxi, signal, ghongha, dosa aur chhata.
+- Naye saal ki story: `stories/naye-saal-ka-countdown.zip` ("Naye Saal ka Countdown", 9:16, 11 scenes, lagbhag 70 second, characters ki apni awaaz). Wahi chaar dost, aur do naye: `Sharma Aunty` (padosan, chappal wali) aur `Boss` (phone ki video call par, takla, moochh wala). Import ke baad in dono ki awaaz Audio tab mein chuno.
+- `stories/naye-saal-layers.zip`: usi story ke backgrounds alag-alag parat mein (aasmaan, door ki building, deewar, lights). Ye story nahi hai, import mat karo. Video editor mein parallax banane ke liye hai. App abhi background ko ek hi picture ki tarah dikhata hai.
+- Tip: haath mein cheez pakdani ho to `Ravi: pose sR=2.5 eR=0.3 0.1s` (haath upar) lagao, aur cheez ki picture lambi banao: cheez upar, neeche khaali transparent jagah. Andhera dikhana ho to poore stage jitni, aadhi-transparent kaali picture prop banakar x 100 par rakho.
 - Tip: jo zyada right mein khada hai wo aage dikhta hai. Isliye overtake karne wali cheez ka x thoda bada rakho (taxi 20, ghongha 22). Cheez ko sir ke upar tairana ho to picture lambi banao aur neeche khaali transparent jagah chhodo (jaise chhata).
 
 ## 5. Poses
@@ -462,7 +466,7 @@ Tone har voice mein sunai deta hai: model bhaav ke saath bolta hai, phir app cli
 
 `.gitignore` in cheezon ko git se bahar rakhti hai: `data/` (projects, images, recorded awaaz, bani clips, videos, voice models), `.venv` folders, `__pycache__`, `*.new`, logs, login/key files, Mac/editor ki files, aur `stories/tenali-rama/` (khula hua folder, uski zip `stories/tenali-rama.zip` git mein hai). Story git mein rakhni ho to "Export manifest" karke file `stories/` mein rakho.
 
-3D ki files git mein jaati hain: `web/3d` (3D ka code), `web/models` (Chiku, Mithi) aur `web/vendor` (three.js aur MediaPipe, lagbhag 27 MB, taaki 3D bina internet ke chale). Aapke import kiye 3D characters aur record kiye motions `data/` mein rehte hain, git mein nahi.
+3D ki files git mein jaati hain: `web/3d` (3D ka code), `web/models` (Chiku, Mithi, Bablu, Sheikh Badar, Noor) aur `web/vendor` (three.js aur MediaPipe, lagbhag 27 MB, taaki 3D bina internet ke chale). Aapke import kiye 3D characters aur record kiye motions `data/` mein rehte hain, git mein nahi.
 
 Koi file git se hatani ho to use sirf git ki list se hatao (`git rm --cached`) aur turant commit karo. File computer par rehti hai.
 
@@ -509,7 +513,23 @@ Page khulte hi 2D Studio aata hai, pehle jaisa. Upar **3D Studio** dabao to 3D k
 
 **Jaldi try karo:**
 1. 3D Studio > "Import manifest" > `stories/3d-test.zip` (3 scenes, Chiku aur Mithi, ek bhangra motion).
-2. Scenes mein Play. Phir "Prepare audio", "Record & export" > Record > "Make final video".
+2. Asli jaisi dikhne wali story, Dubai mein: **"Chai aur Chabi"** (10 scenes, lagbhag 63 second). Do version hain, dono alag project bante hain:
+   - `stories/chai-aur-chabi-awaaz.zip`: har character apni awaaz mein bolta hai.
+   - `stories/chai-aur-chabi-narrator.zip`: shuru se aakhir tak ek hi narrator ki awaaz. Characters ka sirf muh chalta hai (`talk`).
+3. Scenes mein Play. Phir "Prepare audio", "Record & export" > Record > "Make final video".
+
+### App ke apne 3D characters
+
+| Naam | Kaisa dikhta hai |
+|---|---|
+| `Chiku`, `Mithi` | cartoon ladka aur ladki. Kapdon aur baalon ke rang badal sakte ho |
+| `Bablu` | chaiwala: moochh, upar kiye baal, neeli shirt, orange apron, kandhe par gamchha, chappal |
+| `Sheikh Badar` | safed daadhi, gol chashma, safed ghutra, hara-sunehra choga |
+| `Noor` | manager: lilac hijab, jaamuni abaya, sunehri patti |
+
+- Teeno naye characters mein asli jaisa chehra aur kapde hain: palak, muh, smile, dukh aur bhaunh sab chalte hain. Ye kisi asli insaan par nahi bane. Inki files badi hain (9 se 15 MB), pehli baar khulne mein 2-3 second lagte hain.
+- Ye code se bante hain: `.venv/Scripts/python tools/make_real3d.py` (ek hi banana ho to `bablu`, `badar` ya `noor` likho). Iske liye `torch` chahiye.
+- **Roshni background ke hisaab se:** background apni picture ho to 3D character par roshni uske rang jaisi padti hai: shaam mein naarangi, raat mein kam. Park, Night aur plain background par pehle jaisi hi hai.
 
 ### 3D character import karna
 
@@ -569,7 +589,7 @@ Sirf do cheezein nayi hain, baaki section 14 jaisa:
 ```
 
 - `"mode": "3d"`: ye 3D story hai.
-- `characters_3d` (zaroori nahi): is role ko Chiku (`chiku`) ya Mithi (`mithi`) kis rang mein nibhaye. Rang ke naam chhote akshar mein: `skin`, `shirt`, `pants`, `hair`, `shoe`, `trim`.
+- `characters_3d` (zaroori nahi): is role ko Chiku (`chiku`) ya Mithi (`mithi`) kis rang mein nibhaye. `bablu`, `sheikh badar` aur `noor` bhi likh sakte ho (inke rang ke naam Edit mein dikhte hain). Rang ke naam chhote akshar mein: `skin`, `shirt`, `pants`, `hair`, `shoe`, `trim`.
 - "Export manifest" 3D models aur motions bhi zip mein daal deta hai, to doosre computer par sab kuch chalta hai.
 
 ### Dashboard

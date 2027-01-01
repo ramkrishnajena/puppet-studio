@@ -99,7 +99,7 @@ Sound files that exist (use no others): `applause.wav` `boing.wav` `cheer.wav` `
 
 ### Characters
 
-These 34 characters are saved in the app. Pick from this list and write the name exactly. Use someone else only if the user asks for a new character (section 16) or tells you the name of one they already added.
+These 36 characters are saved in the app. Pick from this list and write the name exactly. Use someone else only if the user asks for a new character (section 16) or tells you the name of one they already added.
 
 | Name | Looks like | Good for |
 |---|---|---|
@@ -137,6 +137,8 @@ These 34 characters are saved in the app. Pick from this list and write the name
 | `Rinki` | simple doodle girl, two ponytails, pink dotted top with a to-do list, thin arms and legs. Moving face | planner, bossy friend, clever sister |
 | `Zoya` | simple doodle girl, long dark purple hair, pink sunglasses on her head, blue jacket, camera, thin arms and legs. Moving face | selfie lover, stylish friend, reporter |
 | `Kittu` | simple doodle boy, big round glasses, blue cap, green t-shirt with a map, thin arms and legs. Moving face | know-it-all, navigator, nervous friend |
+| `Sharma Aunty` | simple doodle aunty, hair bun with flowers, bindi, round glasses, purple dotted sari, yellow blouse. Moving face | strict but sweet neighbour, landlady, mother, teacher |
+| `Boss` | office boss on a video call: bald man with moustache and red tie, on a phone on a selfie tripod. Moving face | boss or any voice from a phone call |
 
 - Give someone another name in the story with `"as"`: `{ "character": "Don", "as": "Chor", "x": 20 }`. Then the script uses **only** the new name: `Chor: run right 1s`.
 - Children (`Meenu`, `Pinky`, `Bunty`, `Golu`, `Chintu`): size 80 to 85. Adults: 100.
@@ -195,7 +197,7 @@ Only these exist. The seconds are the normal length.
 
 Work out where people end up: start x plus the distance. They stop at the edge.
 
-**Body** (work for every character): `jump` 0.9, `bounce` 2, `spin` 1.5, `sit` 0.6 (stays sitting until `stand`), `stand` 0.6, `wave right` 1.5, `raise arms` 1, `raise right arm` 1, `rotate right arm` 2, `clap` 1.5, `dance` 2, `bow` 1.2, `nod` 1, `shake head` 1, `shrug` 1.2, `tilt head left` 1, `scratch head` 1.5, `cross arms` 2, `hands on hips` 2, `point right` 1.5, `thumbs up` 1.5, `tense` 1.5, `shiver` 1.5, `laugh` 1.5, `snore` 3, `wait` 1. Where a side is shown, left or right both work.
+**Body** (work for every character): `jump` 0.9, `bounce` 2, `spin` 1.5, `sit` 0.6 (stays sitting until `stand`), `stand` 0.6, `wave right` 1.5, `raise arms` 1, `raise right arm` 1, `rotate right arm` 2, `clap` 1.5, `dance` 2, `bow` 1.2, `nod` 1, `shake head` 1, `shrug` 1.2, `tilt head left` 1, `scratch head` 1.5, `cross arms` 2, `hands on hips` 2, `point right` 1.5, `thumbs up` 1.5, `tense` 1.5, `shiver` 1.5, `laugh` 1.5, `snore` 3, `talk` 2 (only the mouth moves, no bubble and no voice: for someone who "speaks" while the narrator tells it), `wait` 1. Where a side is shown, left or right both work.
 
 **Face**: `blink`, `wink left`, `close eyes`, `smile`, `frown`, `sad`, `surprised`, `angry`, `brows up`, `look left` (left, right, up, down). These show fully on `Ravi`, `Meera` and every character with "Moving face" in the table of section 4: their face also follows the `tone` while they speak. `Tenali` and `Inspector` show it with eyes and mouth only (the turban and the cap cover the brows), and `Don` with brows and mouth (dark glasses). A character without "Moving face" has a painted face. Body moves make every feeling stronger, and a painted face needs them: scared = `shiver`, angry = `hands on hips` or `point`, sad = `sad` (the head tilts), surprised = `jump`, thinking = `scratch head`.
 
@@ -349,7 +351,7 @@ If you cannot run Python, go through the rules by hand with the same care.
 # build_zip.py: checks manifest.json, then makes the zip. Run: python build_zip.py story-name.zip [names of new characters]
 import json, os, re, sys, zipfile
 
-CHARS = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila|Gappu|Montu|Rinki|Zoya|Kittu""".lower().split("|") + [x.lower() for x in sys.argv[2:]]
+CHARS = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila|Gappu|Montu|Rinki|Zoya|Kittu|Sharma Aunty|Boss""".lower().split("|") + [x.lower() for x in sys.argv[2:]]
 C3D = {}  # 3D stories only, section 17
 BUILTIN = "bike cycle car ball circle box star".split()
 TRANS = "none fade black white zoom zoomout slide slideup wipe circle".split()
@@ -362,7 +364,7 @@ MOVES = {"place": (0, None), "walk": (2, LR), "run": (1.5, LR), "move": (2, LR),
   "wait": (1, None), "ride": (.6, None), "get": (.6, ("off",)), "wave": (1.5, None), "raise": (1, None), "rotate": (2, None), "clap": (1.5, None),
   "dance": (2, None), "bow": (1.2, None), "nod": (1, None), "shake": (1, None), "shrug": (1.2, None), "tilt": (1, None), "scratch": (1.5, None),
   "cross": (2, None), "hands": (2, None), "point": (1.5, None), "thumbs": (1.5, None), "tense": (1.5, None), "shiver": (1.5, None),
-  "snore": (3, None), "laugh": (1.5, None), "blink": (.35, None), "wink": (.6, None), "close": (1.5, None), "smile": (1.5, None),
+  "snore": (3, None), "talk": (2, None), "laugh": (1.5, None), "blink": (.35, None), "wink": (.6, None), "close": (1.5, None), "smile": (1.5, None),
   "frown": (1.5, None), "sad": (2, None), "surprised": (1.2, None), "angry": (1.5, None), "look": (1, LR + ("up", "down")), "brows": (1, None),
   "pose": (1, None)}
 PROP_MOVES = "place walk run move drive roll jump bounce spin turn face wait".split()
@@ -375,9 +377,9 @@ if m.get("mode", "2d") not in ("2d", "3d"): bad.append('mode must be "3d", or le
 IS3D = m.get("mode") == "3d"
 if IS3D:
     C3D = {low(k): v for k, v in m.get("characters_3d", {}).items()}
-    CHARS = ["chiku", "mithi"] + list(C3D) + [x.lower() for x in sys.argv[2:]]
+    CHARS = ["chiku", "mithi", "bablu", "sheikh badar", "noor"] + list(C3D) + [x.lower() for x in sys.argv[2:]]
     for k, v in C3D.items():
-        if low(v.get("model")) not in ("chiku", "mithi"): bad.append(f"characters_3d {k}: model must be chiku or mithi")
+        if low(v.get("model")) not in ("chiku", "mithi", "bablu", "sheikh badar", "noor"): bad.append(f"characters_3d {k}: model must be chiku, mithi, bablu, sheikh badar or noor")
         for c, h in v.get("tint", {}).items():
             if c not in "skin shirt pants hair shoe trim".split() or not re.match(r"#[0-9a-fA-F]{6}$", str(h)): bad.append(f"characters_3d {k}: wrong tint {c}")
 elif "characters_3d" in m: bad.append('characters_3d needs "mode": "3d"')
@@ -831,7 +833,7 @@ Save as `check_character.py` next to the folder. Run `python check_character.py 
 import json, math, os, re, sys, zipfile
 from PIL import Image
 
-TAKEN = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila|Gappu|Montu|Rinki|Zoya|Kittu
+TAKEN = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila|Gappu|Montu|Rinki|Zoya|Kittu|Sharma Aunty|Boss
 |Bike|Cycle|Car|Ball|Circle|Box|Star|Narrator|Sutradhar|Voiceover|Voice Over|Camera|FX""".replace("\n", "").lower().split("|")
 WORDS = """left right upper lower l r lft rgt lt rt head face eyes mouth body torso chest trunk arm arms upperarm bicep biceps forearm lowerarm hand hands palm fist
 leg legs thigh thighs upperleg shin shins calf lowerleg foot feet shoe shoes""".split()
@@ -1000,6 +1002,11 @@ Only when the user asks for 3D. The app has a separate 3D Studio. Everything in 
 |---|---|---|
 | `Chiku` | 3D cartoon boy, dark hair with a tuft, blue t-shirt, dark blue trousers, red shoes. Moving face | hero, friend, son |
 | `Mithi` | 3D cartoon girl, brown hair with two buns, orange t-shirt, purple trousers, white shoes. Moving face | heroine, friend, sister |
+| `Bablu` | realistic tea seller: moustache, swept-up hair, teal shirt, orange apron, checked towel, slippers. Moving face | tea seller, shopkeeper, hard-working hero |
+| `Sheikh Badar` | realistic Dubai sheikh: white beard, round gold glasses, white headscarf, green and gold cloak. Moving face | rich, kind, clever elder |
+| `Noor` | realistic manager: lilac hijab, plum and rose gold abaya. Moving face | manager, sister, strict but funny |
+
+Do not mix the realistic three with the cartoon two in one story: the styles are different. Use size 75 to 84 in `9:16`. Show Sheikh Badar and Noor with respect: the joke is never about their clothes, faith or country.
 
 **More people.** Chiku and Mithi can play other roles in other colours. List each role in `characters_3d`, and use its name in the cast and the script:
 
@@ -1028,7 +1035,7 @@ Only when the user asks for 3D. The app has a separate 3D Studio. Everything in 
 }
 ```
 
-- `model` is `chiku` or `mithi`. `tint` parts, in small letters: `skin`, `shirt`, `pants`, `hair`, `shoe`, `trim` (the collar). Colours as `#rrggbb`.
+- `model` is `chiku` or `mithi` (also `bablu`, `sheikh badar` or `noor`, without `tint`). `tint` parts, in small letters: `skin`, `shirt`, `pants`, `hair`, `shoe`, `trim` (the collar). Colours as `#rrggbb`.
 - **Motions.** `Chiku: motion bhangra 6s` plays a movement the user recorded with the webcam. Use it only when the user tells you the name of a saved motion. You cannot make one.
 - You cannot make 3D models. The user imports their own GLB, glTF or VRM files. Then use the name they tell you, and give it to `build_zip.py` after the zip name.
 - Check and build the zip with the program of section 13. It knows 3D.

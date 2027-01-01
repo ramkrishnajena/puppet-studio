@@ -142,11 +142,15 @@ export function motionFrame(id,t){const m=motionData(id);if(m.state!=='ready')re
 export function mixFrames(A,B,w){const dx=lerp(A.dx,B.dx,w),F=blend(A,B,w);F.dx=dx;return F}
 
 // ---------- drawing ----------
-let GL=null,scene,cam,stool,sun,glError='';
+let GL=null,scene,cam,stool,sun,sky,mood=null,glError='';
+// the light follows the average colour of the background (red, green, blue from 0 to 1). null: the normal daylight
+export const setMood=m=>{mood=m};
+function light(){const m=mood||[1,1,1],top=Math.max(...m,.05),lum=.3*m[0]+.59*m[1]+.11*m[2],k=mood?clamp((lum-.12)/.38,0,1):1,tint=new THREE.Color(m[0]/top,m[1]/top,m[2]/top),w=mood?lerp(.55,.35,k):0;
+  sky.color.set(0xffffff).lerp(tint,w);sun.color.set(0xfff3e0).lerp(tint,w*.8);sky.intensity=mood?lerp(.62,1,k):1.15;sun.intensity=mood?lerp(1.45,2.25,k):2.1;scene.environmentIntensity=mood?lerp(.26,.42,k):.45}
 function gl(){if(GL||glError)return GL;try{GL=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){glError='This browser cannot show 3D. Turn on hardware acceleration in the Chrome settings (System), then reload the page.';return null}
   GL.setPixelRatio(1);GL.setSize(1080,1920,false);GL.setScissorTest(true);GL.shadowMap.enabled=true;GL.shadowMap.type=THREE.PCFShadowMap;scene=new THREE.Scene();
   const pm=new THREE.PMREMGenerator(GL);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.45;pm.dispose();
-  scene.add(new THREE.HemisphereLight(0xffffff,0xb9a7c9,1.15));sun=new THREE.DirectionalLight(0xfff3e0,2.1);sun.position.set(-320,720,620);sun.target.position.set(0,190,0);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+  sky=new THREE.HemisphereLight(0xffffff,0xb9a7c9,1.15);scene.add(sky);sun=new THREE.DirectionalLight(0xfff3e0,2.1);sun.position.set(-320,720,620);sun.target.position.set(0,190,0);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
   Object.assign(sun.shadow.camera,{left:-330,right:330,top:330,bottom:-330,near:200,far:1700});sun.shadow.bias=-.0006;sun.shadow.normalBias=1.6;sun.shadow.radius=3;const rim=new THREE.DirectionalLight(0xbfd6ff,1.1);rim.position.set(420,380,-420);scene.add(sun,sun.target,rim,holder);
   stool=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x8d5a34,roughness:.8,transparent:true}));stool.receiveShadow=true;stool.visible=false;scene.add(stool);
   cam=new THREE.OrthographicCamera(-1,1,1,-1,1,4000);cam.position.set(0,0,2000);return GL}
@@ -166,6 +170,6 @@ export function draw(ctx,ch,p,s,ground){const R=rigOf(ch);if(!R||!gl())return nu
   if(w<2||h<2)return out;const size=GL.getSize(new THREE.Vector2());if(w>size.x||h>size.y){GL.setSize(Math.max(w,size.x),Math.max(h,size.y),false);size.set(Math.max(w,size.x),Math.max(h,size.y))}
   const seat=p.sitK>.05&&!p.riding&&!p.live&&R.b.hips&&R.limbs>=2;stool.visible=!!seat;if(seat){const v=R.b.hips.getWorldPosition(V()),t=Math.max(8,v.y-24);stool.scale.set(118,t,92);stool.position.set(v.x,t/2,v.z-8);stool.rotation.y=holder.rotation.y;stool.material.opacity=Math.min(1,p.sitK*1.5)}
   const ux=x=>((x-T.e)/T.a-p.x)/s,uy=y=>(ground-(y-T.f)/T.d)/s;cam.left=ux(x0);cam.right=ux(x1);cam.top=uy(y0);cam.bottom=uy(y1);cam.updateProjectionMatrix();
-  GL.setViewport(0,0,w,h);GL.setScissor(0,0,w,h);GL.setClearColor(0,0);GL.clear();GL.render(scene,cam);
+  GL.setViewport(0,0,w,h);GL.setScissor(0,0,w,h);GL.setClearColor(0,0);GL.clear();light();GL.render(scene,cam);
   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(GL.domElement,0,size.y-h,w,h,x0,y0,w,h);ctx.restore();return out}
 export {THREE};
