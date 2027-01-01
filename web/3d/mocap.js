@@ -22,16 +22,27 @@ const HEAD0=new THREE.Quaternion().setFromAxisAngle(V(1,0,0),.3); // the nose is
 
 export class Mapper{
   constructor(){this.mirror=true;this.smooth=.5;this.cal=null;this.flip=false;this.clear()}
-  clear(){this.f=null;this.wide=0;this.flip=false;this.t=0;this.last=still();this.want=null;this.seen={}}
-  // the finder sometimes takes left for right, as if the person stood with the back to the camera. Nobody turns around between two
-  // pictures: a real turn goes through a side view. So a sudden swap is a mistake, and is turned back until it swaps again
-  sides(I,t){const d=I[11].x-I[12].x,tall=Math.abs(I[23].y+I[24].y-I[11].y-I[12].y)/2||.3,big=tall*.3,is=Math.abs(d)>big?Math.sign(d):0;
-    if(this.front){this.front=false;if(is){const f=is<0;if(f!==this.flip)this.f=null;this.flip=f}}else if(is&&this.wide&&is!==this.wide&&t-this.wideT<.3)this.flip=!this.flip;
-    if(is){this.wide=is;this.wideT=t}}
-  facing(){this.front=true}
+  clear(){this.f=null;this.w=null;this.okT=0;this.flip=false;this.face=1;this.slim=this.front=0;this.size=1;this.t=0;this.last=still();this.want=null;this.seen={}}
+  // the finder often takes left for right for a few pictures, as if the person stood with the back to the camera, and in between it gives
+  // pictures with both sides mixed up. A real turn goes through a side view, where the shoulders stay narrow for a while. So: face is the side
+  // the person shows (1 front, -1 back) and changes only after such a side view. Any other swap is a mistake and is turned back.
+  // Returns true when this picture is a mix that should be skipped
+  sides(I,asp,t,dt){const d=(I[11].x-I[12].x)*asp,tall=Math.abs(I[23].y+I[24].y-I[11].y-I[12].y)/2||.3,w=Math.abs(d)/tall,is=w>.3?Math.sign(d):0;
+    if(this.w!==null&&Math.abs(w-this.w)>.3&&t-this.okT<.16)return true;this.w=w;this.okT=t;
+    if(!is){this.slim+=dt;return false}
+    if(is!==this.face&&this.slim>.08)this.face=is;this.slim=0;
+    // seen from the back the finder is steady. When it says front again and again, it is the front
+    if(this.face<0){this.front=Math.max(0,this.front+(is>0?dt:-dt*.5));if(this.front>.2){this.face=1;this.front=0}}else this.front=0;
+    this.flip=is!==this.face;return false}
+  facing(){this.face=1;this.slim=this.front=0}
+  // one camera cannot see how deep a leg reaches, and the guess of the finder is far off: a straight leg comes out half bent. But a leg does not
+  // get shorter. So its direction comes from the picture, and it gets only as much depth as is missing from the length it had in the set up
+  leg(s,g,size){const c=this.cal.leg[s],full=c.len*size,z=g.z.map((v,i)=>(v-c.z[i])*full),path=k=>Math.hypot(g.v[0].x,g.v[0].y,k*z[0])+Math.hypot(g.v[1].x,g.v[1].y,k*z[1]),want=full*.88;let k=0;
+    if(path(0)<want){let a=0,b=3;for(let i=0;i<12;i++){k=(a+b)/2;if(path(k)<want)a=k;else b=k}}
+    return g.v.map((v,i)=>{const d=V(v.x,v.y,0).normalize(),at=c.at[i];d.applyQuaternion(new THREE.Quaternion().slerp(c.q[i],clamp((d.dot(at)+.3)/1.1,0,1))).multiplyScalar(Math.hypot(v.x,v.y));d.z=k*z[i];return d.normalize()})}
   // res: what MediaPipe found, aspect: width / height of the video, t: seconds. Returns {F, seen} or null when nobody is there
-  read(res,aspect,t){const W=res&&res.worldLandmarks&&res.worldLandmarks[0],I=res&&res.landmarks&&res.landmarks[0];if(!W||!I)return null;
-    const dt=clamp(t-this.t,.005,.25);if(t-this.t>.6){this.f=null;this.wide=0;this.flip=false}this.sides(I,t);this.t=t;if(!this.f)this.f={};const flip=this.flip;const cut=3.2*(1-this.smooth)+.35,f=(k,x,b)=>(this.f[k]=this.f[k]||new Calm()).next(x,dt,cut,b);
+  read(res,aspect,t){let W=res&&res.worldLandmarks&&res.worldLandmarks[0],I=res&&res.landmarks&&res.landmarks[0];if(!W||!I)return null;
+    const dt=clamp(t-this.t,.005,.25);if(t-this.t>.6){const s=this.size;this.clear();this.size=s}if(this.sides(I,aspect,t,dt)&&this.good)[W,I]=this.good;else this.good=[W,I];this.t=t;if(!this.f)this.f={};const flip=this.flip;const cut=3.2*(1-this.smooth)+.35,f=(k,x,b)=>(this.f[k]=this.f[k]||new Calm()).next(x,dt,cut,b);
     const src=i=>this.mirror!==flip?SWAP[i]:i,sx=this.mirror?-1:1,vis=i=>{const p=I[src(i)];return p.x<-.05||p.x>1.05||p.y<-.05||p.y>1.05?0:p.visibility??1};
     const P=Array.from({length:33},(_,i)=>{const q=W[src(i)];return V(f('x'+i,q.x,6)*sx,-f('y'+i,q.y,6),-f('z'+i,flip?-q.z:q.z,4))}),im=i=>{const q=I[src(i)];return[f('u'+i,q.x,4)*aspect*sx,f('v'+i,q.y,4)]};
     const upright=this.cal&&this.cal.fix;if(upright)for(const p of P)p.applyQuaternion(upright);
@@ -43,18 +54,24 @@ export class Mapper{
     const part={},seen={};for(const k of DIRS){const[a,b]=PARTS[k],leg=k.includes('T')||k.includes('S'),ok=Math.min(vis(a),vis(b))>.4&&(!leg||legs);part[k]=ok;
       if(ok){const d=seen[k]=P[b].clone().sub(P[a]).normalize(),c=this.cal&&this.cal.limb&&this.cal.limb[k];F.dirs[k]=c?d.clone().applyQuaternion(new THREE.Quaternion().slerp(c.q,clamp((d.dot(c.at)+.3)/1.1,0,1))):d}
       else F.dirs[k]=L.dirs[k].clone().lerp(F.dirs[k],clamp(dt*3,0,1)).normalize()} // not in the picture: that arm or leg goes back to rest, softly
+    const pic={},flat=i=>{const q=im(i);return V(q[0],-q[1],0)},tor=flat(11).add(flat(12)).sub(flat(23)).sub(flat(24)).length()/2,wide=flat(11).distanceTo(flat(12));
+    if(legs)for(const s of['l','r']){const[h,n]=PARTS[s+'Thigh'],g=PARTS[s+'Shin'][1];if(!part[s+'Thigh']||!part[s+'Shin'])continue;const A=P[n].clone().sub(P[h]),B=P[g].clone().sub(P[n]),all=A.length()+B.length()||1;pic[s]={v:[flat(n).sub(flat(h)),flat(g).sub(flat(n))],z:[A.z/all,B.z/all]}}
+    if(this.cal&&this.cal.leg&&hips){this.size+=(clamp(Math.min(tor/this.cal.tor,wide/this.cal.wide),.4,1.8)-this.size)*clamp(dt*2,0,1);for(const s in pic)if(this.cal.leg[s])[F.dirs[s+'Thigh'],F.dirs[s+'Shin']]=this.leg(s,pic[s],this.size)}
     // where the person stands and jumps, measured against the picture of them standing straight
     const a=im(11),b=im(12),h1=im(23),h2=im(24),k1=im(27),k2=im(28),cx=hips?(h1[0]+h2[0])/2:(a[0]+b[0])/2,foot=Math.max(k1[1],k2[1]),torso=hips?Math.hypot((a[0]+b[0]-h1[0]-h2[0])/2,(a[1]+b[1]-h1[1]-h2[1])/2):0;
     const now={x:cx,foot,tall:torso*3.3||Math.hypot(a[0]-b[0],a[1]-b[1])*4.4,feet,hips};
     if(this.cal&&this.cal.tall){const c=this.cal,u=400/c.tall;F.dx=c.hips===hips?clamp((cx-c.x)*u,-600,600):L.dx;const up=feet&&c.feet?(c.foot-foot)*u:0;F.lift=up>14?Math.min(260,up-8):0}
-    this.raw={P,dirs:seen,spine:spine.clone(),head:raw,now,hips};this.last=F;this.seen={body,hips,legs,feet,part};return{F,seen:this.seen}}
+    this.raw={P,pic,tor,wide,dirs:seen,spine:spine.clone(),head:raw,now,hips};this.last=F;this.seen={body,hips,legs,feet,part};return{F,seen:this.seen}}
   // call it while the person stands straight and looks at the camera: list is what raw was during about a second
   calibrate(list){const g=list.filter(r=>r&&r.head);if(g.length<5)return false;const mean=f=>{const v=V();g.forEach(r=>v.add(f(r)));return v.normalize()},avg=f=>g.reduce((s,r)=>s+f(r),0)/g.length;
     const old=this.cal&&this.cal.fix?this.cal.fix:new THREE.Quaternion(),hips=g.filter(r=>r.hips).length>g.length/2,fix=hips?new THREE.Quaternion().setFromUnitVectors(mean(r=>r.spine),Y).multiply(old):old;
     const turn=new THREE.Quaternion().multiplyQuaternions(fix,old.clone().invert()),h=g[g.length-1].head.clone();for(const r of g)h.slerp(r.head,1/g.length);
     // how deep an arm or leg reaches is a guess from one camera. Here it hangs straight down, so what is left over is the mistake
     const limb={};for(const k of DIRS){const l=g.filter(r=>r.dirs[k]);if(l.length<g.length/2)continue;const at=V();l.forEach(r=>at.add(r.dirs[k]));at.normalize().applyQuaternion(turn);if(at.y>-.25)continue;limb[k]={at,q:new THREE.Quaternion().setFromUnitVectors(at,V(at.x,at.y,0).normalize())}}
-    this.cal={fix,limb,head:turn.multiply(h),x:avg(r=>r.now.x),foot:avg(r=>r.now.foot),tall:avg(r=>r.now.tall),feet:g.filter(r=>r.now.feet).length>g.length/2,hips};return true}
+    // the same for the legs, in the picture: how long they are, and where the knee is when they are straight
+    const leg={};for(const s of['l','r']){const l=g.filter(r=>r.pic[s]);if(l.length<g.length/2)continue;const v=[0,1].map(i=>{const a=V();l.forEach(r=>a.add(r.pic[s].v[i]));return a.divideScalar(l.length)}),down=v[0].clone().add(v[1]).normalize();
+      if(down.y>-.8)continue;const at=v.map(x=>x.clone().normalize());leg[s]={len:v[0].length()+v[1].length(),at,q:at.map(a=>new THREE.Quaternion().setFromUnitVectors(a,down)),z:[0,1].map(i=>l.reduce((n,r)=>n+r.pic[s].z[i],0)/l.length)}}
+    this.size=1;this.cal={leg,tor:avg(r=>r.tor)||1,wide:avg(r=>r.wide)||1,fix,limb,head:turn.multiply(h),x:avg(r=>r.now.x),foot:avg(r=>r.now.foot),tall:avg(r=>r.now.tall),feet:g.filter(r=>r.now.feet).length>g.length/2,hips};return true}
 }
 
 // frames taken whenever the camera gave one, turned into exactly 30 in a second

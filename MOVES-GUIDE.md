@@ -528,7 +528,7 @@ Page khulte hi 2D Studio aata hai, pehle jaisa. Upar **3D Studio** dabao to 3D k
 
 1. 3D Studio > **Motion capture** > "Turn on camera", aur Chrome mein Allow dabao.
 2. 2 se 3 metre door seedhe khade ho, poora shareer dikhe, roshni saamne se ho, ek hi insaan ho. Upar **Body, Legs, Feet** hare ho jaate hain.
-3. **Stand straight (set up)** dabao: haath neeche, camera ki taraf dekho, ek second mat hilo. Isse app aapka size jaanti hai aur kadam, jump aur haath-pair ki gehraai sahi hoti hai. Ye zaroor karo.
+3. **Stand straight (set up)** dabao: haath neeche, camera ki taraf dekho, ek second mat hilo. Isse app aapka size aur pairon ki lambai jaanti hai, isliye kadam, jump aur haath-pair ki gehraai sahi hoti hai. Ye zaroor karo, **pair bilkul seedhe rakh kar**: isi se app samajhti hai ki seedha pair kaisa dikhta hai. Camera ya jagah badlo to dobara dabao.
 4. "2. Your character" mein character chuno. Aapki aur character ki har bone ek hi rang ki hai ("Show bones"). Galat jude to **Match the bones** mein badlo aur save karo.
 5. Length chuno, **Record** dabao, 3-2-1 ke baad hilo. Character par chalkar dikhta hai. Naam do aur Save.
 6. 3D story ki script mein likho:
@@ -544,7 +544,9 @@ Chiku: motion bhangra 6s       <- 6 second tak, khatam ho to dobara
 - Camera na ho to **Use a video file**: kisi insaan ki poori body wali video chuno.
 - Camera ki picture kahin nahi jaati aur save nahi hoti, sirf movement save hota hai.
 - Ungliyan aur chehra capture nahi hote. Chehra script se chalao: `+Chiku: smile 3s`.
-- Peeth karke khada hona, zameen par letna, ya haath shareer ke peeche chhupana theek se nahi pakda jaata.
+- **Seedhe pair seedhe hi rehte hain** (set up ke baad). Ghutna tabhi mudta hai jab picture mein pair sach mein muda ya chhota dikhe. Camera ki taraf seedha aage uthaya pair ya ghutna andaaze se banta hai, side se wahi move zyada sahi aata hai.
+- **Ghoomna:** camera kabhi kabhi daayan-baayan ulta samajh leta hai. App us galti ko pakad kar character ko saamne hi rakhti hai. Sach mein ghoomna ho to aaram se ghoomo (aadha chakkar lagbhag 1 second mein), bahut tez ghoomne par character saamne hi dekhta reh sakta hai.
+- Der tak peeth karke khada hona, zameen par letna, ya haath shareer ke peeche chhupana theek se nahi pakda jaata.
 - Record karte waqt ye tab saamne rakho, warna browser ise dheema kar deta hai.
 
 ### 2D ki story 3D mein
