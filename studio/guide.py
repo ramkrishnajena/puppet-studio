@@ -17,6 +17,7 @@ LOCK = threading.Lock()
 TABLE = re.compile(r"(### Characters\r?\n.*?\| Name \|[^\n]*\n\|[-| ]+\|\r?\n)((?:\|[^\n]*\n)+)", re.S)
 CHARS = re.compile(r'(CHARS = """)([^"]*)(""")')
 TAKEN = re.compile(r'(TAKEN = """)([^"\r\n]*)(\r?\n)')
+TABLE3D = re.compile(r"(### 3D characters\r?\n.*?\| Name \|[^\n]*\n\|[-| ]+\|\r?\n)((?:\|[^\n]*\n)+)", re.S)  # section 17
 COUNT = re.compile(r"These \d+ characters are saved in the app")
 # a name with one of these breaks the table, the programs of the guide, or a script line
 BAD_NAME = re.compile(r'[|"`\\:()<>\x00-\x1f]')
@@ -93,6 +94,25 @@ def looks(ch, uploads):
     return text
 
 
+def sync_3d(text, library):
+    """The same for the 3D characters. They have a table of their own, because 2D and 3D stories never share characters."""
+    table = TABLE3D.search(text)
+    if not table:
+        return text, []
+    nl = "\r\n" if table[1].endswith("\r\n") else "\n"
+    known = {re.sub(r"[`*]", "", row.split("|")[1]).strip().lower() for row in table[2].splitlines()}
+    rows, added = "", []
+    for ch in library:
+        name = str(ch.get("name") or "").strip()
+        if not name or BAD_NAME.search(name) or name.lower() in known:
+            continue
+        about = ch.get("about") if isinstance(ch.get("about"), dict) else {}
+        rows += f"| `{name}` | {clean(about.get('looks_like')) or '3D model added by the user'} | {clean(about.get('good_for')) or 'any role that fits the look'} |{nl}"
+        known.add(name.lower())
+        added.append(name)
+    return text[:table.end()] + rows + text[table.end():], added
+
+
 def sync(path, library, uploads):
     """Add every saved character the guide does not know. Returns the names added to the table."""
     with LOCK:
@@ -104,6 +124,7 @@ def sync(path, library, uploads):
         nl = "\r\n" if table[1].endswith("\r\n") else "\n"
         known = {re.sub(r"[`*]", "", row.split("|")[1]).strip().lower() for row in table[2].splitlines()}
         rows, names, added = "", [], []
+        models, library = [c for c in library if c.get("kind") == "model"], [c for c in library if c.get("kind") != "model"]
         for ch in library:
             name = str(ch.get("name") or "").strip()
             if not name or BAD_NAME.search(name) or name.lower() in {n.lower() for n in names}:
@@ -122,6 +143,8 @@ def sync(path, library, uploads):
             have = {x.strip().lower() for x in m[2].split("|")}
             return m[1] + "|".join([m[2]] + [n for n in names if n.lower() not in have]) + m[3]
         text = TAKEN.sub(more, CHARS.sub(more, text, count=1), count=1)
+        text, more_3d = sync_3d(text, models)
+        added += more_3d
         if text != old:
             tmp = path + ".tmp"
             with open(tmp, "w", encoding="utf-8", newline="") as f:

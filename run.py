@@ -37,7 +37,7 @@ from studio import guide  # noqa: E402
 WEB = os.path.join(ROOT, "web")
 BUILTIN_SOUNDS = os.path.join(ROOT, "sounds")
 DATA = os.path.join(ROOT, "data")
-DIRS = {k: os.path.join(DATA, k) for k in ("uploads", "sounds", "voices", "voices_custom", "renders", "work")}
+DIRS = {k: os.path.join(DATA, k) for k in ("uploads", "sounds", "voices", "voices_custom", "renders", "work", "motions")}
 for d in DIRS.values():
     os.makedirs(d, exist_ok=True)
 db = DB(os.path.join(DATA, "puppet_studio.db"))
@@ -47,6 +47,9 @@ SAFE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 SAFE_FILE = re.compile(r"^[A-Za-z0-9 _.()-]{1,120}$")
 mimetypes.add_type("video/webm", ".webm")
 mimetypes.add_type("audio/wav", ".wav")
+# Windows can have other types for these in its registry, and then the browser refuses the 3D files
+for _ext, _type in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".wasm", "application/wasm"), (".glb", "model/gltf-binary"), (".vrm", "model/gltf-binary"), (".gltf", "model/gltf+json")):
+    mimetypes.add_type(_type, _ext)
 
 
 def update_guide():
@@ -559,14 +562,75 @@ def render(body):
 
 
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif")
+MODEL_EXT = (".glb", ".gltf", ".vrm")
+MODEL_MAX = 200 * 1024 * 1024
 
 
-def import_zip(data, need_manifest=False):
+def check_model(data, ext):
+    """Stops with the reason when this can't be a 3D model the app reads."""
+    if ext not in MODEL_EXT:
+        raise ValueError("Use a GLB, glTF or VRM file. An FBX, OBJ or BLEND file has to be exported as GLB first, for example in Blender.")
+    if len(data) > MODEL_MAX:
+        raise ValueError("This 3D model is too big (over 200 MB).")
+    if ext == ".gltf":
+        try:
+            ok = isinstance(json.loads(data.decode("utf-8-sig")).get("asset"), dict)
+        except (ValueError, AttributeError):
+            ok = False
+    else:
+        ok = data[:4] == b"glTF" and int.from_bytes(data[4:8], "little") == 2
+    if not ok:
+        raise ValueError("This is not a glTF 2.0 model. Export it again as GLB.")
+
+
+# ---- recorded motions (webcam motion capture), for every 3D character and project ----
+def clean_motion(d):
+    """Only the fields and numbers a motion has. Nothing else gets into the file."""
+    frames = d.get("frames") if isinstance(d, dict) else None
+    if not isinstance(frames, list) or not 2 <= len(frames) <= 30 * 180:
+        raise ValueError("A motion needs 2 to 5400 frames.")
+    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and abs(x) < 1e6
+    if not all(isinstance(f, list) and len(f) == 38 and all(map(num, f)) for f in frames):
+        raise ValueError("The frames of this motion can't be read.")
+    name = re.sub(r"\s+", " ", re.sub(r"[^\w\u0300-\u036f\u0900-\u0dff -]+", " ", str(d.get("name") or ""))).strip().lower()[:30].strip()
+    if not name:
+        raise ValueError("Give the motion a name.")
+    fps = 30
+    return {"puppet_studio_motion": 1, "name": name, "fps": fps, "dur": round((len(frames) - 1) / fps, 2), "created": time.time(),
+            "path": [round(f[37] / 10) for f in frames[::3]] + [round(frames[-1][37] / 10)], "frames": [[int(x) for x in f] for f in frames]}
+
+
+def save_motion(mid, d):
+    d = clean_motion(d)
+    p = os.path.join(DIRS["motions"], mid + ".json")
+    with open(p + ".part", "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(p + ".part", p)
+    return {"id": mid, **{k: v for k, v in d.items() if k != "frames"}}
+
+
+def list_motions():
+    out = []
+    for n in os.listdir(DIRS["motions"]):
+        if n.endswith(".json") and SAFE_ID.match(n[:-5]):
+            try:
+                with open(os.path.join(DIRS["motions"], n), encoding="utf-8") as f:
+                    d = json.load(f)
+                out.append({"id": n[:-5], **{k: d[k] for k in ("name", "fps", "dur", "created", "path")}})
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+    return sorted(out, key=lambda x: x["created"])
+
+
+def import_zip(data, need_manifest=False, models=False):
     """Copy every picture in a zip into the uploads folder.
 
     Nothing is unpacked by its own path: each picture gets a new random file name,
     and only its folder and file name inside the zip are sent back, so the page can
     group pictures into characters (one folder per character).
+
+    3D models and motions are taken too when the page asks for them (models), or when the
+    manifest in the zip says "mode": "3d".
     """
     if not data:
         raise ValueError("The zip file is empty.")
@@ -574,7 +638,7 @@ def import_zip(data, need_manifest=False):
         zf = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
         raise ValueError("This is not a zip file.")
-    out, packs, total, manifest = [], [], 0, None
+    out, packs, total, manifest, found_models, motions = [], [], 0, None, [], []
     with zf:
         if need_manifest:  # checked before any picture is saved
             found = [i for i in zf.infolist() if i.filename.replace("\\", "/").split("/")[-1].lower() == "manifest.json"
@@ -588,12 +652,31 @@ def import_zip(data, need_manifest=False):
                 manifest = {"path": top.filename.replace("\\", "/"), "json": json.loads(zf.read(top).decode("utf-8-sig"))}
             except ValueError as e:
                 raise ValueError(f"manifest.json is not valid JSON: {e}")
+            models = models or isinstance(manifest["json"], dict) and manifest["json"].get("mode") == "3d"
         for info in zf.infolist():
             name = info.filename.replace("\\", "/")
             parts = [x for x in name.split("/") if x]
             if info.is_dir() or not parts or "__MACOSX" in parts or any(x.startswith(".") for x in parts):
                 continue
             ext = os.path.splitext(parts[-1])[1].lower()
+            if models and ext == ".json" and "motions" in parts[:-1]:
+                if info.file_size <= 8 * 1024 * 1024 and len(motions) < 100:
+                    try:
+                        motions.append(clean_motion(json.loads(zf.read(info).decode("utf-8"))))
+                    except ValueError:
+                        pass
+                continue
+            if models and ext in MODEL_EXT:
+                total += info.file_size
+                if info.file_size > MODEL_MAX or total > 600 * 1024 * 1024 or len(found_models) >= 60:
+                    raise ValueError("The 3D models in this zip are too big (up to 200 MB each, 600 MB together).")
+                raw = zf.read(info)
+                check_model(raw, ext)
+                fid = uuid.uuid4().hex[:12] + ext
+                with open(os.path.join(DIRS["uploads"], fid), "wb") as f:
+                    f.write(raw)
+                found_models.append({"path": "/".join(parts)[:300], "id": fid, "url": "/files/uploads/" + fid})
+                continue
             if ext == ".json" and info.file_size <= 64 * 1024:
                 try:
                     packs.append({"path": "/".join(parts)[:300], "json": json.loads(zf.read(info).decode("utf-8"))})
@@ -617,9 +700,11 @@ def import_zip(data, need_manifest=False):
             with open(os.path.join(DIRS["uploads"], fid), "wb") as f:
                 f.write(raw)
             out.append({"path": "/".join(parts)[:300], "id": fid, "url": "/files/uploads/" + fid})
-    if not out and not manifest:
+    if models and not found_models and not manifest:
+        raise ValueError("No 3D model (GLB, glTF or VRM) was found in this zip.")
+    if not out and not manifest and not models:
         raise ValueError("No pictures (PNG, JPG, WEBP or GIF) were found in this zip.")
-    return {"files": out, "packs": packs[:200], "manifest": manifest}
+    return {"files": out, "packs": packs[:200], "manifest": manifest, "models": found_models, "motions": motions}
 
 
 def manifest_zip(req):
@@ -630,9 +715,18 @@ def manifest_zip(req):
         for f in (req.get("files") or [])[:800]:
             src = os.path.join(DIRS["uploads"], os.path.basename(str(f.get("id") or "")))
             name = "images/" + os.path.basename(str(f.get("path") or ""))
+            if f.get("model"):  # a 3D character has a folder of its own, like the characters made of pictures
+                folder = safe_name(f["model"], "character")
+                name = f"{folder}/{folder}{os.path.splitext(src)[1].lower()}"
+                if isinstance(f.get("pack"), dict):
+                    zf.writestr(f"{folder}/{folder}.json", json.dumps(f["pack"], ensure_ascii=False, indent=2))
             if not os.path.isfile(src):
                 raise ValueError(f"The picture {name} is missing from the uploads folder.")
             zf.write(src, name)
+        for mid in (req.get("motions") or [])[:100]:
+            src = os.path.join(DIRS["motions"], str(mid) + ".json")
+            if SAFE_ID.match(str(mid)) and os.path.isfile(src):
+                zf.write(src, f"motions/{mid}.json")
     return buf.getvalue()
 
 
@@ -698,18 +792,22 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(end - start + 1 if size else 0))
-        if path.endswith(".html"):
+        if path.endswith(".html") or os.path.dirname(path) == os.path.join(WEB, "3d"):
             self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        with open(path, "rb") as f:
-            f.seek(start)
-            left = end - start + 1
-            while left > 0:
-                chunk = f.read(min(1 << 20, left))
-                if not chunk:
-                    break
-                self.wfile.write(chunk)
-                left -= len(chunk)
+        try:
+            self.end_headers()
+            with open(path, "rb") as f:
+                f.seek(start)
+                left = end - start + 1
+                while left > 0:
+                    chunk = f.read(min(1 << 20, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+        except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
+            # the browser stopped reading, as it does when a video is skipped or closed. Nothing is wrong with the file
+            self.close_connection = True
 
     # ---- routes ----
     def do_GET(self):
@@ -721,6 +819,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(os.path.join(WEB, "index.html"))
         if p in ("/voice-test", "/voice-test/"):
             return self.send_file(os.path.join(WEB, "voice-test.html"))
+        m = re.match(r"^/(3d|models|vendor)/((?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(?:js|mjs|wasm|task|glb))$", p)  # the files of the 3D screen
+        if m and ".." not in m.group(2):
+            return self.send_file(os.path.join(WEB, m.group(1), *m.group(2).split("/")))
+        if p == "/api/motions":
+            return self.send_json(list_motions())
+        m = re.match(r"^/files/motions/([A-Za-z0-9_-]{1,64})\.json$", p)
+        if m:
+            return self.send_file(os.path.join(DIRS["motions"], m.group(1) + ".json"))
         if p == "/api/voice_test":
             return self.send_json({"parler": parler.status(), "edge": edge.status(), "sarvam": sarvam.status(), "natural": clone.available(), "indicf5": indicf5.setup_state(), "refs": test_refs()})
         if p == "/api/setup_indicf5":
@@ -780,6 +886,12 @@ class Handler(BaseHTTPRequestHandler):
             db.save_library(ch)
             update_guide()
             return self.send_json({"ok": True})
+        mm = re.match(r"^/api/motions/([A-Za-z0-9_-]{1,64})$", urlparse(self.path).path)
+        if mm:
+            try:
+                return self.send_json(save_motion(mm.group(1), self.json_body()))
+            except ValueError as e:
+                return self.fail(e)
         m = re.match(r"^/api/projects/([^/]+)$", urlparse(self.path).path)
         if not m or not SAFE_ID.match(m.group(1)):
             return self.fail("bad project id")
@@ -801,6 +913,12 @@ class Handler(BaseHTTPRequestHandler):
         m = re.match(r"^/api/projects/([^/]+)$", p)
         if m and SAFE_ID.match(m.group(1)):
             db.delete_project(m.group(1))
+            return self.send_json({"ok": True})
+        m = re.match(r"^/api/motions/([A-Za-z0-9_-]{1,64})$", p)
+        if m:
+            f = os.path.join(DIRS["motions"], m.group(1) + ".json")
+            if os.path.isfile(f):
+                os.remove(f)
             return self.send_json({"ok": True})
         m = re.match(r"^/api/library/([^/]+)$", p)
         if m and SAFE_ID.match(m.group(1)):
@@ -844,6 +962,12 @@ class Handler(BaseHTTPRequestHandler):
                     db.add_sound(name, name)
                     return self.send_json({"id": name, "url": "/files/sounds/" + name, "name": name})
                 ext = os.path.splitext(safe_name(q.get("name"), "image.png"))[1].lower()
+                if kind == "model":
+                    check_model(data, ext)
+                    fid = uuid.uuid4().hex[:12] + ext
+                    with open(os.path.join(DIRS["uploads"], fid), "wb") as f:
+                        f.write(data)
+                    return self.send_json({"id": fid, "url": "/files/uploads/" + fid})
                 if ext not in (".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"):
                     ext = ".png"
                 fid = uuid.uuid4().hex[:12] + ext
@@ -917,7 +1041,7 @@ class Handler(BaseHTTPRequestHandler):
                 caption, hint = parler.describe(voice)
                 return self.send_json({"caption": caption, "hint": hint, "text": parler.script_text(str(b.get("text") or "")[:600], voice)})
             if u.path == "/api/import_zip":
-                return self.send_json(import_zip(self.body(), q.get("manifest") == "1"))
+                return self.send_json(import_zip(self.body(), q.get("manifest") == "1", q.get("models") == "1"))
             if u.path == "/api/manifest_zip":
                 data = manifest_zip(self.json_body())
                 self.send_response(200)
@@ -977,12 +1101,16 @@ class Handler(BaseHTTPRequestHandler):
         self.fail("not found", 404)
 
 
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128  # the page asks for many pictures at once. With the usual 5, some were refused and never showed
+
+
 def main():
     ap = argparse.ArgumentParser(description="Puppet Studio, local version")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-browser", action="store_true")
     a = ap.parse_args()
-    srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
+    srv = Server(("127.0.0.1", a.port), Handler)
     url = f"http://127.0.0.1:{a.port}/"
     print("\n  Puppet Studio is running.")
     print(f"  Open {url} in Chrome (it should open by itself).")

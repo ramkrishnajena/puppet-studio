@@ -7,6 +7,7 @@
 <meta name="claude:search" content="A browser puppet animation studio for short 2D videos. You make projects with scenes, upload characters and backgrounds or use cartoon characters, write a script of moves such as walk, jump, wave, dance and speech bubbles, then play and record the scene as a vertical or wide video. An audio tab lists dialogue and sound effect timings for a local voice script, like a simple cartoon maker or animatic tool.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js"}}</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff6e3,#17181c);--ink:light-dark(#1d1b22,#f3efe6);--panel:light-dark(#ffffff,#22242a);--line:light-dark(#eadfc8,#363943);--soft:light-dark(#6b6457,#a9a49a);--hot:#ff5a36;--sun:#ffc93c;--err:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1f7a3a,#7fd69a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -26,13 +27,14 @@ button.ghost{border-color:var(--line)}
 button.small{min-height:36px;padding:0 10px;font-size:14px;border-width:1px;border-color:var(--line)}
 button.danger{border-color:var(--err);color:var(--err)}
 button:disabled{opacity:.45;cursor:default}
+button[hidden],.btn[hidden]{display:none!important}
 input,select,textarea{font:16px Nunito,sans-serif;min-height:44px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 input[type=color]{padding:2px;width:52px}
 input[type=checkbox]{min-height:0;width:22px;height:22px;accent-color:var(--hot)}
 input[type=range]{accent-color:var(--hot);border:0;padding:0;background:none}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;color:var(--soft)}
-label.row{flex-direction:row;align-items:center;gap:8px}
+label.row{flex-direction:row;align-items:center;gap:8px}label.btn{flex-direction:row;align-items:center;justify-content:center;color:var(--ink)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
 .hint{color:var(--soft);font-size:14px;margin:6px 0 0}
 .err{color:var(--err);font-size:14px;margin:6px 0 0;padding-left:18px}.err:empty{display:none}
@@ -46,8 +48,25 @@ label.row{flex-direction:row;align-items:center;gap:8px}
 .hero form{display:flex;gap:8px;flex-wrap:wrap}.hero input{flex:1;min-width:160px}
 .hero .main{background:var(--sun);border-color:var(--sun);color:#1d1b22}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
-.pcard{display:flex;flex-direction:column;gap:8px}
-.pcard b{font-size:18px}
+.pcard{display:flex;flex-direction:column;gap:10px;padding:10px;transition:transform .15s,box-shadow .15s}.pcard:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgb(0 0 0/.12)}
+.pcard b{font-size:18px;line-height:1.25;overflow-wrap:anywhere}.pcard .hint{margin:0}
+.pcard .pic{all:unset;position:relative;display:block;cursor:pointer;border-radius:12px;overflow:hidden;background:light-dark(#dcecf3,#1c2a33)}.pcard .pic:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.pcard .pic canvas{display:block;width:100%;height:230px;object-fit:contain}
+.pcard .badge{position:absolute;left:8px;top:8px;background:rgba(20,16,28,.72);color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px}.pcard .badge+.badge{left:auto;right:8px}
+.pcard .flex{margin-top:auto}.pcard .flex .main{flex:1;justify-content:center}
+.phead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.phead h2{margin:0}.phead input{margin-left:auto;width:230px;max-width:100%}
+.count{background:var(--ink);color:var(--bg);border-radius:999px;font-size:13px;font-weight:800;padding:1px 10px}
+.blank{border:2px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--soft)}
+#spaces{display:flex;gap:4px;padding:4px;border-radius:14px;background:light-dark(#efe4cb,#2a2c33)}#spaces[hidden]{display:none}
+#spaces button{min-height:36px;border:0;background:none;color:var(--soft);padding:0 14px;border-radius:10px}#spaces button[aria-current=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgb(0 0 0/.18)}
+.space3 .hero{background:#5b3fd1}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:22px}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;transition:transform .15s,box-shadow .15s}.tile:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgb(0 0 0/.12)}.tile:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.tile i{font-style:normal;font-size:30px;width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:light-dark(#ece7ff,#332b57);flex:none}.tile b{display:block;font-size:18px}.tile span{color:var(--soft);font-size:14px}
+.mc{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}.mc canvas{display:block;width:100%;border-radius:14px;background:#15161a}.mc #mc-char{background:#9fd8f0}
+.mcbox{position:relative}.mcbig{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#fff;font:800 28px 'Baloo 2',Nunito,sans-serif;text-shadow:0 2px 10px #000;pointer-events:none;padding:16px}.mcbig.num{font-size:120px}
+.seen{display:flex;gap:6px;flex-wrap:wrap}.seen span{font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;border:1px solid var(--line);color:var(--soft)}.seen span.on{background:#2bb673;border-color:#2bb673;color:#fff}
+.bones{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 14px;margin-top:8px}.bones label{font-size:13px}.bones select{min-height:36px;font-size:14px;padding:4px 8px}.bones .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 /* project */
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 16px;align-items:center}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
@@ -123,11 +142,11 @@ code{overflow-wrap:anywhere;font-size:14px}
 video{width:100%;max-height:60vh;border-radius:12px;background:#000}
 .note{background:light-dark(#fff1c9,#3a3220);border-radius:12px;padding:10px 12px;font-size:14px}
 @media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr) minmax(300px,400px)}.cols .scenes{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}.scenes .shead{margin:0}.slist{flex-direction:row;flex-wrap:wrap;max-height:none}.slist button{width:auto;max-width:180px}.sbar{margin:0}}
-@media(max-width:760px){.cols,.two,.hero,.ed{grid-template-columns:minmax(0,1fr)}#stage{height:auto;width:min(100%,400px)}#stage.wide{width:100%}.hero h2{font-size:34px}.cast{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:760px){.cols,.two,.hero,.ed,.mc{grid-template-columns:minmax(0,1fr)}#stage{height:auto;width:min(100%,400px)}#stage.wide{width:100%}.hero h2{font-size:34px}.cast{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 </style>
 </head>
 <body>
-<div id="top"><h1 data-act="home" title="All projects">Puppet Studio</h1><span id="crumb"></span><span id="saved"></span></div>
+<div id="top"><h1 data-act="home" title="All projects">Puppet Studio</h1><nav id="spaces" aria-label="2D or 3D" hidden><button data-act="space" data-id="2d">2D Studio</button><button data-act="space" data-id="3d">3D Studio</button></nav><span id="crumb"></span><span id="saved"></span></div>
 <main id="app"><p>Loading your projects…</p></main>
 <div id="modal" hidden><div class="card" id="mbody"></div></div>
 <script type="text/plain" id="pycode">#!/usr/bin/env python3
@@ -317,7 +336,7 @@ const DEF={
   dance:{d:2,help:'dance 2s',run:(p,tl,d)=>{const w=env(tl,d),b=tl*7;p.bob+=Math.abs(Math.sin(b))*10*w;p.lean+=Math.sin(b/2)*.12*w;p.sway+=Math.sin(b)*.1*w;
       mix(p,'sL',-1.6-Math.sin(b)*.9,w);mix(p,'eL',-.8,w);mix(p,'sR',1.6-Math.sin(b)*.9,w);mix(p,'eR',.8,w);
       mix(p,'hL',-.15+Math.sin(b)*.15,w);mix(p,'hR',.15+Math.sin(b)*.15,w);p.mouth=Math.max(p.mouth,.35*w)}},
-  bow:{d:1.2,help:'bow 1.2s',run:(p,tl,d)=>{const w=env(tl,d,.35);p.lean+=fs(p.facing)*.6*w;mix(p,'sL',-.05,w);mix(p,'sR',.05,w)}},
+  bow:{d:1.2,help:'bow 1.2s',run:(p,tl,d)=>{const w=env(tl,d,.35);p.lean+=fs(p.facing)*.6*w;p.bow=.6*w;mix(p,'sL',-.05,w);mix(p,'sR',.05,w)}},
   sit:{d:.6,help:'sit',end:s=>({...s,sit:1}),run:(p,tl,d,s0)=>{p.sitK=lerp(s0.sit||0,1,ease(tl/d))}},
   stand:{d:.6,help:'stand',end:s=>({...s,sit:0}),run:(p,tl,d,s0)=>{p.sitK=lerp(s0.sit||0,0,ease(tl/d))}},
   wait:{d:1,help:'wait 1s'}
@@ -362,6 +381,14 @@ const FACE={
     run:(p,tl,d,s0,s1)=>{const k=ease(Math.min(1,tl/Math.min(d,.6))),tg=s1.pose||{};for(const key of new Set([...Object.keys(s0.pose||{}),...Object.keys(tg)]))mix(p,key,tg[key]??POSE0[key],k)}}
 };
 Object.assign(DEF,FACE);DEF.hands=DEF.hips;DEF.sleep=DEF.close;DEF.raise_brows=DEF.brows;
+// ---------- only in 3D projects: motions recorded with the webcam, "Chiku: motion bhangra 4s" ----------
+// T3 is web/3d/rig.js. It is loaded when the 3D screen is opened, so the 2D side never needs it
+let T3=null,MOTIONS=[];
+const is3=p=>!!p&&p.mode==='3d';
+// how far the person has moved sideways after t seconds. A motion that is played again goes on from where it ended
+const moWay=(m,t)=>{const a=m.path||[];if(a.length<2)return 0;const n=Math.floor(t/m.dur+1e-6),i=clamp((t-n*m.dur)*10,0,a.length-1),k=Math.floor(i);return n*(a[a.length-1]-a[0])+lerp(a[k],a[Math.min(k+1,a.length-1)],i-k)-a[0]};
+const MOTION={end:(s,a,d)=>({...s,x:clamp(s.x+moWay(a.m,d)*a.size,50,W-50)}),
+  run:(p,tl,d,s0,s1,a)=>{p.motion={id:a.m.id,t:tl%a.m.dur,w:env(tl,d,Math.min(.25,d/3))};p.x=clamp(s0.x+moWay(a.m,tl)*a.size,50,W-50)}};
 const PROPS=[['bike','Bike'],['cycle','Cycle'],['car','Car'],['ball','Ball'],['circle','Circle'],['box','Box'],['star','Star']];
 const SEAT={bike:{seat:150,off:-12},cycle:{seat:132,off:-16},car:{inside:1,off:0}};
 // car windows, front then back, for a car facing right: [left, top, width, height]
@@ -463,6 +490,10 @@ function compile(scene,proj){
       if(isPose||!DEF[first]){const pn=(isPose?rest.replace(/^pose\s+/i,''):rest).trim().toLowerCase(),sp=(cast[who].ch.poses||[]).find(x=>String(x.name).trim().toLowerCase()===pn);
         if(sp){const start=together?prevStart:cursor,dur=pd??1;lines.push({who,name:'pose',def:DEF.pose,args:{v:{...sp.v}},dur,start,line:i,text:s,saved:sp.name});prevStart=start;cursor=Math.max(cursor,start+dur);return}
         if(isPose){errs.push(`Line ${i+1}: ${cast[who].ch.name} has no saved pose called "${pn}"`);return}}}
+    if(is3(proj)&&/^motion\s/i.test(m[2])){let t=m[2].trim().slice(7).trim(),dur=0;const dm=/\s+(\d+(?:\.\d+)?)s$/.exec(t);if(dm){dur=+dm[1];t=t.slice(0,dm.index).trim()}
+      const mo=MOTIONS.find(x=>x.name===t.toLowerCase());if(cast[who].ch.kind!=='model'){errs.push(`Line ${i+1}: a motion needs a 3D character`);return}
+      if(!mo){errs.push(`Line ${i+1}: there is no saved motion called "${t}". Record it in 3D Studio, Motion capture`);return}
+      const start=together?prevStart:cursor;dur=dur||mo.dur;lines.push({who,name:'motion',def:MOTION,args:{m:mo,size:(+cast[who].c.size||100)/100},dur,start,line:i,text:s});prevStart=start;cursor=Math.max(cursor,start+dur);return}
     const words=m[2].trim().split(/\s+/),name=words.shift().toLowerCase();
     const def=DEF[name];if(!def){errs.push(`Line ${i+1}: unknown move "${name}"`);return}
     let dur=def.d;const last=words[words.length-1];
@@ -512,9 +543,9 @@ function poseAt(who,T,c,seed=0){
 
 // ---------- images ----------
 const IMG={};let onImg=()=>{};
-function img(ref){if(!ref||!ref.url)return null;let i=IMG[ref.url];if(!i){i=IMG[ref.url]=new Image();i.onload=()=>onImg();i.src=ref.url}return i.complete&&i.naturalWidth?i:null}
+function img(ref){if(!ref||!ref.url)return null;let i=IMG[ref.url];if(!i){i=IMG[ref.url]=new Image();i.onload=()=>onImg();let tries=0;i.onerror=()=>{if(++tries<3)setTimeout(()=>{i.src=ref.url},500*tries)};i.src=ref.url}return i.complete&&i.naturalWidth?i:null}
 // asks for every picture of a project at once and tells how many are still loading, so no scene starts with a face missing
-function warm(p){let n=0;if(p)for(const r of[...(p.chars||[]).flatMap(c=>[c.img,...Object.values(c.parts||{})]),...(p.assets||[]).filter(a=>a.type!=='sound')])if(r&&r.url){img(r);if(!IMG[r.url].complete)n++}return n}
+function warm(p){let n=0;if(p)for(const r of[...(p.chars||[]).flatMap(c=>[c.img,...Object.values(c.parts||{})]),...(p.assets||[]).filter(a=>a.type!=='sound')])if(r&&r.url){img(r);if(!IMG[r.url].complete)n++}if(is3(p)&&T3){for(const c of p.chars)if(c.kind==='model')n+=T3.warm(c);for(const id of new Set(p.scenes.flatMap(s=>compile(s,p).lines).filter(l=>l.name==='motion').map(l=>l.args.m.id)))if(T3.motionData(id).state==='loading')n++}return n}
 
 // ---------- drawing ----------
 let cx;
@@ -732,8 +763,16 @@ function drawProp(ch,p){
   return{x:0,y:-h-p.lift};
 }
 const LOOK3D=ch=>ch.kind!=='prop'&&(ch.look||'3d')!=='flat';
+// a 3D character: its shadow on the ground, then the model. T3.draw gives back where the top of the head is
+function drawModel(ch,p,s,sh){const r=78*sh*s;cx.save();cx.translate(p.x,G);cx.scale(1,.22);const g=cx.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'rgba(0,0,0,.36)');g.addColorStop(.6,'rgba(0,0,0,.17)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();cx.restore();
+  let h=T3&&T3.draw(cx,ch,p,s,G);if(!h){const bad=T3&&T3.problem(ch);cx.save();cx.translate(p.x,G-p.lift*s);cx.scale(s,s);cx.fillStyle=bad?'rgba(179,38,30,.35)':'rgba(0,0,0,.14)';rr(-60,-300,120,300,50);cx.fill();cx.beginPath();cx.arc(0,-345,55,0,7);cx.fill();
+    if(bad){cx.fillStyle='#fff';cx.font='800 70px Nunito,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('!',0,-150)}cx.restore();h={x:0,y:-400-p.lift}}
+  return{x:p.x+h.x*s,y:G+h.y*s}}
+// where the joints of a character are, for posing with the mouse
+const jointsFor=(ch,p)=>ch&&ch.kind==='model'&&T3&&T3.joints(ch,p)||rigJoints(p);
 function drawChar(ch,p,size){
   const s=(size||100)/100,sh=clamp(1-p.lift/300,.4,1);
+  if(ch.kind==='model')return drawModel(ch,p,s,sh);
   if(LOOK3D(ch)){cx.save();cx.translate(p.x,G);cx.scale(1,.2);const g=cx.createRadialGradient(0,0,0,0,0,72*sh*s);g.addColorStop(0,'rgba(0,0,0,.32)');g.addColorStop(.6,'rgba(0,0,0,.16)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,72*sh*s,0,7);cx.fill();cx.restore()}
   else{cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(p.x,G,60*sh*s,12*sh*s,0,0,7);cx.fill()}
   const body=()=>{cx.save();cx.translate(p.x,G);cx.scale(s,s);const h=ch.kind==='prop'?drawProp(ch,p):ch.kind==='image'?drawImageChar(ch,p):drawRig(ch,p);cx.restore();return h};
@@ -770,7 +809,7 @@ function bubble(text,ax,ay,a,w){
 // someone inside a car: head and shoulders show in a window, the rest stays hidden behind the door
 function drawInCar(ch,p,size,car,carSize,seat){
   const z=(carSize||100)/100,f=car.facing<-.05?-1:1,[wx,wy,ww,wh]=CARWIN[seat%CARWIN.length],k=.72*z*clamp((size||100)/100,.6,1.1),q={...p,sitK:0,lift:0,hL:0,hR:0,kL:0,kR:0};
-  const [hx,hy]=ch.kind==='image'?[0,-RIGH*.86]:rigJoints(q).head;q.lift=hy+(car.lift+(-wy-wh*.5)*z)/k;q.x=car.x+f*(wx+ww/2)*z-hx*k;
+  const [hx,hy]=ch.kind==='image'?[0,-RIGH*.86]:jointsFor(ch,q).head;q.lift=hy+(car.lift+(-wy-wh*.5)*z)/k;q.x=car.x+f*(wx+ww/2)*z-hx*k;
   cx.save();cx.translate(car.x,G-car.lift);cx.scale(f*z,z);rr(wx,wy,ww,wh,16);cx.clip();cx.scale(f/z,1/z);cx.translate(-car.x,car.lift-G);drawChar(ch,q,k*100);cx.restore();
   cx.save();cx.translate(car.x,G-car.lift);cx.scale(f*z,z);cx.fillStyle='rgba(190,230,255,.14)';rr(wx,wy,ww,wh,16);cx.fill();cx.restore();
   return{x:car.x+f*(wx+ww/2)*z,y:G-car.lift-258*z}}
@@ -820,7 +859,7 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 const app=$('app');
-const S={projects:[],pid:null,tab:'scenes',sid:null,view:'home',ready:false};
+const S={projects:[],pid:null,tab:'scenes',sid:null,view:'home',space:'2d',ready:false};
 let DB=null,ASSETS=null,DL=null,saveMode='local',LOCAL=null,SOUNDS={mine:[],builtin:[]},CATALOG=null;
 const api=async(path,opt={})=>{const r=await fetch(path,opt);let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('Error '+r.status));return j};
 const ATYPES=[['background','Backgrounds'],['prop','Props'],['vehicle','Vehicles'],['sticker','Stickers and effects'],['other','Other']];
@@ -905,6 +944,15 @@ function newProject(name,aspect){
   return{id:rid(),name:name||'My cartoon',aspect:aspect||'9:16',updated:Date.now(),chars:[ravi,meera],bgs:[],assets:[],
     scenes:[{id:rid(),name:'Scene 1',bg:'park',color:'#bfe3ee',cast:[{charId:ravi.id,alias:'Ravi',x:15,size:100},{charId:meera.id,alias:'Meera',x:85,size:100}],script:SAMPLE,sfx:[]}]};
 }
+// the two 3D characters that come with the app
+const BUILT3=[['Chiku','/models/chiku.glb'],['Mithi','/models/mithi.glb']];
+const built3=(name,base)=>({id:rid(),name,kind:'model',model:{id:null,url:(BUILT3.find(b=>lc(b[0])===lc(base||name))||BUILT3[0])[1]},bones:{},turn:0,tint:{},poses:[],voice:defVoice()});
+const SAMPLE3=SAMPLE.replace('# Ravi and Meera','# Chiku and Mithi').replace(/Ravi/g,'Chiku').replace(/Meera/g,'Mithi');
+function newProject3(name,aspect){const l=BUILT3.map(([n])=>{const have=LIB.find(x=>x.kind==='model'&&lc(x.name)===lc(n));return have?{...JSON.parse(JSON.stringify(have)),id:rid(),libId:have.id}:built3(n)});
+  return{id:rid(),mode:'3d',name:name||'My 3D cartoon',aspect:aspect||'9:16',updated:Date.now(),chars:l,bgs:[],assets:[],
+    scenes:[{id:rid(),name:'Scene 1',bg:'park',color:'#bfe3ee',cast:l.map((c,i)=>({charId:c.id,alias:c.name,x:i?85:15,size:100})),script:SAMPLE3,sfx:[]}]}}
+// 2D and 3D stories never share characters
+const fits=(p,c)=>(c.kind==='model')===is3(p);
 const cur=()=>S.projects.find(p=>p.id===S.pid);
 const curScene=()=>{const p=cur();return p&&(p.scenes.find(s=>s.id===S.sid)||p.scenes[0])};
 
@@ -933,21 +981,46 @@ function dropAsset(ref){if(ref&&ref.id&&LOCAL){fetch('/api/uploads/'+encodeURICo
 function toast(t){setSaved(t)}
 
 // ---------- views ----------
-function crumb(){const p=cur();$('crumb').textContent=S.view==='project'&&p?'› '+p.name:''}
-function render(){stopStage();crumb();if(S.view==='project'&&cur())renderProject();else{S.view='home';renderHome()}snap()}
+function crumb(){const p=cur();$('crumb').textContent=S.view==='project'&&p?'› '+p.name:S.view==='mocap'?'› Motion capture':S.view==='chars'?'› 3D characters':'';
+  $('spaces').hidden=!LOCAL;document.querySelectorAll('#spaces button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.id===S.space)));document.body.classList.toggle('space3',S.space==='3d')}
+// ----- the 3D screen: web/3d/ui.js. Nothing of it is loaded before it is opened -----
+let UI3=null,busy3=null;
+function need3d(){if(UI3)return Promise.resolve();return busy3=busy3||(async()=>{const [r,u]=await Promise.all([import('/3d/rig.js'),import('/3d/ui.js')]);T3=r;T3.setOnLoad(()=>onImg());
+    UI3=u.make({S,$,esc,rid,lc,nice,api,toast,save,upload,dropAsset,libPut,libDel,libSync,libUses,render,confirmBox,closeModal,openEditor,edPreview,defVoice,drawThumb,drawScene,compile,cleanPack,poseAt,is3,cur,projCards,wireCards,newProject3,built3,BUILT3,T3,app,clamp,
+      lib:()=>LIB.filter(c=>c.kind==='model'),edit:()=>edit,motions:()=>MOTIONS,loadMotions,bg:(ctx,w,h)=>{cx=ctx;park(w,h,0)}});await loadMotions()})().catch(e=>{busy3=null;throw e})}
+async function loadMotions(){if(LOCAL)try{MOTIONS=await api('/api/motions')}catch(e){}return MOTIONS}
+async function go3d(view){stopStage();if(!UI3){S.space='3d';S.view=view;S.pid=view==='project'?S.pid:null;crumb();app.innerHTML='<p role="status">Loading 3D…</p>';
+    try{await need3d()}catch(e){app.innerHTML=`<div class="card"><h2>3D could not start</h2><p>${esc(e.message)}</p><p class="hint">If Puppet Studio was just updated, close it, start it again and reload this page. 2D Studio works as usual.</p><div class="flex"><button class="main" data-act="space" data-id="3d">Try again</button></div></div>`;return}
+    if(S.space!=='3d')return}
+  S.space='3d';S.view=view;render()}
+function render(){stopStage();if(UI3)UI3.leave();const p=S.view==='project'?cur():null;if(p)S.space=is3(p)?'3d':'2d';else if(S.view==='project')S.view='home';
+  if(S.space==='3d'&&!UI3){go3d(S.view);return}
+  crumb();if(p)renderProject();else if(S.space==='3d')UI3.show(S.view);else{S.view='home';renderHome()}snap()}
+// ----- project cards, for both home screens -----
+const ago=t=>{const m=Math.round((Date.now()-(t||0))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':m<43200?Math.round(m/1440)+' day'+(Math.round(m/1440)>1?'s':'')+' ago':new Date(t).toLocaleDateString()};
+const mmss=t=>t<60?Math.round(t)+'s':Math.floor(t/60)+':'+String(Math.round(t%60)).padStart(2,'0');
+function projCards(list){return`<div class="phead"><h2>Your projects</h2><span class="count">${list.length}</span>${list.length>6?'<input id="pfind" type="search" placeholder="Find a project" aria-label="Find a project" autocomplete="off">':''}</div>
+    ${list.length?`<div class="grid">${list.map(p=>`<div class="card pcard" data-name="${esc(lc(p.name))}"><button class="pic" data-act="open" data-id="${esc(p.id)}" aria-label="Open ${esc(p.name)}"><canvas data-pthumb="${esc(p.id)}" width="${p.aspect==='16:9'?480:270}" height="${p.aspect==='16:9'?270:480}"></canvas><span class="badge">${esc(p.aspect)}</span><span class="badge" data-plen="${esc(p.id)}" hidden></span></button>
+      <b>${esc(p.name)}</b><span class="hint">${p.scenes.length} scene${p.scenes.length>1?'s':''} · ${p.chars.length} character${p.chars.length===1?'':'s'} · ${esc(ago(p.updated))}</span>
+      <div class="flex"><button class="main" data-act="open" data-id="${esc(p.id)}">Open</button><button class="ghost" data-act="dupp" data-id="${esc(p.id)}">Copy</button><button class="danger small" data-act="delp" data-id="${esc(p.id)}">Delete</button></div></div>`).join('')}</div><p class="hint" id="pnone" hidden>No project has that name.</p>`
+      :'<div class="blank">No projects yet. Name one above and press New project.</div>'}`}
+// the pictures on the cards: a moment of the first scene, one card at a time so that the page opens at once
+let cardT=0;
+function drawCards(){cancelAnimationFrame(cardT);const todo=[...document.querySelectorAll('canvas[data-pthumb]')];const next=()=>{const c=todo.shift();if(!c)return;if(document.contains(c)){const p=S.projects.find(x=>x.id===c.dataset.pthumb);if(p)try{
+      const sc=p.scenes[0],comp=compile(sc,p),g=sharp(c.getContext('2d')),k=c.height/HGT;g.setTransform(k,0,0,k,0,0);drawScene(g,sc,p,comp,comp.total*.3);
+      const b=document.querySelector(`[data-plen="${CSS.escape(p.id)}"]`);if(b&&b.hidden){const n=p.scenes.length;b.textContent=mmss(p.scenes.reduce((a,s)=>a+Math.max(compile(s,p).total,.5)+(n>1?.5:0),0));b.hidden=false}}catch(e){console.warn('No picture for',p.name,e)}}
+    cardT=requestAnimationFrame(next)};cardT=requestAnimationFrame(next)}
+function wireCards(){drawCards();const f=$('pfind');if(f)f.oninput=()=>{const q=lc(f.value);let n=0;document.querySelectorAll('.pcard').forEach(c=>{const on=c.dataset.name.includes(q);c.hidden=!on;c.style.display=on?'':'none';n+=on});$('pnone').hidden=!!n}}
 function renderHome(){
-  const list=[...S.projects].sort((a,b)=>b.updated-a.updated);
+  const list=S.projects.filter(p=>!is3(p)).sort((a,b)=>b.updated-a.updated);
   app.innerHTML=`<section class="hero"><div><h2>Make cartoon shorts from a script</h2>
     <p>Upload characters and backgrounds, build scenes, write moves like walk, jump and wave, then play, record and export.</p>
     <form id="newp"><input id="np-name" placeholder="Project name" aria-label="Project name" autocomplete="off"><select id="np-aspect" aria-label="Video shape"><option value="9:16">Vertical 9:16 (Shorts)</option><option value="16:9">Wide 16:9</option></select><button class="main">New project</button><button type="button" class="ghost" data-act="nyp" style="background:#0b1033;color:#ffd23f;border-color:#ffd23f">New Year sample</button><label class="btn ghost" style="background:#0b1033;color:#ffd23f;border-color:#ffd23f">Import manifest<input type="file" data-manifest="new" accept=".json,.zip,image/*" multiple hidden></label></form>
     ${saveMode==='server'?`<p class="hint" style="color:#fff">Local version: projects, uploads, voices and videos are saved in the data folder on this computer.</p>`:saveMode==='db'?'':`<p class="hint" style="color:#fff">Saving to your account isn't available in this view, so projects stay in this browser only.</p>`}</div>
     <canvas id="heroc" width="960" height="540" aria-label="Sample scene"></canvas></section>
-    <h2>Your projects</h2>
-    ${list.length?`<div class="grid">${list.map(p=>`<div class="card pcard"><b>${esc(p.name)}</b><span class="hint">${p.scenes.length} scene${p.scenes.length>1?'s':''} · ${p.chars.length} characters · ${esc(p.aspect)}</span>
-      <div class="flex"><button class="main" data-act="open" data-id="${esc(p.id)}">Open</button><button class="ghost" data-act="dupp" data-id="${esc(p.id)}">Copy</button><button class="danger small" data-act="delp" data-id="${esc(p.id)}">Delete</button></div></div>`).join('')}</div>`
-      :`<p class="hint">No projects yet. Name one above and press New project.</p>`}`;
+    ${projCards(list)}`;
   $('newp').onsubmit=e=>{e.preventDefault();const p=newProject($('np-name').value.trim(),$('np-aspect').value);S.projects.push(p);save(p,1);S.pid=p.id;S.sid=p.scenes[0].id;S.tab='scenes';S.view='project';render()};
-  heroDemo();
+  heroDemo();wireCards();
 }
 let heroRaf=0;
 function heroDemo(){const c=$('heroc');if(!c)return;const p=newProject('demo','16:9');p.scenes[0].cast[0].x=36;p.scenes[0].cast[1].x=64;const comp=compile(p.scenes[0],p);
@@ -976,13 +1049,13 @@ function libPut(ch){if(!ch.libId)ch.libId=rid();const c=JSON.parse(JSON.stringif
   if(LOCAL)return api('/api/library/'+encodeURIComponent(c.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(c)}).catch(e=>toast('Character not saved: '+e.message));
   return Promise.resolve()}
 function libDel(id){LIB=LIB.filter(x=>x.id!==id);libLocal();if(LOCAL)return fetch('/api/library/'+encodeURIComponent(id),{method:'DELETE'}).catch(()=>{});return Promise.resolve()}
-const charSig=c=>JSON.stringify([c.kind,c.img&&c.img.id||c.img&&c.img.url||null,Object.entries(c.parts||{}).map(([k,v])=>k+':'+(v&&(v.id||v.url))).sort()]);
-const libUses=ref=>!!ref&&LIB.some(l=>[l.img,...Object.values(l.parts||{})].some(r=>r&&((r.id&&r.id===ref.id)||r.url===ref.url)));
+const charSig=c=>JSON.stringify([c.kind,c.img&&c.img.id||c.img&&c.img.url||c.model&&(c.model.id||c.model.url)||null,Object.entries(c.parts||{}).map(([k,v])=>k+':'+(v&&(v.id||v.url))).sort()]);
+const libUses=ref=>!!ref&&LIB.some(l=>[l.img,l.model,...Object.values(l.parts||{})].some(r=>r&&((r.id&&r.id===ref.id)||r.url===ref.url)));
 // copies saved characters into every project that uses them, and saves uploaded characters made before this version
 function libSync(){for(const p of S.projects){let changed=0;
   for(const c of p.chars){if(c.libId){const l=LIB.find(x=>x.id===c.libId);if(!l)continue;const before=JSON.stringify(c),keep={id:c.id,libId:c.libId};
       for(const key of Object.keys(c))delete c[key];Object.assign(c,JSON.parse(JSON.stringify(l)),keep);if(JSON.stringify(c)!==before)changed=1}
-    else if(c.kind==='image'||c.kind==='parts'){const m=LIB.find(x=>charSig(x)===charSig(c));if(m)c.libId=m.id;else libPut(c);changed=1}}
+    else if(c.kind==='image'||c.kind==='parts'||c.kind==='model'&&c.model&&c.model.id){const m=LIB.find(x=>charSig(x)===charSig(c));if(m)c.libId=m.id;else libPut(c);changed=1}}
   if(changed)save(p)}}
 // ----- import many characters from a folder or a zip -----
 const PWORDS={upperarm:['upperarm','bicep','biceps'],forearm:['forearm','lowerarm'],hand:['hand','hands','palm','fist'],arm:['arm','arms'],thigh:['thigh','thighs','upperleg'],
@@ -1052,10 +1125,10 @@ async function importZip(file){if(!file)return;toast('Reading the zip…');try{c
 function tabAssets(){
   const p=cur(),t=$('tab');
   t.innerHTML=`<div class="two"><div class="card"><h2>Characters</h2>
-    <div class="chars">${p.chars.map(c=>`<div class="card"><canvas data-thumb="${esc(c.id)}" width="300" height="400"></canvas><b>${esc(c.name)}</b><span class="hint">${({rig:'Cartoon',image:'One image',parts:'Body parts'})[c.kind]}</span><button class="small" data-act="editc" data-id="${esc(c.id)}">Edit</button></div>`).join('')}</div>
-    <div class="flex" style="margin-top:12px"><button class="main" data-act="newc">Add character</button><label class="btn ghost">Import a folder<input type="file" id="imp-dir" webkitdirectory multiple hidden></label>${LOCAL?'<label class="btn ghost">Import a zip<input type="file" id="imp-zip" accept=".zip,application/zip" hidden></label>':''}</div>
-    <p class="hint">Add as many characters as you like. A cartoon character is drawn for you. One image moves as a whole. Body parts bend at the joints. To bring in many at once, import a folder${LOCAL?' or zip':''} with one folder per character and pictures named like <b>arjun_head.png</b>, <b>arjun_body.png</b>, <b>arjun_arm.png</b>, <b>arjun_leg.png</b>. Also understood: upperarm, forearm, hand, thigh, shin, foot, and left or right.</p>
-    ${(()=>{const have=new Set(p.chars.map(c=>c.libId).filter(Boolean)),rest=LIB.filter(l=>!have.has(l.id));return`<h3>Saved characters <span class="hint">(${LIB.length})</span></h3>${rest.length?`<div class="chars">${rest.map(l=>`<div class="card"><canvas data-lthumb="${esc(l.id)}" width="300" height="400"></canvas><b>${esc(l.name)}</b><span class="flex" style="justify-content:center"><button class="small" data-act="libadd" data-id="${esc(l.id)}">Add here</button><button class="small danger" data-act="libdel" data-id="${esc(l.id)}" aria-label="Delete ${esc(l.name)} for good">✕</button></span></div>`).join('')}</div>`:`<p class="hint">${LIB.length?'All your saved characters are in this project.':'Characters you upload or save are kept here for every project.'}</p>`}<p class="hint">Saved characters stay on this computer until you delete them with ✕. Removing a character from a project keeps it here.</p>`})()}</div>
+    <div class="chars">${p.chars.map(c=>`<div class="card"><canvas data-thumb="${esc(c.id)}" width="300" height="400"></canvas><b>${esc(c.name)}</b><span class="hint">${({rig:'Cartoon',image:'One image',parts:'Body parts',model:'3D model'})[c.kind]}</span><button class="small" data-act="editc" data-id="${esc(c.id)}">Edit</button></div>`).join('')}</div>
+    ${is3(p)?UI3.importBar():`<div class="flex" style="margin-top:12px"><button class="main" data-act="newc">Add character</button><label class="btn ghost">Import a folder<input type="file" id="imp-dir" webkitdirectory multiple hidden></label>${LOCAL?'<label class="btn ghost">Import a zip<input type="file" id="imp-zip" accept=".zip,application/zip" hidden></label>':''}</div>
+    <p class="hint">Add as many characters as you like. A cartoon character is drawn for you. One image moves as a whole. Body parts bend at the joints. To bring in many at once, import a folder${LOCAL?' or zip':''} with one folder per character and pictures named like <b>arjun_head.png</b>, <b>arjun_body.png</b>, <b>arjun_arm.png</b>, <b>arjun_leg.png</b>. Also understood: upperarm, forearm, hand, thigh, shin, foot, and left or right.</p>`}
+    ${(()=>{const have=new Set(p.chars.map(c=>c.libId).filter(Boolean)),mine=LIB.filter(l=>fits(p,l)),rest=mine.filter(l=>!have.has(l.id));return`<h3>Saved characters <span class="hint">(${mine.length})</span></h3>${rest.length?`<div class="chars">${rest.map(l=>`<div class="card"><canvas data-lthumb="${esc(l.id)}" width="300" height="400"></canvas><b>${esc(l.name)}</b><span class="flex" style="justify-content:center"><button class="small" data-act="libadd" data-id="${esc(l.id)}">Add here</button><button class="small danger" data-act="libdel" data-id="${esc(l.id)}" aria-label="Delete ${esc(l.name)} for good">✕</button></span></div>`).join('')}</div>`:`<p class="hint">${mine.length?'All your saved characters are in this project.':'Characters you upload or save are kept here for every project.'}</p>`}<p class="hint">Saved characters stay on this computer until you delete them with ✕. Removing a character from a project keeps it here.</p>`})()}</div>
     <div class="card"><h2>Assets</h2>
     <div class="flex"><input id="as-name" placeholder="Name (optional)" aria-label="Asset name" autocomplete="off" style="flex:1">
       <label>Type<select id="as-type">${ATYPES.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
@@ -1065,7 +1138,7 @@ function tabAssets(){
       return`<h3>${l} <span class="hint">(${list.length+built.length})</span></h3><div class="bgs">${built.map(([id,n])=>`<figure><canvas data-built="${k==='background'?id:'prop:'+id}" width="${k==='background'?540:300}" height="${k==='background'?960:300}" style="width:100%;aspect-ratio:${k==='background'?'9/16':'1'};border-radius:10px;border:1px solid var(--line)"></canvas><figcaption>${esc(n)} (built in)</figcaption></figure>`).join('')}
       ${list.map(a=>`<figure><img src="${esc(a.img.url)}" alt="${esc(a.name)}" style="${k==='background'?'':'aspect-ratio:1;object-fit:contain'}"><figcaption>${esc(a.name)}${a.rolls?' · rolls':''}</figcaption><span class="flex"><select class="small" data-atype="${esc(a.id)}" aria-label="Change type">${ATYPES.map(([t,tl])=>`<option value="${t}"${t===k?' selected':''}>${tl}</option>`).join('')}</select><button class="small danger" data-act="delasset" data-id="${esc(a.id)}">Delete</button></span></figure>`).join('')}</div>${!list.length&&!built.length?'<p class="hint">None yet.</p>':''}`}).join('')}
     <p class="hint">Backgrounds show in each scene's background list. Props and vehicles can join a scene's cast and move with drive, roll, bounce, spin, jump and turn. Characters ride a bike, cycle or car with "ride".</p></div></div>`;
-  thumbs();
+  thumbs();if(is3(p))UI3.wireImport(p);
   const idir=$('imp-dir');if(idir)idir.onchange=e=>importFolder(e.target.files);const izip=$('imp-zip');if(izip)izip.onchange=e=>importZip(e.target.files[0]);
   document.querySelectorAll('canvas[data-built]').forEach(c=>{const id=c.dataset.built,ctx=c.getContext('2d');cx=ctx;
     if(id==='park')park(540,960,0);else if(id==='night'){W=540;night(540,960,0)}else{ctx.clearRect(0,0,300,300);ctx.save();ctx.translate(150,262);ctx.scale(.75,.75);
@@ -1076,7 +1149,8 @@ function tabAssets(){
 }
 function thumbs(){document.querySelectorAll('canvas[data-thumb]').forEach(c=>{const ch=cur().chars.find(x=>x.id===c.dataset.thumb);if(ch)drawThumb(c,ch)});
   document.querySelectorAll('canvas[data-lthumb]').forEach(c=>{const ch=LIB.find(x=>x.id===c.dataset.lthumb);if(ch)drawThumb(c,ch)})}
-onImg=()=>{if(S.tab==='assets'&&S.view==='project')thumbs();if($('ed-prev')&&edit)edPreview()};
+let cardsT=0;
+onImg=()=>{if(S.tab==='assets'&&S.view==='project')thumbs();if($('ed-prev')&&edit)edPreview();if(S.view==='home'){clearTimeout(cardsT);cardsT=setTimeout(drawCards,250)}if(UI3)UI3.loaded()};
 // ----- character editor: pieces, joint marks and saved poses -----
 const PIECES=[['head','Head'],['body','Body'],['arm','Whole arm'],['upperarm','Upper arm'],['forearm','Forearm'],['hand','Hand'],['leg','Whole leg'],['thigh','Thigh'],['shin','Shin (lower leg)'],['foot','Foot']];
 const pieceName=k=>{const t=ptype(k),fp=FACEP.find(x=>x[0]===k);if(fp)return fp[1];return((PIECES.find(x=>x[0]===t)||[0,t])[1])+(k.endsWith('_l')?' (left)':k.endsWith('_r')?' (right)':'')};
@@ -1095,7 +1169,7 @@ function edPoseP(){const p=poseAt('x',0,{init:{x:{x:150,facing:0,sit:0}},lines:[
 function edPreview(){cancelAnimationFrame(edRaf);edRaf=requestAnimationFrame(edDraw)}
 function edDraw(){const c=$('ed-prev');if(!c||!edit)return;const posing=S.edPoseOpen&&edit.kind!=='image';
   drawThumb(c,edit,Object.keys(edPose).length||posing?edPoseP():(jed?{...edPoseP(),...BENT}:null));
-  if(posing){const ctx=c.getContext('2d'),J=rigJoints(edPoseP());ctx.save();for(const [j,key] of HANDLES){const X=150+J[j][0]*.82,Y=388+J[j][1]*.82;ctx.beginPath();ctx.arc(X,Y,edDrag===key?11:9,0,7);
+  if(posing){const ctx=c.getContext('2d'),J=jointsFor(edit,edPoseP());ctx.save();for(const [j,key] of HANDLES){const X=150+J[j][0]*.82,Y=388+J[j][1]*.82;ctx.beginPath();ctx.arc(X,Y,edDrag===key?11:9,0,7);
     ctx.fillStyle=edDrag===key?'#ff5a36':key in edPose?'#2bb673':'#ffd23f';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#1d1b22';ctx.stroke()}ctx.restore()}
   const h=$('ed-pv-hint');if(h)h.textContent=posing?'Drag the dots to pose.':jed?'Shown with bent arms and legs, so you can check the joints.':'';
   if(jed)drawJed()}
@@ -1141,9 +1215,9 @@ function openEditor(ch){
   m.innerHTML=`<h2>${ch.isNew?'Add character':'Edit '+esc(ch.name)}</h2>
     <div class="ed"><div><canvas id="ed-prev" width="300" height="400" aria-label="Character preview"></canvas><p class="hint" id="ed-pv-hint"></p></div><div class="stack">
     <label>Name (used in the script)<input id="ed-name" value="${esc(edit.name)}" autocomplete="off"></label>
-    <label>Type<select id="ed-kind"><option value="rig"${k==='rig'?' selected':''}>Cartoon (drawn for you)</option><option value="image"${k==='image'?' selected':''}>One image</option><option value="parts"${k==='parts'?' selected':''}>Body parts</option></select></label>
-    ${k!=='prop'?`<label>Look<select id="ed-look"><option value="3d"${(edit.look||'3d')!=='flat'?' selected':''}>3D shading and soft shadow</option><option value="flat"${edit.look==='flat'?' selected':''}>Flat</option></select></label>`:''}
-    <div id="ed-rig" ${k==='image'?'hidden':''}><div class="flex">${[['skin','Skin'],['shirt','Shirt'],['pants','Pants'],['hair','Hair'],['shoe','Shoes']].map(([c,l])=>`<label>${l}<input type="color" data-col="${c}" value="${esc(edit.colors[c])}"></label>`).join('')}
+    <label${k==='model'?' hidden style="display:none"':''}>Type<select id="ed-kind"><option value="rig"${k==='rig'?' selected':''}>Cartoon (drawn for you)</option><option value="image"${k==='image'?' selected':''}>One image</option><option value="parts"${k==='parts'?' selected':''}>Body parts</option></select></label>
+    ${k==='model'?UI3.editBlock(edit):''}${k!=='prop'&&k!=='model'?`<label>Look<select id="ed-look"><option value="3d"${(edit.look||'3d')!=='flat'?' selected':''}>3D shading and soft shadow</option><option value="flat"${edit.look==='flat'?' selected':''}>Flat</option></select></label>`:''}
+    <div id="ed-rig" ${k==='image'||k==='model'?'hidden':''}><div class="flex">${[['skin','Skin'],['shirt','Shirt'],['pants','Pants'],['hair','Hair'],['shoe','Shoes']].map(([c,l])=>`<label>${l}<input type="color" data-col="${c}" value="${esc(edit.colors[c])}"></label>`).join('')}
       <label class="row"><input type="checkbox" id="ed-long" ${edit.colors.long?'checked':''}>Long hair</label></div>${k==='parts'?'<p class="hint">Pieces you leave out are drawn in these colors.</p>':''}</div>
     <div id="ed-img" ${k==='image'?'':'hidden'}><div class="flex"><label class="btn ghost">Choose image<input type="file" accept="image/*" id="ed-file" hidden></label>
       <label>Image faces<select id="ed-faces">${['right','left','front'].map(f=>`<option${(edit.faces||'right')===f?' selected':''}>${f}</option>`).join('')}</select></label></div>
@@ -1175,8 +1249,8 @@ function openEditor(ch){
       <p class="hint" id="es-read" role="status" style="margin:6px 0 0" hidden></p>
       <audio id="es-audio" controls hidden style="width:100%;margin-top:6px"></audio></div>`:''}
     </div></div>
-    <div class="flex" style="margin-top:14px"><button class="main" data-act="savec">Save</button><button class="ghost" data-act="closem">Cancel</button>${ch.isNew?'':'<span style="flex:1"></span><button class="danger" data-act="delc">Remove from project</button>'}</div>`;
-  $('modal').hidden=false;pcList();pzList();edPreview();
+    <div class="flex" style="margin-top:14px"><button class="main" data-act="savec">Save</button><button class="ghost" data-act="closem">Cancel</button>${ch.isNew||S.view!=='project'?'':'<span style="flex:1"></span><button class="danger" data-act="delc">Remove from project</button>'}</div>`;
+  $('modal').hidden=false;pcList();pzList();edPreview();if(k==='model')UI3.wireEdit();
   $('ed-name').oninput=e=>{edit.name=e.target.value};
   const lk=$('ed-look');if(lk)lk.onchange=()=>{edit.look=lk.value;edPreview()};
   const vPut=v=>{setVoice(edit,v);const l=voiceLang(v),ls=$('ed-lang');if(![...ls.options].some(o=>o.value===l))ls.add(new Option((LANGS.find(x=>x[0]===l)||[0,l])[1],l));ls.value=l;$('ed-vbox').innerHTML=voiceSel('id="ed-voice"',v,l);vWire();$('ed-edge').innerHTML=voiceNote(v);edSayClear();edDesc();edF5()};
@@ -1195,9 +1269,9 @@ function openEditor(ch){
   m.querySelectorAll('[data-pz]').forEach(r=>r.oninput=()=>{edPose[r.dataset.pz]=+r.value;edPreview()});
   const ps=$('ed-poses');if(ps)ps.ontoggle=()=>{S.edPoseOpen=ps.open;edPreview()};
   const pv=$('ed-prev');
-  pv.onpointerdown=e=>{if(!S.edPoseOpen||edit.kind==='image')return;const q=cpt(pv,e),J=rigJoints(edPoseP());let best=null,bd=26;
+  pv.onpointerdown=e=>{if(!S.edPoseOpen||edit.kind==='image')return;const q=cpt(pv,e),J=jointsFor(edit,edPoseP());let best=null,bd=26;
     for(const [j,key] of HANDLES){const d=Math.hypot(q.x-(150+J[j][0]*.82),q.y-(388+J[j][1]*.82));if(d<bd){bd=d;best=key}}if(best){edDrag=best;try{pv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();edPreview()}};
-  pv.onpointermove=e=>{if(!edDrag)return;const q=cpt(pv,e),p=edPoseP();poseCalc(edDrag,p,rigJoints(p),(q.x-150)/.82,(q.y-388)/.82,edPose);pzSync();edPreview()};
+  pv.onpointermove=e=>{if(!edDrag)return;const q=cpt(pv,e),p=edPoseP();poseCalc(edDrag,p,jointsFor(edit,p),(q.x-150)/.82,(q.y-388)/.82,edPose);pzSync();edPreview()};
   pv.onpointerup=pv.onpointercancel=()=>{if(edDrag){edDrag=null;edPreview()}};
 }
 // "Try the voice" in the editor: speaks the typed line in the voice picked right now, saved or not
@@ -1261,7 +1335,7 @@ function tabScenes(){
     <div class="card"><div class="shead"><h2>Script</h2><span class="hint" style="margin:0" id="s-len"></span></div>
      <textarea id="s-script" class="script" spellcheck="false" aria-label="Scene script">${esc(sc.script)}</textarea><ul class="err" id="errs"></ul><p class="hint" id="casthint" role="status" hidden></p>
      <div class="mtools"><input id="m-find" type="search" placeholder="Find a move" aria-label="Find a move" autocomplete="off" value="${esc(S.mfind||'')}"><label class="row">for<select id="m-who" aria-label="Who the move is for">${whoOpts(sc)}</select></label></div>
-     <div class="mtabs" role="tablist">${MGROUPS.map(([k,l])=>`<button role="tab" aria-selected="${(S.mgrp||'moves')===k}" data-act="mgrp" data-id="${k}">${l}</button>`).join('')}</div>
+     <div class="mtabs" role="tablist">${[...MGROUPS,...(is3(p)?[['motions','Motions']]:[])].map(([k,l])=>`<button role="tab" aria-selected="${(S.mgrp||'moves')===k}" data-act="mgrp" data-id="${k}">${l}</button>`).join('')}</div>
      <div class="moves" id="m-list"></div>
      <details class="help"><summary>How to write a script</summary><p class="hint">One move per line as <b>Name: move</b>. Start a line with <b>+</b> to run it at the same time as the line above. Left and right mean the sides of the screen. Lines starting with # are notes. Add <b>2s</b> at the end to set how long a move takes.</p>
       <p class="hint">To set how a line is spoken, write it after the name: <b>Name (gusse mein): say Tum kahan the? 2s</b>. Also dukhi, khush, darte hue, phusphusa ke, dheere, jaldi, or English words like excited, urgent, surprised, scared, calm. In a manifest.json this is the "tone" of the line. It works in every voice.</p>
@@ -1309,10 +1383,10 @@ function scriptNames(txt){const m=new Map();for(const raw of String(txt||'').spl
   const r=/^([^:]+):\s*(.+)$/.exec(s);if(!r)continue;const n=whoHow(r[1],isName)[0],k=lc(n);if(k&&!SPECIAL.has(k)&&!m.has(k))m.set(k,n)}return m}
 // finds a character by name, then by a "Name in script" used in other scenes: this project first, then saved characters
 function findChar(p,k){
-  const aliasIn=q=>{for(const s of q.scenes)for(const c of s.cast||[])if(lc(c.alias)===k){const ch=q.chars.find(x=>x.id===c.charId);if(ch)return{ch,alias:c.alias.trim()}}return null};
+  const aliasIn=q=>{if(is3(q)!==is3(p))return null;for(const s of q.scenes)for(const c of s.cast||[])if(lc(c.alias)===k){const ch=q.chars.find(x=>x.id===c.charId);if(ch)return{ch,alias:c.alias.trim()}}return null};
   const own=p.chars.find(c=>lc(c.name)===k);if(own)return{ch:own,alias:own.name.trim()};
   const al=aliasIn(p);if(al)return al;
-  let l=LIB.find(x=>lc(x.name)===k),alias=l&&l.name.trim();
+  let l=LIB.find(x=>fits(p,x)&&lc(x.name)===k),alias=l&&l.name.trim();
   if(!l)for(const q of S.projects){if(q===p)continue;const f=aliasIn(q);l=f&&f.ch.libId&&LIB.find(x=>x.id===f.ch.libId);if(l){alias=f.alias;break}}
   if(!l)return null;const have=p.chars.find(c=>c.libId===l.id);
   return have?{ch:have,alias}:{ch:{...JSON.parse(JSON.stringify(l)),id:rid(),libId:l.id},alias,add:1}}
@@ -1337,7 +1411,7 @@ async function readManifest(fl){
   if(zip){if(!LOCAL)throw new Error('A zip needs the local version. Pick manifest.json and its pictures instead.');
     const r=await api('/api/import_zip?manifest=1',{method:'POST',body:zip}),files=(r.files||[]).map(x=>({path:x.path,ref:{id:x.id,url:x.url}}));
     if(!r.manifest){files.forEach(f=>dropAsset(f.ref));throw new Error('Please close Puppet Studio and start it again, then retry.')}
-    return{m:r.manifest.json,dir:r.manifest.path.split('/').slice(0,-1).join('/'),files,packs:r.packs||[]}}
+    return{m:r.manifest.json,dir:r.manifest.path.split('/').slice(0,-1).join('/'),files,packs:r.packs||[],models:r.models||[],motions:r.motions||[]}}
   const js=fl.find(f=>/\.json$/i.test(f.name));if(!js)throw new Error('Pick a manifest.json, or a zip that has one.');
   let m;try{m=JSON.parse((await js.text()).replace(/^\uFEFF/,''))}catch(e){throw new Error('manifest.json is not valid JSON: '+e.message)}
   return{m,dir:'',files:fl.filter(f=>f.type.startsWith('image/')).map(f=>({path:f.name,file:f}))}}
@@ -1360,7 +1434,7 @@ const mfFile=({dir,files},v)=>{const k=lc(v).replace(/\\/g,'/').replace(/^\.\//,
 function mfPics(got){const out=new Set(),add=v=>{const f=typeof v==='string'&&v.trim()&&mfFile(got,v.trim());if(f)out.add(f)};
   for(const s of got.m.scenes){if(!s)continue;add(s.background);for(const e of Array.isArray(s.cast)?s.cast:[])if(e&&e.image)add(e.image)}return out}
 // characters that come in the same zip as the story, one folder each. One you already have is never changed: the story uses yours
-function mfChars(p,got){const added=[],kept=[];if(!got.packs)return{added,kept};const pics=mfPics(got),cast=new Set(got.m.scenes.flatMap(s=>Array.isArray(s.cast)?s.cast:[]).filter(e=>e&&!e.image).map(e=>lc(typeof e==='string'?e:e.character||e.name)));
+function mfChars(p,got){const added=[],kept=[];if(is3(p))return{added,kept};if(!got.packs)return{added,kept};const pics=mfPics(got),cast=new Set(got.m.scenes.flatMap(s=>Array.isArray(s.cast)?s.cast:[]).filter(e=>e&&!e.image).map(e=>lc(typeof e==='string'?e:e.character||e.name)));
   const items=got.files.filter(f=>!pics.has(f)&&f.ref);
   for(const f of groupChars([...items,...got.packs.map(x=>({path:x.path,pack:x.json}))])){const k=lc(f.name);if(!cast.has(k)&&!(f.kind==='parts'&&f.pack))continue;
     if(k==='ravi'||k==='meera'||[...p.chars,...LIB].some(c=>lc(c.name)===k)){kept.push(f.name);continue}
@@ -1371,8 +1445,10 @@ function mfChars(p,got){const added=[],kept=[];if(!got.packs)return{added,kept};
 function mfMissing(got){const out=new Set(),isPic=v=>/\.(png|jpe?g|webp|gif|svg)$/i.test(v),has=(v,types)=>{const k=lc(noExt(baseName(v)));return S.projects.some(q=>(q.assets||[]).some(a=>types.includes(a.type)&&(lc(a.name)===lc(v)||lc(a.name)===k)))};
   for(const s of got.m.scenes){const b=String(s.background??'').trim();if(isPic(b)&&!mfFile(got,b)&&!has(b,['background']))out.add(baseName(b));
     for(const e of Array.isArray(s.cast)?s.cast:[])if(e&&typeof e.image==='string'&&e.image&&!mfFile(got,e.image)&&!has(String(e.character||e.name||''),['prop','vehicle']))out.add(baseName(e.image))}return[...out]}
+// the 2D character with this name, here or in the zip: its 3D stand-in gets the same saved poses and voice
+function twin3(who,packs){const k=lc(who),c=[...LIB,...S.projects.flatMap(q=>q.chars||[])].find(c=>c.kind!=='model'&&lc(c.name)===k);if(c)return c;const f=(packs||[]).find(x=>x.json&&!Array.isArray(x.json.scenes)&&lc(x.json.name||noExt(baseName(x.path)))===k);return f?cleanPack(f.json):null}
 // adds the scenes to project p and returns them, with a list of things to look at
-async function buildManifest(p,{m,dir,files}){
+async function buildManifest(p,{m,dir,files,packs}){
   const warn=narrIn(p,m,!p.scenes.length),scenes=[],made=new Map();
   const fileFor=v=>mfFile({dir,files},v);
   const asset=async(f,type,name,rolls)=>{const key=type+'|'+f.path+'|'+lc(name);if(made.has(key))return made.get(key);if(!f.ref)f.ref=await upload(f.file,'image',type);if(!f.ref)return null;
@@ -1399,6 +1475,7 @@ async function buildManifest(p,{m,dir,files}){
       if(!id){const f=findChar(p,k);if(f){if(f.add)p.chars.push(f.ch);id=f.ch.id;alias=f.alias}}
       if(!id){const q=PROPS.find(x=>x[0]===k||lc(x[1])===k);if(q){id='prop:'+q[0];alias=q[1]}}
       if(!id){const a=await named(who,['prop','vehicle']);if(a){id=a.id;alias=a.name}}
+      if(!id&&is3(p)){const c=UI3.stand(p,m,who,twin3(who,packs));p.chars.push(c);id=c.id;if(c.guess){delete c.guess;warn.push(`there is no 3D character called "${who}" yet, so a built-in one plays this role. To use your own, open Characters & backgrounds, Edit ${who}, Choose another 3D file.`)}}
       if(!id&&(k==='ravi'||k==='meera')){const c=newProject('').chars.find(x=>lc(x.name)===k);p.chars.push(c);id=c.id;alias=c.name}
       if(!id){W1(`no saved character or prop is called "${who}", so it was left out.`);continue}
       sc.cast.push({charId:id,alias:String(e.as||alias).trim(),x:e.x===undefined?freeSpot(sc.cast):num(e.x,50,1,100),size:num(e.size,100,20,300)})}
@@ -1427,8 +1504,10 @@ async function askPictures(got,into){const miss=mfMissing(got);if(!miss.length)r
     <div class="flex"><label class="btn main" style="flex-direction:row;align-items:center">Choose pictures<input type="file" data-mfpics accept="image/*" multiple hidden></label><button class="ghost" data-act="mfskip">Continue without</button><button class="ghost" data-act="closem">Cancel</button></div><p class="hint">Next time you can pick the zip, which already has the pictures.</p>`;$('modal').hidden=false}
 async function finishManifest(got,into){if(mfBusy)return;mfBusy=1;mfPend=null;toast('Making the scenes…');
   try{
-    const m=got.m,p=into||{id:rid(),name:String(m.name||'').trim().slice(0,80)||'My story',aspect:m.aspect==='16:9'?'16:9':'9:16',updated:Date.now(),chars:[],bgs:[],assets:[],scenes:[]};
-    const who=mfChars(p,got),{scenes,warn}=await buildManifest(p,got);if(!into)S.projects.push(p);
+    const m=got.m,in3=m.mode==='3d';if(into&&in3&&!is3(into))throw new Error('This is a 3D story. Open 3D Studio at the top and import it there.');
+    if(in3&&!LOCAL)throw new Error('A 3D story needs the local version.');if(into?is3(into):in3||S.space==='3d')await need3d();
+    const p=into||{id:rid(),...((in3||S.space==='3d')&&{mode:'3d'}),name:String(m.name||'').trim().slice(0,80)||'My story',aspect:m.aspect==='16:9'?'16:9':'9:16',updated:Date.now(),chars:[],bgs:[],assets:[],scenes:[]};
+    const who=is3(p)?await UI3.mfChars(p,got):mfChars(p,got),{scenes,warn}=await buildManifest(p,got);if(!into)S.projects.push(p);
     if(into&&m.aspect&&m.aspect!==p.aspect)warn.unshift(`The manifest is made for ${esc(m.aspect)}, but this project is ${p.aspect}. You can change Shape at the top.`);
     save(p,1);S.pid=p.id;S.sid=scenes[0].id;S.tab='scenes';S.view='project';render();
     $('mbody').innerHTML=`<h2>${scenes.length} scene${scenes.length>1?'s':''} ready</h2><ul class="implist">${scenes.map(s=>`<li><b>${esc(s.name)}</b>: ${esc(s.cast.map(c=>c.alias).join(', ')||'no cast')}</li>`).join('')}</ul>
@@ -1450,9 +1529,10 @@ function makeManifest(p){const files=[],paths=new Map(),r1=v=>Math.round(v*10)/1
     const fx=(s.sfx||[]).filter(x=>x.file);if(fx.length)o.sounds=fx.map(x=>({time:+x.t||0,file:x.file,volume:+x.vol||1}));
     const pr=Object.entries(s.pron||{}).filter(([k,v])=>v&&!used.has(k));if(pr.length)o.say_like=Object.fromEntries(pr);return o});
   const n=p.narr||{},v=n.voice,narrator={...(v&&{voice:v}),...(isF5(v)&&n.voiceWords&&{voice_words:n.voiceWords}),...(n.voiceDesc&&{speaks:n.voiceDesc}),...(n.captions===false&&{captions:false})};
-  return{manifest:{puppet_studio_manifest:1,name:p.name,aspect:p.aspect,...(narrOnly(p)&&{voice_mode:'narrator'}),...(Object.keys(narrator).length&&{narrator}),scenes},files}}
-async function exportManifest(p){const {manifest,files}=makeManifest(p),n=(p.name||'story').replace(/[^\w\- ]+/g,'').trim()||'story';
-  try{let blob,name;if(files.length){const r=await fetch('/api/manifest_zip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({manifest,files})});
+  const x3=is3(p)?UI3.forManifest(p,files):null;
+  return{motions:x3?x3.motions:[],manifest:{puppet_studio_manifest:1,...(x3&&{mode:'3d'}),name:p.name,aspect:p.aspect,...(x3&&x3.characters&&{characters_3d:x3.characters}),...(narrOnly(p)&&{voice_mode:'narrator'}),...(Object.keys(narrator).length&&{narrator}),scenes},files}}
+async function exportManifest(p){const {manifest,files,motions}=makeManifest(p),n=(p.name||'story').replace(/[^\w\- ]+/g,'').trim()||'story';
+  try{let blob,name;if(files.length||motions.length){const r=await fetch('/api/manifest_zip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({manifest,files,motions})});
       if(!r.ok)throw new Error(r.status===404?'please close Puppet Studio and start it again':(await r.json().catch(()=>({}))).error||'error '+r.status);blob=await r.blob();name=n+'-manifest.zip'}
     else{blob=new Blob([JSON.stringify(manifest,null,2)],{type:'application/json'});name=n+'-manifest.json'}
     if(DL)await DL.save({filename:name,data:blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
@@ -1467,12 +1547,13 @@ function moveItems(){const p=cur(),sc=curScene(),who=(sc.cast.find(c=>c.alias===
     poses:(ch&&ch.poses||[]).map(z=>`${who}: pose ${z.name}`),
     camera:Object.values(CAMDEF).map(d=>`Camera: ${nm(d.help)}`).concat([`Camera: zoom 2 1s`,`Camera: zoom out 1s`,`Camera: pan left 1.5s`]),
     fx:Object.values(FXDEF).map(d=>`FX: ${d.help}`),
+    motions:is3(p)?MOTIONS.map(m=>`${who}: motion ${m.name}`):[],
     narr:['Narrator: Yahan likho narrator kya bolega.','Narrator (raaz bhari): Yahan likho narrator kya bolega.','Narrator: wait 1s']}}}
 function renderMoves(){const el=$('m-list');if(!el)return;const {who,ch,groups}=moveItems(),q=(S.mfind||'').trim().toLowerCase(),g=S.mgrp||'moves';
   document.querySelectorAll('.mtabs [data-act=mgrp]').forEach(b=>b.setAttribute('aria-selected',String(!q&&b.dataset.id===g)));
   const list=q?Object.values(groups).flat().filter(x=>x.toLowerCase().includes(q)):groups[g]||[];
   el.innerHTML=list.length?list.map(x=>`<button data-act="insline" data-id="${esc(x)}">${esc(/^Narrator/.test(x)?x:x.replace(/^[^:]+:\s*/,''))}</button>`).join('')
-    :`<p class="hint">${q?'No move matches.':g==='poses'?`${esc(who)} has no saved poses yet. Make one in Characters, Edit${ch&&ch.kind==='image'?' (body-part or cartoon characters only)':''}, Poses, or with Pose mode under the stage.`:'Nothing here.'}</p>`}
+    :`<p class="hint">${q?'No move matches.':g==='poses'?`${esc(who)} has no saved poses yet. Make one in Characters, Edit${ch&&ch.kind==='image'?' (body-part or cartoon characters only)':''}, Poses, or with Pose mode under the stage.`:g==='motions'?'No recorded motions yet. Make one in 3D Studio, Motion capture.':'Nothing here.'}</p>`}
 function stageHtml(p){return`<canvas id="stage" class="${p.aspect==='16:9'?'wide':''}" aria-label="Animation stage"></canvas>
   <div class="bar"><button class="main" id="play">Play</button><button class="ghost" id="restart">Restart</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Timeline"><span class="time" id="time"></span><span class="rec" id="recbadge" hidden>REC</span></div>
   ${LOCAL?`<div class="bar"><button class="ghost" id="prep">Prepare audio</button><label class="row"><input type="checkbox" id="snd-on" checked>Sound on</label><span class="hint" id="prep-msg" style="margin:0"></span></div>`:''}
@@ -1562,7 +1643,7 @@ function rigJoints(p){const hs=[p.hL,p.hR],ks=[p.kL,p.kR],drop=i=>U*Math.cos(hs[
     J['sh'+i]=[sx,sy];J['el'+i]=[ex,ey];J['hand'+i]=[ex+62*Math.sin(a2),ey+62*Math.cos(a2)]});return J}
 const HANDLES=[['el0','sL','left upper arm'],['hand0','eL','left forearm'],['el1','sR','right upper arm'],['hand1','eR','right forearm'],['knee0','hL','left thigh'],['foot0','kL','left shin'],['knee1','hR','right thigh'],['foot1','kR','right shin'],['head','headTilt','head'],['neck','lean','body']];
 function poseCtx(){if(!POSE_EDIT||!player)return null;const sg=player.segs[0],ent=sg&&sg.comp.cast[POSE_EDIT.who];if(!ent)return null;const p=poseAt(POSE_EDIT.who,player.t,sg.comp),s=(+ent.c.size||100)/100;
-  const toStage=([x,y])=>[p.x+x*s,G+y*s],toLocal=(X,Y)=>[(X-p.x)/s,(Y-G)/s];return{p,s,J:rigJoints(p),toStage,toLocal,ent}}
+  const toStage=([x,y])=>[p.x+x*s,G+y*s],toLocal=(X,Y)=>[(X-p.x)/s,(Y-G)/s];return{p,s,J:jointsFor(ent.ch,p),toStage,toLocal,ent}}
 function poseCalc(key,p,J,x,y,v){const r=n=>Math.round(n*100)/100;
   if(key==='sL'||key==='sR'){const sh=J[key==='sL'?'sh0':'sh1'];v[key]=r(Math.atan2(x-sh[0],y-sh[1])-p.lean)}
   else if(key==='eL'||key==='eR'){const el=J[key==='eL'?'el0':'el1'],s0=key==='eL'?(v.sL??p.sL):(v.sR??p.sR);v[key]=r(Math.atan2(x-el[0],y-el[1])-s0-p.lean)}
@@ -1593,7 +1674,7 @@ function setupDrag(){const c=player.canvas;
   c.onpointerdown=e=>{if(!player||player.rec||player.scenes.length!==1)return;const sg=player.segs[0];if(!sg)return;const q=pt(e);
     if($('posemode')&&$('posemode').checked){player.playing=false;
       if(POSE_EDIT){POSE_EDIT.comp=sg.comp;const k=poseCtx();if(k)for(const [j,key] of HANDLES){const [X,Y]=k.toStage(k.J[j]);if(Math.hypot(q.x-X,q.y-Y)<28){POSE_EDIT.drag=key;try{c.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}}}
-      for(const key of Object.keys(sg.comp.cast)){const ent=sg.comp.cast[key];if(ent.ch.kind==='prop'||ent.ch.kind==='image')continue;const pp=poseAt(key,player.t,sg.comp),sz=(+ent.c.size||100)/100;
+      for(const key of Object.keys(sg.comp.cast)){const ent=sg.comp.cast[key];if(ent.ch.kind==='prop'||ent.ch.kind==='image'||ent.ch.kind==='model'&&T3&&!T3.canPose(ent.ch))continue;const pp=poseAt(key,player.t,sg.comp),sz=(+ent.c.size||100)/100;
         if(Math.abs(q.x-pp.x)<95*sz&&q.y<G+25&&q.y>G-(410*sz+pp.lift)){POSE_EDIT={who:key,alias:ent.c.alias||ent.ch.name,vals:{},comp:sg.comp,drag:null};posebar();return}}
       const any=Object.values(sg.comp.cast).some(x=>x.ch.kind==='image');toast(any?'Pose mode works on cartoon and body-part characters, not one-image ones.':'Click on a character to pose it.');return}
     let hit=null;
@@ -1839,14 +1920,16 @@ document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dat
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,p=cur();
   if(a==='home'){S.view='home';render()}
+  else if(a==='space'){S.pid=null;if(id==='3d')go3d('home');else{S.space='2d';S.view='home';render()}}
+  else if(a==='go3'){go3d(id)}
   else if(a==='nyp'){const np=newYearProject($('np-aspect').value);S.projects.push(np);save(np,1);S.pid=np.id;S.sid=np.scenes[0].id;S.tab='scenes';S.view='project';render()}
   else if(a==='open'){S.pid=id;S.view='project';S.tab='scenes';S.sid=cur().scenes[0].id;render()}
-  else if(a==='dupp'){const o=S.projects.find(x=>x.id===id),c=JSON.parse(JSON.stringify(o));c.id=rid();c.name=o.name+' copy';S.projects.push(c);save(c,1);renderHome()}
-  else if(a==='delp'){const o=S.projects.find(x=>x.id===id);confirmBox(`Delete "${esc(o.name)}"? Its scenes and uploaded pictures go too.`,async()=>{S.projects=S.projects.filter(x=>x.id!==id);const used=r=>libUses(r)||S.projects.some(q=>q.chars.some(c=>[c.img,...Object.values(c.parts||{})].some(x=>x&&r&&x.id&&x.id===r.id)));for(const c of o.chars){[c.img,...Object.values(c.parts||{})].forEach(r=>{if(r&&!used(r))dropAsset(r)})}(o.bgs||[]).forEach(b=>dropAsset(b.img));(o.assets||[]).forEach(b=>dropAsset(b.img));await removeProjectDoc(id);renderHome()})}
+  else if(a==='dupp'){const o=S.projects.find(x=>x.id===id),c=JSON.parse(JSON.stringify(o));c.id=rid();c.name=o.name+' copy';S.projects.push(c);save(c,1);render()}
+  else if(a==='delp'){const o=S.projects.find(x=>x.id===id);confirmBox(`Delete "${esc(o.name)}"? Its scenes and uploaded pictures go too.`,async()=>{S.projects=S.projects.filter(x=>x.id!==id);const used=r=>libUses(r)||S.projects.some(q=>q.chars.some(c=>[c.img,c.model,...Object.values(c.parts||{})].some(x=>x&&r&&x.id&&x.id===r.id)));for(const c of o.chars){[c.img,c.model,...Object.values(c.parts||{})].forEach(r=>{if(r&&!used(r))dropAsset(r)})}(o.bgs||[]).forEach(b=>dropAsset(b.img));(o.assets||[]).forEach(b=>dropAsset(b.img));await removeProjectDoc(id);render()})}
   else if(a==='tab'){S.tab=id;render()}
   else if(a==='newc')openEditor({id:rid(),name:'New friend',kind:'rig',colors:{...RIGDEF,shirt:'#2bb673'},voice:defVoice(),isNew:true});
   else if(a==='editc')openEditor(p.chars.find(c=>c.id===id));
-  else if(a==='savec'){if(!edit.name.trim()){$('ed-name').focus();return}if(isF5(edit.voice)){const e=edit;if(!await edF5Words()||edit!==e)return}delete edit.isNew;const keep=edit,i=p.chars.findIndex(c=>c.id===keep.id);if(i<0)p.chars.push(keep);else p.chars[i]=keep;libPut(keep);save(p,1);libSync();closeModal();render()}
+  else if(a==='savec'){if(!edit.name.trim()){$('ed-name').focus();return}if(isF5(edit.voice)){const e=edit;if(!await edF5Words()||edit!==e)return}delete edit.isNew;const keep=edit,i=(p?p.chars:[]).findIndex(c=>c.id===keep.id);if(!p||S.view!=='project'){libPut(keep);libSync();closeModal();render();return}if(i<0)p.chars.push(keep);else p.chars[i]=keep;libPut(keep);save(p,1);libSync();closeModal();render()}
   else if(a==='delc'){const id2=edit.id;confirmBox('Remove this character from this project? It leaves every scene here, but stays in your saved characters.',()=>{p.chars=p.chars.filter(x=>x.id!==id2);p.scenes.forEach(s=>s.cast=s.cast.filter(x=>x.charId!==id2));save(p,1);closeModal();render()},'Remove')}
   else if(a==='pdel'){delete edit.parts[id];if(jed&&jed.key===id){jed=null;$('jed').hidden=true}pcList();edPreview()}
   else if(a==='pjoint'){openJed(id)}
@@ -1859,6 +1942,7 @@ document.addEventListener('click',async e=>{
   else if(a==='pzdel'){const z=edit.poses[+id];if(z){edit.poses.splice(+id,1);pzList();pzKeep();toast(`Deleted pose "${z.name}"`)}}
   else if(a==='pzclear'){edPose={};pzSync();edPreview()}
   else if(a==='libadd'){const l=LIB.find(x=>x.id===id);if(!l)return;const c={...JSON.parse(JSON.stringify(l)),id:rid(),libId:l.id};p.chars.push(c);save(p,1);toast(`Added ${l.name} to this project`);render()}
+  else if(UI3&&UI3.act(a,id,p,b)){}
   else if(a==='libdel'){const l=LIB.find(x=>x.id===id);if(!l)return;confirmBox(`Delete ${esc(l.name)} from your saved characters for good? Projects that already use it keep their copy.`,async()=>{await libDel(id);render()})}
   else if(a==='insline'){const ta=$('s-script');if(!ta)return;ta.value=ta.value.replace(/\s*$/,'')+'\n'+id;ta.dispatchEvent(new Event('input'));ta.focus()}
   else if(a==='mgrp'){S.mgrp=id;S.mfind='';const f=$('m-find');if(f)f.value='';renderMoves()}
@@ -1910,7 +1994,7 @@ async function boot(h){
   h=h||{};
   if(location.protocol.startsWith('http')&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname)){
     try{LOCAL=await api('/api/ping');PAGE=await pageNow()}catch(e){LOCAL=null}}
-  if(LOCAL){saveMode='server';try{S.projects=fixProjects(await api('/api/projects'))}catch(e){S.projects=[]}await loadSounds();await loadCustom();await loadLib();libSync();S.ready=true;
+  if(LOCAL){saveMode='server';try{S.projects=fixProjects(await api('/api/projects'))}catch(e){S.projects=[]}await loadSounds();await loadCustom();await loadLib();await loadMotions();libSync();S.ready=true;
     if(h.pid&&S.projects.some(p=>p.id===h.pid))Object.assign(S,{view:h.view||'home',pid:h.pid,tab:h.tab||'scenes',sid:h.sid});
     if(!LOCAL.piper||!LOCAL.ffmpeg)setTimeout(()=>setSaved('Voices need setup: run  pip install -r requirements.txt'),500);
     render();return}
@@ -1925,7 +2009,7 @@ async function boot(h){
   if(h.pid&&S.projects.some(p=>p.id===h.pid)){Object.assign(S,{view:h.view||'home',pid:h.pid,tab:h.tab||'scenes',sid:h.sid})}
   render();
 }
-window.__app={S,render,compile,newProject,dialogue,groupChars,partOf,importChars,lib:()=>LIB,libSync,openEditor,openJed,edit:()=>edit,edPose:()=>edPose,renderMoves,importManifest,makeManifest};
+window.__app={S,render,compile,newProject,dialogue,groupChars,partOf,importChars,lib:()=>LIB,libSync,openEditor,openJed,edit:()=>edit,edPose:()=>edPose,renderMoves,importManifest,makeManifest,go3d,t3:()=>T3,ui3:()=>UI3,motions:()=>MOTIONS,loadMotions};
 const start=d=>{const go=()=>boot(d);(document.fonts?.load?Promise.race([document.fonts.load('800 26px Nunito'),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(go,go)};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

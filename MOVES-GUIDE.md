@@ -462,6 +462,8 @@ Tone har voice mein sunai deta hai: model bhaav ke saath bolta hai, phir app cli
 
 `.gitignore` in cheezon ko git se bahar rakhti hai: `data/` (projects, images, recorded awaaz, bani clips, videos, voice models), `.venv` folders, `__pycache__`, `*.new`, logs, login/key files, Mac/editor ki files, aur `stories/tenali-rama/` (khula hua folder, uski zip `stories/tenali-rama.zip` git mein hai). Story git mein rakhni ho to "Export manifest" karke file `stories/` mein rakho.
 
+3D ki files git mein jaati hain: `web/3d` (3D ka code), `web/models` (Chiku, Mithi) aur `web/vendor` (three.js aur MediaPipe, lagbhag 27 MB, taaki 3D bina internet ke chale). Aapke import kiye 3D characters aur record kiye motions `data/` mein rehte hain, git mein nahi.
+
 Koi file git se hatani ho to use sirf git ki list se hatao (`git rm --cached`) aur turant commit karo. File computer par rehti hai.
 
 ## 16. Kisi bhi AI se ready zip banwana (`AI-STORY-GUIDE.md`)
@@ -494,6 +496,80 @@ Koi file git se hatani ho to use sirf git ki list se hatao (`git rm --cached`) a
 - Script, `place 30%`, Size aur camera moves pehle jaise hi hain. Sirf picture zyada saaf hui hai, kisi cheez ki jagah nahi badli.
 - **Record dabane ke baad kuch second ruko.** "Getting the recorder ready…" ke dauran app poori story ek baar chhupkar chala leti hai, taaki recording ke shuru mein ya nayi picture aane par video na atke. Uske baad recording khud shuru hoti hai. Is dauran bhi ye tab saamne rakho.
 - **Upload ke liye "Make final video" wala MP4 lo.** Usme rang sahi rehte hain aur file chhoti hoti hai. "Download this recording" wali file badi hoti hai, aur kuch players mein uske rang thode tez dikh sakte hain.
+- "Done. The final video is playing above" dikhe to video ban chuka hai aur `data/renders` mein save hai. Uske baad "Make final video" button apne aap hat jaata hai, aur "Download the MP4" se file le sakte ho.
 - Files pehle se badi hain: 1 minute ki recording lagbhag 130-140 MB, final MP4 lagbhag 50 MB. "Make final video" mein bhi pehle se zyada time lagta hai.
 - Purane videos apne aap saaf nahi honge. Project kholkar dobara Record karo.
 - **Zoom mein bhi saaf picture chahiye?** Jis background par `zoom 1.7` ya zyada karna ho use lagbhag 1620 x 2880 (9:16) banao, aur naye character ka sir (aur uski aankh/muh ki pictures) 800 x 800. Chhoti pictures chalti hain, bas zoom mein thodi soft dikhti hain.
+
+## 18. 3D Studio
+
+Page khulte hi 2D Studio aata hai, pehle jaisa. Upar **3D Studio** dabao to 3D ki alag screen khulti hai. 2D aur 3D ke projects aur characters alag rehte hain: 2D ki list mein 3D nahi dikhta, 3D ki list mein 2D nahi.
+
+**Jo 2D jaisa hi hai:** script, saare moves (sections 2 se 8), dialogue, tone, narrator, pose, camera, FX, transitions, props, gaadi, backgrounds, voices, manifest, Record aur "Make final video" (1080 x 1920). Background aur props pictures hi rehte hain, sirf characters 3D hain.
+
+**Jaldi try karo:**
+1. 3D Studio > "Import manifest" > `stories/3d-test.zip` (3 scenes, Chiku aur Mithi, ek bhangra motion).
+2. Scenes mein Play. Phir "Prepare audio", "Record & export" > Record > "Make final video".
+
+### 3D character import karna
+
+- 3D Studio > "3D characters" > **Import 3D character**. Project ke andar "Characters & backgrounds" mein bhi yahi button hai.
+- File: rigged **GLB**, **glTF** (uski .bin aur pictures saath chuno, ya "Import a folder") ya **VRM**. Ek file 200 MB tak. Zip ya folder mein kai characters ek saath aa sakte hain.
+- **FBX, OBJ, BLEND nahi chalti.** Blender mein kholo, phir File > Export > glTF 2.0 (GLB).
+- File ka naam hi character ka naam hai: `raju.glb` = `Raju`.
+- Bones naam se apne aap milti hain: Mixamo, VRM, Blender Rigify, Unreal. Koi haath-pair galat hile to Edit > **Bones** mein sahi bone chuno.
+- Ulta dikhe to Edit > **Turn**. Rang badalne ho to Edit ke color boxes (sirf un hisson ke jinpar picture nahi lagi).
+- Palak, muh aur smile tabhi hilte hain jab model mein blend shapes (shape keys) hon. Import ke baad "The face can move" likha aata hai. Warna sir aur body hilte hain, chehra nahi.
+- Bina skeleton wala model bhi chalta hai, par poora ek saath hilta hai (murti jaisa).
+- Model ke apne animations use nahi hote. Moves script se, ya motion capture se aate hain.
+- Zip mein model ke saath `naam.json` rakh sakte ho: `turn`, `bones`, `tint`, `poses`, `looks_like`, `good_for`.
+
+### Motion capture: camera ke saamne hilo, character waise hi hilega
+
+1. 3D Studio > **Motion capture** > "Turn on camera", aur Chrome mein Allow dabao.
+2. 2 se 3 metre door seedhe khade ho, poora shareer dikhe, roshni saamne se ho, ek hi insaan ho. Upar **Body, Legs, Feet** hare ho jaate hain.
+3. **Stand straight (set up)** dabao: haath neeche, camera ki taraf dekho, ek second mat hilo. Isse app aapka size jaanti hai aur kadam, jump aur haath-pair ki gehraai sahi hoti hai. Ye zaroor karo.
+4. "2. Your character" mein character chuno. Aapki aur character ki har bone ek hi rang ki hai ("Show bones"). Galat jude to **Match the bones** mein badlo aur save karo.
+5. Length chuno, **Record** dabao, 3-2-1 ke baad hilo. Character par chalkar dikhta hai. Naam do aur Save.
+6. 3D story ki script mein likho:
+
+```
+Chiku: motion bhangra          <- poora motion, jitna record hua
+Chiku: motion bhangra 6s       <- 6 second tak, khatam ho to dobara
++Mithi: motion bhangra 6s      <- wahi motion doosre character par bhi
+```
+
+- `motion` sirf 3D story mein chalta hai. Saved motions move list ke **Motions** tab mein hain.
+- **Mirror** on: aap daayan haath uthao to screen par usi taraf ka haath uthta hai, sheeshe jaisa. **Smooth** zyada karo to kaanpna kam, par thoda der se.
+- Camera na ho to **Use a video file**: kisi insaan ki poori body wali video chuno.
+- Camera ki picture kahin nahi jaati aur save nahi hoti, sirf movement save hota hai.
+- Ungliyan aur chehra capture nahi hote. Chehra script se chalao: `+Chiku: smile 3s`.
+- Peeth karke khada hona, zameen par letna, ya haath shareer ke peeche chhupana theek se nahi pakda jaata.
+- Record karte waqt ye tab saamne rakho, warna browser ise dheema kar deta hai.
+
+### 2D ki story 3D mein
+
+3D Studio mein 2D ka manifest import karo: naya 3D project banta hai, 2D wala waise ka waisa rehta hai. Jis role ka 3D character nahi hai use Chiku ya Mithi nibhaate hain (usi naam se, aur 2D character ki poses aur awaaz ke saath). Apna model lagane ke liye us character ka Edit > "Choose another 3D file". Ulta nahi hota: 3D ka manifest 2D Studio mein import nahi hota.
+
+### Manifest mein 3D
+
+Sirf do cheezein nayi hain, baaki section 14 jaisa:
+
+```json
+{
+  "puppet_studio_manifest": 1,
+  "mode": "3d",
+  "name": "3D kahani",
+  "aspect": "9:16",
+  "characters_3d": { "Raju": { "model": "chiku", "tint": { "shirt": "#22aa44" } } },
+  "scenes": []
+}
+```
+
+- `"mode": "3d"`: ye 3D story hai.
+- `characters_3d` (zaroori nahi): is role ko Chiku (`chiku`) ya Mithi (`mithi`) kis rang mein nibhaye. Rang ke naam chhote akshar mein: `skin`, `shirt`, `pants`, `hair`, `shoe`, `trim`.
+- "Export manifest" 3D models aur motions bhi zip mein daal deta hai, to doosre computer par sab kuch chalta hai.
+
+### Dashboard
+
+Home page par ab har project ki badi picture, shape (9:16), lambaai aur "kab badla" dikhta hai. 6 se zyada projects hon to search bhi aata hai.

@@ -16,6 +16,8 @@ Do not stop at a script in the chat. The zip is the result.
 
 If the user asks for a **new character** (a new person, robot, talking animal), follow section 16. It is a separate zip.
 
+If the user asks for a **3D story**, read section 17 too.
+
 **If the user did not say, use these and do not ask:** `9:16`, 30 to 60 seconds, 3 to 5 scenes, 2 to 3 characters per scene, character voices, funny, with a hook in the first 3 seconds and a twist at the end. For "explainer", "narration" or "kahani sunao" requests use the narrator (section 9).
 
 **Language:**
@@ -348,6 +350,7 @@ If you cannot run Python, go through the rules by hand with the same care.
 import json, os, re, sys, zipfile
 
 CHARS = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila|Gappu|Montu|Rinki|Zoya|Kittu""".lower().split("|") + [x.lower() for x in sys.argv[2:]]
+C3D = {}  # 3D stories only, section 17
 BUILTIN = "bike cycle car ball circle box star".split()
 TRANS = "none fade black white zoom zoomout slide slideup wipe circle".split()
 SOUNDS = "applause boing cheer clap click countdown ding firecracker fireworks jump knock laugh party_horn pop punch rocket splash steps tada whoosh".split()
@@ -368,6 +371,16 @@ bad, warn = [], []
 low = lambda s: str(s or "").strip().lower()
 speech = lambda t: max(1.5, len(t.split()) / 2.3 + .5)  # seconds needed to say it
 m = json.load(open("manifest.json", encoding="utf-8"))
+if m.get("mode", "2d") not in ("2d", "3d"): bad.append('mode must be "3d", or leave it out')
+IS3D = m.get("mode") == "3d"
+if IS3D:
+    C3D = {low(k): v for k, v in m.get("characters_3d", {}).items()}
+    CHARS = ["chiku", "mithi"] + list(C3D) + [x.lower() for x in sys.argv[2:]]
+    for k, v in C3D.items():
+        if low(v.get("model")) not in ("chiku", "mithi"): bad.append(f"characters_3d {k}: model must be chiku or mithi")
+        for c, h in v.get("tint", {}).items():
+            if c not in "skin shirt pants hair shoe trim".split() or not re.match(r"#[0-9a-fA-F]{6}$", str(h)): bad.append(f"characters_3d {k}: wrong tint {c}")
+elif "characters_3d" in m: bad.append('characters_3d needs "mode": "3d"')
 pics, total, narrator_only = set(), 0, m.get("voice_mode") == "narrator"
 if m.get("aspect") not in ("9:16", "16:9"): bad.append('aspect must be "9:16" or "16:9"')
 if m.get("voice_mode", "characters") not in ("characters", "narrator"): bad.append("voice_mode must be characters or narrator")
@@ -441,12 +454,16 @@ for n, s in enumerate(m["scenes"], 1):
             elif d < speech(words) - .6: warn.append(f"{at}: too short, give it about {speech(words):.1f}s")
             if not narrator_only and not plus: start = max(start, narr_end)
         else:
+            if first == "motion" and IS3D:
+                if not args: bad.append(f"{at}: motion needs the name of a saved motion")
+                if cast[who] == "prop": bad.append(f"{at}: a prop cannot do a motion")
+                warn.append(f"{at}: works only if the user has a motion with this name"); prev = start; cur = max(cur, start + (d or 4)); continue
             if first not in MOVES: bad.append(f"{at}: unknown move {first}"); continue
             need = MOVES[first][1]
             if need and a0 not in need: bad.append(f"{at}: {first} needs one of {', '.join(need)}")
             if first == "place" and not re.match(r"\d+(\.\d+)?%?$", a0): bad.append(f"{at}: place needs a spot like 30%")
             if first == "ride" and cast.get(a0) != "prop": bad.append(f"{at}: ride needs a one-word vehicle name from the cast")
-            if first == "pose" and "=" not in text and a0 != "reset" and (low(" ".join(args)) not in POSES or cast[who] in ("ravi", "meera")):
+            if first == "pose" and "=" not in text and a0 != "reset" and (low(" ".join(args)) not in POSES or cast[who] in ("ravi", "meera") or IS3D):
                 bad.append(f"{at}: unknown saved pose for this character")
             if cast[who] == "prop" and first not in PROP_MOVES: bad.append(f"{at}: props can only {', '.join(PROP_MOVES)}")
             d = d if d is not None else MOVES[first][0]
@@ -968,3 +985,51 @@ tenali-rama.zip
 > 3. "Prepare audio" dabao, Play karke dekho, phir Record karo.
 
 **One picture only** (a ghost, a fish): a zip with `bhoot/bhoot.png` and nothing else also makes a character. It can speak, walk, jump and tilt as a whole, but it has no arms, legs or poses. Full figure, transparent, cut tight with the feet at the bottom edge, facing right. No json, and `check_character.py` does not check this kind.
+
+## 17. A 3D story
+
+Only when the user asks for 3D. The app has a separate 3D Studio. Everything in sections 2 to 15 stays the same: scenes, script lines, moves, face, camera, effects, tone, `voice_text`, narrator, backgrounds and props (both stay flat pictures). Only the characters are 3D. These are the differences:
+
+1. Add `"mode": "3d"` to the manifest, after `"puppet_studio_manifest": 1`.
+2. The cast uses the 3D characters below, **not** the table of section 4.
+3. There are no ready saved poses (`pose namaste` and so on). Use the moves.
+
+### 3D characters
+
+| Name | Looks like | Good for |
+|---|---|---|
+| `Chiku` | 3D cartoon boy, dark hair with a tuft, blue t-shirt, dark blue trousers, red shoes. Moving face | hero, friend, son |
+| `Mithi` | 3D cartoon girl, brown hair with two buns, orange t-shirt, purple trousers, white shoes. Moving face | heroine, friend, sister |
+
+**More people.** Chiku and Mithi can play other roles in other colours. List each role in `characters_3d`, and use its name in the cast and the script:
+
+```json
+{
+  "puppet_studio_manifest": 1,
+  "mode": "3d",
+  "name": "Laddoo ka raaz",
+  "aspect": "9:16",
+  "characters_3d": {
+    "Raju": { "model": "chiku", "tint": { "shirt": "#22aa44", "pants": "#553311" } },
+    "Tara": { "model": "mithi", "tint": { "shirt": "#e03a6d" } }
+  },
+  "scenes": [
+    {
+      "name": "Shuruaat",
+      "background": "park",
+      "cast": [ { "character": "Raju", "x": 25 }, { "character": "Tara", "x": 72 } ],
+      "script": [
+        { "line": "Raju: say Tara! Laddoo kahan gaye? 2.7s", "tone": "surprised", "voice_text": "तारा! लड्डू कहाँ गए?" },
+        "+Raju: shrug 1.5s",
+        "Tara: laugh 1.5s"
+      ]
+    }
+  ]
+}
+```
+
+- `model` is `chiku` or `mithi`. `tint` parts, in small letters: `skin`, `shirt`, `pants`, `hair`, `shoe`, `trim` (the collar). Colours as `#rrggbb`.
+- **Motions.** `Chiku: motion bhangra 6s` plays a movement the user recorded with the webcam. Use it only when the user tells you the name of a saved motion. You cannot make one.
+- You cannot make 3D models. The user imports their own GLB, glTF or VRM files. Then use the name they tell you, and give it to `build_zip.py` after the zip name.
+- Check and build the zip with the program of section 13. It knows 3D.
+- In the message to the user, the first step is: `Puppet Studio mein upar "3D Studio" dabao, phir "Import manifest" se ye zip chuno.`

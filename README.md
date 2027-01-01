@@ -32,6 +32,15 @@ ffmpeg alag se install nahi karna padta, wo setup ke saath aa jata hai.
 4. **Audio** tab: har character ki voice chuno, **Hear** dabake line suno, aur har scene mein sound effects lagao (built-in library se ya apni MP3/WAV upload karke).
 5. **Record & export** tab: **Record** dabao. Recording ke dauran ye tab saamne rakho. Phir review window mein **Make final video with voices and sounds** dabao. MP4 `data/renders` mein save ho jati hai.
 
+### 3D Studio (naya)
+
+Page 2D mein hi khulta hai. Upar **3D Studio** dabao:
+- **3D characters:** apna rigged GLB, glTF ya VRM model import karo. Chiku aur Mithi pehle se hain.
+- **Motion capture:** webcam ke saamne hilo, 3D character waise hi hilega. Use record karke script mein `Chiku: motion naam` likho.
+- Script, manifest, voices, camera aur export 2D jaise hi hain.
+
+Try karne ke liye 3D Studio mein `stories/3d-test.zip` import karo. Poori jaankari `MOVES-GUIDE.md` section 18 mein. Update ke baad Puppet Studio ek baar band karke dobara chalao.
+
 ### Naya version 8 mein
 
 **3D jaisa look.** Har character ab halki shading, roshni wala kinara (light from top left) aur zameen par soft shadow ke saath dikhta hai, chahe cartoon ho, body parts ho ya ek image. Edit mein "Look" se Flat bhi chun sakte ho.
@@ -194,6 +203,7 @@ Apni sounds Audio tab se upload karo, wo `data/sounds` mein jati hain.
 - `data/puppet_studio.db` - database: projects, scenes, characters, assets, dialogue, videos ki list
 - `data/uploads` - characters aur background images
 - `data/sounds` - tumhari sounds
+- `data/motions` - webcam se record kiye motions
 - `data/voices` - downloaded Piper voices
 - `data/renders` - final MP4 aur sound track
 
