@@ -26,6 +26,7 @@ sys.path.insert(0, ROOT)
 from studio import audio  # noqa: E402
 from studio.db import DB  # noqa: E402
 from studio import clone  # noqa: E402
+from studio import balance  # noqa: E402
 from studio import parler  # noqa: E402
 from studio import indicf5  # noqa: E402
 from studio import edge  # noqa: E402
@@ -137,6 +138,9 @@ def home_of(path, text, voice, letters):
     if base.startswith("clone:"):
         ref = os.path.join(DIRS["voices_custom"], (db.custom_voice(base[6:]) or {}).get("file") or "-")
         hz = measured(ref)[0] if os.path.isfile(ref) else None
+        bal = balance_of(base[6:])
+        if hz and bal["on"]:
+            hz *= 2 ** (bal["pitch"] / 12)
         return (hz and round(hz, 1), None, None), None
     name, _, desc = base.partition("|")
     hz, pace, loud = tone.HOME.get(name, (None, None, None))
@@ -189,8 +193,55 @@ def eleven_settings(voice, how):
     return eleven.settings(parler.delivery(how)[0], speed_of(how), voice)
 
 
-def clip_path(text, voice):
-    """Where the clip of this line in this voice is kept. The name depends only on the text (and how it is spelt in Hindi) and the voice, so it is found again after a restart."""
+# ---- even voices (studio/balance.py): each copied voice has its settings in a small file next to its recording ----
+def balance_file(vid):
+    return os.path.join(DIRS["voices_custom"], vid + ".json")
+
+
+def balance_of(vid):
+    try:
+        with open(balance_file(vid), encoding="utf-8") as f:
+            return balance.settings(json.load(f))
+    except (OSError, ValueError):
+        return balance.settings()
+
+
+def save_balance(vid, s):
+    with open(balance_file(vid) + ".part", "w", encoding="utf-8") as f:
+        json.dump(s, f)
+    os.replace(balance_file(vid) + ".part", balance_file(vid))
+
+
+def clean_ref(cv, s):
+    """(the cleaned recording of a copied voice, what is known about it). Made once for each setting; the recording itself stays as it is."""
+    name = "cref_" + hashlib.sha1(f"{cv['id']}\n{balance.VERSION}\n{s['clean']}\n{s['tone']}".encode("utf-8")).hexdigest()[:16]
+    out, info = os.path.join(DIRS["work"], name + ".wav"), os.path.join(DIRS["work"], name + ".json")
+    if not (os.path.isfile(out) and os.path.isfile(info)):
+        said, start, end = balance.prepare(os.path.join(DIRS["voices_custom"], cv["file"]), out + ".part", s)
+        with open(info, "w", encoding="utf-8") as f:
+            json.dump({**said, "start": round(start, 1), "end": round(end, 1)}, f)
+        os.replace(out + ".part", out)
+    with open(info, encoding="utf-8") as f:
+        return out, json.load(f)
+
+
+def clone_line(text, cv, out, lang, act, s):
+    """Speak one line in a copied voice, cleaned and evened out if that is switched on for it. Returns seconds."""
+    if not s["on"]:
+        return clone_speak(text, os.path.join(DIRS["voices_custom"], cv["file"]), out, lang, *act)
+    ref = clean_ref(cv, s)[0]
+    key = hashlib.sha1(f"{os.path.basename(ref)}\n{hinglish.respelt(text) if lang == 'hi' else ''}\n{text}\n{act}".encode("utf-8")).hexdigest()
+    raw = os.path.join(DIRS["work"], f"craw_{key[:16]}.wav")  # what the model made: kept, so another pitch takes no time
+    if not os.path.isfile(raw):
+        clone_speak(text, ref, raw, lang, *act, int(key[:7], 16))
+    secs = balance.finish(raw, out + ".part", s["pitch"])
+    os.replace(out + ".part", out)
+    return secs
+
+
+def clip_path(text, voice, bal=None):
+    """Where the clip of this line in this voice is kept. The name depends only on the text (and how it is spelt in Hindi) and the voice, so it is found again after a restart.
+    bal: settings to use for a copied voice instead of its saved ones."""
     base, how = parler.split_how(voice)
     if voice.startswith("f5:"):
         return f5_path(text, *f5_split(base), speed_of(how))
@@ -209,12 +260,17 @@ def clip_path(text, voice):
     new = hinglish.respelt(text) if reads_hindi(voice) else ""
     if kind in ("nat", "clone"):
         new += "\ncut"  # clips from before the cut in studio/clone.py have stray sounds after the last word, so they are made again
+    if kind == "clone":
+        bal = bal or balance_of(base[6:])
+        if bal["on"]:
+            new += f"\neven{balance.VERSION},{bal['clean']},{bal['tone']},{bal['pitch']}"
     key = hashlib.sha1((f"{voice}\n{text}" + (f"\n{new}" if new else "")).encode("utf-8")).hexdigest()[:16]
     return os.path.join(DIRS["work"], f"{kind}_{key}.wav")
 
 
 def saved_clip(text, voice):
     """The clip that is already on disk for this line, in its tone, or None. Never loads a voice model."""
+    voice = spoken_as(text, voice)[0]
     p = saved_voice(text, voice)
     return p and toned(p, text, voice)
 
@@ -370,6 +426,42 @@ def f5_check(rid, ref_text):
     return ref
 
 
+WORDS_FIT = {}  # (sample clip, its file time, words): whether they fit, because this is asked for every line
+
+
+def words_fit(ref, words):
+    """False when there are no words, or when they can't be what is said in the clip. Other problems with the clip are left to f5_check."""
+    k = (ref, os.path.getmtime(ref), words)
+    if k not in WORDS_FIT:
+        from studio import voice_clip
+        try:
+            if words:
+                voice_clip.check_words(ref, words)
+            WORDS_FIT[k] = bool(words)
+        except voice_clip.WrongWords:
+            WORDS_FIT[k] = False
+        except Exception:
+            WORDS_FIT[k] = True
+    return WORDS_FIT[k]
+
+
+def spoken_as(text, voice):
+    """(the voice that really speaks this line, what the page should say about it). IndicF5 can't copy one of the user's own voices when the
+    words written for it are missing or wrong, but Chatterbox needs no words, so it speaks the line in the same voice. Every place that makes
+    or looks for a clip asks this first, so that they all mean the same clip. Loads no model."""
+    base, how = parler.split_how(voice)
+    if not base.startswith("f5:cv_"):
+        return voice, ""
+    rid, words = f5_split(base)
+    cv, ref = db.custom_voice(rid[3:]), ref_wav(rid)
+    if not cv or not os.path.isfile(ref) or words_fit(ref, words) or os.path.isfile(clip_path(text, voice)):
+        return voice, ""
+    if not clone.available() and not os.environ.get("PUPPET_FAKE_VOICE"):
+        return voice, ""
+    why = f'The words written for "{cv["name"]}" do not match its recording' if words else f'No words are written for the recording of "{cv["name"]}"'
+    return parler.with_how("clone:" + cv["id"], how), f'{why}, so IndicF5 could not copy it and My voice: {cv["name"]} was used instead.'
+
+
 def f5_make(text, rid, ref_text, speed=1.0):
     """Returns the clip's path. A line that comes out bad stops with the reason, and no other voice steps in."""
     out = f5_path(text, rid, ref_text, speed)
@@ -386,6 +478,11 @@ def f5_make(text, rid, ref_text, speed=1.0):
     return out
 
 
+def line_group(line):
+    """voice_group of the voice that really speaks this line of a video."""
+    return voice_group(spoken_as(str(line.get("speak") or "").strip() or str(line.get("text", "")).strip(), str(line.get("voice") or ""))[0])
+
+
 def voice_group(voice):
     """Lines sorted by this keep each big voice loaded, instead of loading it again for every line."""
     return 3 if voice.startswith("f5:") else 2 if voice.startswith("parler:") else 1 if voice.startswith(("natural:", "clone:")) else 0
@@ -396,6 +493,7 @@ CLIP_LOCKS_LOCK = threading.Lock()
 
 def tts_file(text, voice):
     """Like make_clip, but if the same line is already being made, wait for it instead of making it twice."""
+    voice, swap = spoken_as(text, voice)
     with CLIP_LOCKS_LOCK:
         lock = CLIP_LOCKS.setdefault(clip_path(text, voice), threading.Lock())
     with lock:
@@ -403,7 +501,7 @@ def tts_file(text, voice):
         out = toned(path, text, voice)
     if out != path:
         path, secs = out, audio.wav_seconds(out)
-    return path, secs, " ".join(x for x in (note, how_note(*parler.split_how(voice))) if x)
+    return path, secs, " ".join(x for x in (note or swap, how_note(*parler.split_how(voice))) if x)
 
 
 def make_clip(text, voice):
@@ -516,7 +614,7 @@ def make_clip(text, voice):
             key = os.path.basename(out)[6:-4]
             if not os.path.isfile(out):
                 try:
-                    secs = clone_speak(text, os.path.join(DIRS["voices_custom"], cv["file"]), out, lang, *acting(voice, how))
+                    secs = clone_line(text, cv, out, lang, acting(voice, how), balance_of(cv["id"]))
                     db.add_clip(key, full(voice, how), text, os.path.basename(out), secs)
                 except Exception as e:
                     voice, note = fallback, f"The custom voice failed ({str(e)[:80]}), so a normal voice was used."
@@ -538,7 +636,7 @@ def render(body):
     stamp = time.strftime("%Y%m%d-%H%M%S")
     notes, clips, f5_bad = [], [], {}
     ready = {}
-    for line in sorted(script.get("dialogue", []), key=lambda x: voice_group(str(x.get("voice") or ""))):
+    for line in sorted(script.get("dialogue", []), key=line_group):
         text = str(line.get("speak") or "").strip() or str(line.get("text", "")).strip()
         if str(line.get("text", "")).strip():
             voice = line.get("voice") or "hi_IN-rohan-medium"
@@ -845,6 +943,11 @@ class Handler(BaseHTTPRequestHandler):
         p = unquote(u.path)
         if p in ("/", "/index.html"):
             return self.send_file(os.path.join(WEB, "index.html"))
+        if p in ("/voice-balance", "/voice-balance/"):
+            return self.send_file(os.path.join(WEB, "voice-balance.html"))
+        if p == "/api/balance":
+            return self.send_json({"ready": clone.available() or bool(os.environ.get("PUPPET_FAKE_VOICE")), "device": clone.device() if clone.available() else None,
+                                   "voices": [{**v, "settings": balance_of(v["id"])} for v in db.custom_voices()]})
         if p in ("/voice-test", "/voice-test/"):
             return self.send_file(os.path.join(WEB, "voice-test.html"))
         m = re.match(r"^/(3d|models|vendor)/((?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(?:js|mjs|wasm|task|glb))$", p)  # the files of the 3D screen
@@ -959,6 +1062,8 @@ class Handler(BaseHTTPRequestHandler):
                 f = os.path.join(DIRS["voices_custom"], cv["file"])
                 if os.path.isfile(f):
                     os.remove(f)
+                if os.path.isfile(balance_file(cv["id"])):
+                    os.remove(balance_file(cv["id"]))
                 db.remove_custom_voice(cv["id"])
             return self.send_json({"ok": True})
         m = re.match(r"^/api/(uploads|sounds)/([^/]+)$", p)
@@ -1105,6 +1210,27 @@ class Handler(BaseHTTPRequestHandler):
                     return self.fail("nothing to say")
                 path, secs, note = tts_file(text, str(b.get("voice") or "hi_IN-rohan-medium"))
                 return self.send_json({"url": "/files/work/" + os.path.basename(path), "seconds": round(secs, 2), "note": note})
+            if u.path == "/api/balance":  # the voice balance page: clean a recording, hear a line before and after, and keep the settings
+                b = self.json_body()
+                cv = db.custom_voice(str(b.get("id") or ""))
+                if not cv:
+                    return self.fail("That voice was not found. Reload the page.")
+                s, do = balance.settings(b.get("settings")), b.get("do")
+                if do == "save":
+                    save_balance(cv["id"], s)
+                    return self.send_json({"settings": s})
+                if do == "clean":
+                    path, info = clean_ref(cv, s)
+                    return self.send_json({"url": "/files/work/" + os.path.basename(path), "info": info})
+                text = str(b.get("text") or "").strip()[:400]
+                if do != "say" or not text:
+                    return self.fail("nothing to say")
+                out = clip_path(text, "clone:" + cv["id"], s)
+                with CLIP_LOCKS.setdefault(out, threading.Lock()):
+                    if not os.path.isfile(out):
+                        secs = clone_line(text, cv, out, cv["language"] or "hi", acting("clone:" + cv["id"], ""), s)
+                        db.add_clip(os.path.basename(out)[6:-4], "clone:" + cv["id"], text, os.path.basename(out), secs)
+                return self.send_json({"url": "/files/work/" + os.path.basename(out), "seconds": round(audio.wav_seconds(out), 2)})
             if u.path == "/api/custom_voices":
                 if q.get("consent") != "1":
                     return self.fail("Please confirm that this is your voice or that you have permission.")
@@ -1118,8 +1244,11 @@ class Handler(BaseHTTPRequestHandler):
                 fname = vid + ".wav"
                 dst = os.path.join(DIRS["voices_custom"], fname)
                 try:
+                    # not loudnorm: it turns the noise up in every pause
                     audio.run_ffmpeg(["-i", raw, "-ac", "1", "-ar", "24000", "-af",
-                                      "silenceremove=start_periods=1:start_threshold=-45dB,loudnorm", "-t", "20", dst])
+                                      "silenceremove=start_periods=1:start_threshold=-55dB", "-t", "20", "-c:a", "pcm_s16le", dst])
+                    a, rate = balance.read(dst)
+                    balance.write(dst, balance.level(a, rate), rate)
                 finally:
                     os.remove(raw)
                 secs = audio.wav_seconds(dst)
@@ -1128,6 +1257,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.fail("The recording is too short. Record 8 to 15 seconds of clear speech.")
                 lang = q.get("language", "hi") if q.get("language") in ("hi", "en") else "hi"
                 name = (q.get("name") or "My voice").strip()[:40] or "My voice"
+                save_balance(vid, balance.settings({"on": True}))
                 db.add_custom_voice(vid, name, fname, lang, secs)
                 return self.send_json({"id": vid, "name": name, "seconds": round(secs, 1), "language": lang})
             if u.path == "/api/video":

@@ -39,12 +39,16 @@ def tidy(a, pause=0.4):
     return np.concatenate(keep)
 
 
+class WrongWords(RuntimeError):
+    """The words cannot be what is said in the clip."""
+
+
 def check_words(path, ref_text):
     """Stops early when the words cannot be what is said in the clip. Hindi speech is about 0.03 seconds for each byte of text."""
     seconds = tidy(read_wav(path)).size / RATE
     pace = seconds / max(len(ref_text.encode("utf-8")), 1)
     if pace > 0.05:
-        raise RuntimeError(f"The words do not match the sample clip: it has {seconds:.0f} seconds of speech, but the words take only about "
-                           f"{seconds * 0.031 / pace:.0f}. Play the clip and write everything that is said in it, or pick another clip")
+        raise WrongWords(f"The words do not match the sample clip: it has {seconds:.0f} seconds of speech, but the words take only about "
+                         f"{seconds * 0.031 / pace:.0f}. Play the clip and write everything that is said in it, or pick another clip")
     if pace < 0.013:
-        raise RuntimeError("The words do not match the sample clip: there are more words than fit in it. Write only what is said in the clip")
+        raise WrongWords("The words do not match the sample clip: there are more words than fit in it. Write only what is said in the clip")

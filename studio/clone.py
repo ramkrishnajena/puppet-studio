@@ -148,13 +148,17 @@ def unload():
             torch.mps.empty_cache()
 
 
-def speak(text, ref_wav, out_path, language="hi", expressive=0.5, cfg=0.5):
-    """Make one clip in the voice of ref_wav (or in Chatterbox's own built-in voice when ref_wav is None). Returns seconds."""
+def speak(text, ref_wav, out_path, language="hi", expressive=0.5, cfg=0.5, seed=None):
+    """Make one clip in the voice of ref_wav (or in Chatterbox's own built-in voice when ref_wav is None). Returns seconds.
+    The same seed gives the same clip again, so that two settings can be compared."""
     if language == "hi":
         text = to_devanagari(text)
     m = _get()
     with _lock:
         _drop_old_hooks(m)
+        if seed is not None:
+            import torch
+            torch.manual_seed(int(seed))
         if ref_wav:
             wav = m.generate(text, language_id=language, audio_prompt_path=ref_wav,
                              exaggeration=float(expressive), cfg_weight=float(cfg))
