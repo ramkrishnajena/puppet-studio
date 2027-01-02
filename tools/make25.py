@@ -18,6 +18,7 @@ import os
 import sys
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -141,7 +142,7 @@ def paint_part(im, part, skin):
     dark = m & (L < .26) & (sat < .22)
     # dark lines are outlines. Dark areas (hair, thin doodle legs) are things of their own, and keep their colour
     line = max(im.size) * UP * .016
-    if part not in ("head", "body"):
+    if part not in ("head", "body", "img"):
         line = max(line, min(im.size) * UP * .075)
     solid = nd.binary_dilation(nd.distance_transform_edt(np.pad(dark, 2))[2:-2, 2:-2] > line, iterations=int(line + 1)) & dark
     ink, fill = dark & ~solid, m & ~dark
@@ -244,8 +245,8 @@ def piece(key):
     return key[:-2] if key.endswith(("_l", "_r")) else key
 
 
-def paint_character(files, name):
-    """files: {"head": picture, "eyes_normal": picture ...} -> the same, painted."""
+def paint_character(files, name, tell=None):
+    """files: {"head": picture, "eyes_normal": picture ...} -> the same, painted. tell: called after every picture."""
     hd = files.get("head")
     skin = np.array([.95, .76, .57], np.float32)
     if hd is not None:
@@ -257,7 +258,10 @@ def paint_character(files, name):
             skin = np.median(px, 0)
     def one(k):
         t = piece(k)
-        return paint_part(files[k], t, skin) if t in PARTS else paint_face(files[k], k.split("_")[0])
+        q = paint_part(files[k], t, skin) if t in PARTS or t == "img" else paint_face(files[k], k.split("_")[0])
+        if tell:
+            tell()
+        return q
     with ThreadPoolExecutor(4) as pool:
         out = dict(zip(files, pool.map(one, files)))
     print(f"  {name}: {len(out)} pictures painted")
@@ -458,6 +462,32 @@ def do_character(src, only, out):
         sys.exit("No character made of pieces (name_head.png, name_body.png ... and name.json) was found there.")
 
 
+def do_app():
+    """For the button in the app (studio/look25.py): {"files": {part: path}, "out": {part: path}} comes in, a line "painted 3" goes out after every picture."""
+    global UP
+    job = json.load(sys.stdin)
+    ims = {}
+    for k, p in job["files"].items():
+        try:
+            ims[k] = Image.open(p).convert("RGBA")
+        except OSError:
+            sys.exit(f'The picture "{k}" cannot be read. Import it again as a PNG.')
+    if "img" in ims and np.asarray(ims["img"])[..., 3].min() > 200:
+        sys.exit("This picture has no transparent background. Cut the character out first (PNG), then import it again.")
+    for im in ims.values():
+        im.thumbnail((3000, 3000), Image.LANCZOS)
+    if max(max(im.size) for im in ims.values()) > 1000:                                      # big enough already
+        UP = 1
+    n, lock = [0], Lock()
+
+    def tell():
+        with lock:
+            n[0] += 1
+            print("painted", n[0], flush=True)
+    for k, im in paint_character(ims, "character", tell).items():
+        im.save(job["out"][k], "PNG", compress_level=6)
+
+
 # ---------- backgrounds ----------
 def find_sky(rgb, sure=False):
     """What is smooth and touches the top edge: the sky with its clouds. None if there is no sky (a room)."""
@@ -622,10 +652,13 @@ def main():
     b.add_argument("--sky", action=argparse.BooleanOptionalAction, help="there is a sky (an orange one is not found by itself), or --no-sky: it is a room")
     b.add_argument("--cut", help='a json file with things to cut out by hand: [{"depth": 1.4, "points": [[0, 0.2], [0.1, 0.2], [0.1, 1], [0, 1]]}]')
     b.add_argument("--depth", nargs=2, type=float, metavar=("FAR", "MID"), help="how much the two layers move with the camera, 1 = like the people")
+    sub.add_parser("app", help="used by the button in the app")
     for q in (a, b):
         q.add_argument("--out", default=OUT)
     o = ap.parse_args()
-    if o.what == "character":
+    if o.what == "app":
+        do_app()
+    elif o.what == "character":
         do_character(o.source, o.only, o.out)
     else:
         do_background(o.source, o.out, o.ground, o.sky, json.load(open(o.cut, encoding="utf8")) if o.cut else [], o.depth)

@@ -336,7 +336,8 @@ Make them yourself: with Python and Pillow (the safest: exact size and real tran
 
 **Flat pictures to 2.5D, without AI**
 - `tools/make25.py` in the project turns flat characters and backgrounds into the soft 2.5D look on the user's own computer. So draw plain 2D: it is enough, and no 3D model is needed.
-- Character: `.venv/Scripts/python tools/make25.py character my-story.zip --only robo`. Background: `.venv/Scripts/python tools/make25.py background my-story.zip:images/rasoi.png`. New copies go to `stories/2.5d/`, the originals stay.
+- Easiest for a character: the user presses **"Make 2.5D copy"** on its card in Characters & backgrounds. That adds a new character named `<name>-3D` (`Robo-3D`) with the same voice, joints and poses, and keeps the old one. In a story use it only if it is in the table of section 4, and write the name exactly: `"character": "Robo-3D"`, `Robo-3D: wave 1s`. Or keep the old name in the script with `"as": "Robo"`.
+- By command, character: `.venv/Scripts/python tools/make25.py character my-story.zip --only robo`. Background: `.venv/Scripts/python tools/make25.py background my-story.zip:images/rasoi.png`. New copies go to `stories/2.5d/`, the originals stay.
 - It works best on: flat colours, one dark outline of even width, closed shapes, no light or shadow drawn in. Keep the sky smooth and touching the top edge. A room gets light and shadow but stays one picture.
 - To use the result in a story, put the new character folder and background pictures into the story's zip in place of the flat ones, and copy the lines of the small json next to them (`background`, `background_depth`, `background_layers`) into each scene. Names, joints, poses and script stay the same.
 

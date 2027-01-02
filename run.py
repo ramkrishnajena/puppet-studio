@@ -35,6 +35,7 @@ from studio import eleven  # noqa: E402
 from studio import hinglish  # noqa: E402
 from studio import tone  # noqa: E402
 from studio import guide  # noqa: E402
+from studio import look25  # noqa: E402
 
 WEB = os.path.join(ROOT, "web")
 BUILTIN_SOUNDS = os.path.join(ROOT, "sounds")
@@ -998,6 +999,8 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/ping":
             return self.send_json({"ok": True, "piper": audio.piper_ok(), "ffmpeg": bool(audio.ffmpeg_path()),
                                    "voices": audio.installed_voices(DIRS["voices"])})
+        if p == "/api/look25":  # how far the "Make 2.5D copy" button is
+            return self.send_json(look25.state(parse_qs(u.query).get("id", [""])[0]))
         if p == "/api/projects":
             return self.send_json(db.list_projects())
         if p == "/api/library":
@@ -1217,6 +1220,8 @@ class Handler(BaseHTTPRequestHandler):
                 voice = "parler:" + str(b.get("voice") or "")[:400]
                 caption, hint = parler.describe(voice)
                 return self.send_json({"caption": caption, "hint": hint, "text": parler.script_text(str(b.get("text") or "")[:600], voice)})
+            if u.path == "/api/look25":  # new 2.5D pictures for a character. Its own pictures are not changed
+                return self.send_json({"job": look25.start(self.json_body().get("parts"), DIRS["uploads"])})
             if u.path == "/api/import_zip":
                 return self.send_json(import_zip(self.body(), q.get("manifest") == "1", q.get("models") == "1"))
             if u.path == "/api/manifest_zip":

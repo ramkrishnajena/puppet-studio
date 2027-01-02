@@ -89,6 +89,8 @@ def looks(ch, uploads):
     text = text or "added by the user"
     if kind == "parts" and isinstance(ch.get("parts"), dict) and (ch["parts"].get("eyes_normal") or ch["parts"].get("layer_face")):
         text += ". Moving face"
+    if ch.get("look") == "2.5d":
+        text += ". 2.5D look"
     if kind == "image":
         text += ". One picture: moves as a whole, no arms, legs or poses"
     return text

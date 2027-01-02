@@ -219,7 +219,18 @@ Bapi jaisi hi paint ki hui layers, apni saans, palak, ungliyan aur aankhein:
 
 ### Apne 2D character ko 2.5D banana (`tools/make25.py`)
 
-Purane flat character (8 PNG + `naam.json`) ko Bapi jaisi naram roshni, chamak aur parchhai deta hai. AI nahi hai, internet nahi chahiye, sab laptop par hota hai. Naya 3D character banane ki zaroorat nahi: seedha 2D banao aur ye chala do.
+Purane flat character (8 PNG + `naam.json`) ko Bapi jaisi naram roshni, chamak aur parchhai deta hai. AI nahi hai, internet nahi chahiye, sab laptop par hota hai. Naya 3D character banane ki zaroorat nahi: seedha 2D banao aur button dabao.
+
+**App mein (sabse aasan):** Characters & backgrounds > character ke card par **"Make 2.5D copy"**.
+- Naya character `<naam>-3D` banta hai, jaise `Rinki-3D`. **Purana character waisa hi rehta hai.** Awaaz, joints aur poses naye mein bhi wahi hote hain.
+- Card par progress dikhti hai ("Painting 7 of 25…"), lagbhag aadha minute. Tab tak page khula rakho. Galti ho to wajah card par hi likhi aati hai, saath mein "Try again".
+- Script mein naya naam likho: `Rinki-3D: walk right 2s`. Ya cast mein use purana naam de do (alias), tab script badalni nahi padti.
+- Button import kiye hue characters par aata hai (body parts ya ek picture). Cartoon (Ravi, Meera), 3D model aur jo pehle se 2.5D hain (Bapi, naya Montu) un par nahi aata.
+- `<naam>-3D` pehle se ho to dobara nahi banta: pehle use hatao. Saved characters mein ho to wahan "Add here" dabao.
+- Ek picture wale character ka background transparent hona chahiye.
+- Jin characters mein shading pehle se bani hai (Arjun, Dadi...) unme farak kam dikhta hai. Flat doodle wale (Rinki, Zoya, Kittu) mein sabse zyada.
+
+**Command se (zip ke liye):**
 
 ```powershell
 .venv/Scripts/python tools/make25.py character stories/bangalore-ka-signal.zip --only montu
@@ -228,7 +239,7 @@ Purane flat character (8 PNG + `naam.json`) ko Bapi jaisi naram roshni, chamak a
 - Folder, character zip ya poori story ki zip, teeno chalte hain. `--only` na do to us zip ke saare characters bante hain. Ek character mein lagbhag aadha minute.
 - **Asli pictures nahi badalti.** Nayi copy `stories/2.5d/montu-character.zip` mein banti hai, saath mein pehle/baad ki picture `montu-before-after.png`. Pehle use dekho.
 - **Jodna:** Characters & backgrounds > "Import a zip". Naam wahi hai, isliye us project aur characters ki library mein Montu ki pictures nayi ho jaayengi. Awaaz, script aur joints wahi rehte hain. Purana look wapas chahiye to purani zip dobara import karo.
-- App khud jodta hai: haath ki parchhai pet par, sir ki parchhai gale par, halki saans. Ye Edit > Look > "2.5D" se hota hai, json mein `"look": "2.5d"`.
+- App khud jodta hai: haath ki parchhai pet par, sir ki parchhai gale par, halki saans. Ye Edit > Look > "2.5D" se hota hai (button ye khud laga deta hai), json mein `"look": "2.5d"`.
 - **Bapi se farak:** ungliyan, putli ka ghoomna aur kapde ka jhoolna nahi aata, kyunki 8 tukdon mein wo alag nahi hain. Patle kaale haath-pair (Montu jaise) patle hi rehte hain, bas gol dikhte hain.
 - Sabse achha result: saaf flat rang, ek jaisi kaali outline, picture mein pehle se shading na ho.
 
