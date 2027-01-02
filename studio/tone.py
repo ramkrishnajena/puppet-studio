@@ -45,6 +45,22 @@ def effect(got, paced=False):
     return None if e == (0, 1, 0, 0, 0, False) else e
 
 
+GENTLE = 1  # raise it when gentle() changes, so that saved clips are shaped again
+
+
+def gentle(got, feel):
+    """effect() for a copied voice, which has to stay the same person: feel (0 to 1) of every change, and never much of it.
+    A pace that the script asks for is kept in full."""
+    pitch, speed, gain, bright, shake, whisper = effect({k: got[k] for k in ("tone", "volume") if k in got}) or (0, 1, 0, 0, 0, False)
+    to = lambda x, most: round(max(-most, min(most, x * feel)), 2)
+    speed = 1 + to(speed - 1, 0.15)
+    if got.get("pace"):
+        pace = PACE[got["pace"]]
+        speed = max(0.68, min(1.4, pace * (speed if (speed < 1) == (pace < 1) else 1)))
+    e = (to(pitch, 2), round(speed, 3), to(gain, 4), to(bright, 3), to(shake, 1), whisper)
+    return None if e == (0, 1, 0, 0, 0, False) else e
+
+
 def key(e, home=None):
     return f"tone{VERSION}:" + ",".join(str(x) for x in (*e, *(home or ())))
 
@@ -109,8 +125,8 @@ def shiver(path, depth):
         w.writeframes(out.tobytes())
 
 
-def shape(src, dst, e):
-    """Write src with the effect e to dst. Returns seconds."""
+def shape(src, dst, e, press=True):
+    """Write src with the effect e to dst. press: a louder line is also made denser. Returns seconds."""
     pitch, speed, gain, bright, shake, whisper = e
     with wave.open(src, "rb") as w:
         rate = w.getframerate()
@@ -124,9 +140,10 @@ def shape(src, dst, e):
         f.append("afftfilt=real='hypot(re,im)*cos((random(0)*2-1)*2*3.14)':imag='hypot(re,im)*sin((random(1)*2-1)*2*3.14)':win_size=512:overlap=0.75,highpass=f=250")
     if bright:
         f.append(f"treble=g={bright}:f=2500")
-    if gain > 0:
+    press = press and gain > 0
+    if press:
         f.append("acompressor=threshold=0.2:ratio=2.5:attack=5:release=80")
-    f.append(f"volume={gain + (4 if gain > 0 else 0)}dB,alimiter=limit=0.95:level=false")
+    f.append(f"volume={gain + (4 if press else 0)}dB,alimiter=limit=0.95:level=false")
     tmp = dst + ".part.wav"
     audio.run_ffmpeg(["-i", src, "-af", ",".join(f), "-ar", str(rate), "-ac", "1", "-c:a", "pcm_s16le", tmp])
     if shake:
