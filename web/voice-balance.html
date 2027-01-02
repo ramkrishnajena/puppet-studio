@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voice balance - Puppet Studio</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff6e3,#17181c);--ink:light-dark(#1d1b22,#f3efe6);--panel:light-dark(#fff,#22242a);--line:light-dark(#eadfc8,#363943);--soft:light-dark(#6b6457,#a9a49a);--hot:#ff5a36;--err:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1f7a3a,#7fd69a)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:26px;margin:0}h2{font-size:18px;margin:0 0 6px}a{color:inherit}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:16px}
+.hint{color:var(--soft);font-size:14px;margin:4px 0}.err{color:var(--err)}.ok{color:var(--ok)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}label{font-weight:700;font-size:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}.two>div{border:1px solid var(--line);border-radius:12px;padding:12px}
+textarea,select,input[type=text]{width:100%;font-size:16px;font-family:inherit;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+button,.btn{font-weight:800;font-size:15px;font-family:inherit;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+button.main{background:var(--hot);border-color:var(--hot);color:#1d1b22}button:disabled{opacity:.5;cursor:default}
+audio{width:100%;margin-top:6px}input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot)}
+.sl{display:grid;grid-template-columns:1fr auto;gap:0 10px;margin-top:12px}.sl input{grid-column:1/3;width:100%;min-height:32px;accent-color:var(--hot)}.sl .hint{grid-column:1/3;margin:0}
+</style></head><body><main>
+<div class="row" style="justify-content:space-between"><h1>Voice balance</h1><a href="/">Back to Puppet Studio</a></div>
+<p class="hint">Clean a recording, hear the voice before and after, and keep what sounds best. The recording itself is never changed.</p>
+<p class="err" id="top" role="status" hidden></p>
+<div class="card"><h2>1. Choose a voice</h2><select id="voice" aria-label="Voice"></select><p class="hint" id="state"></p>
+ <details id="new" style="margin-top:10px"><summary><b>Add a new recording</b></summary>
+  <p class="hint">10 to 15 seconds, one person, no music. Speak normally, a hand's width from the microphone, with the fan off.</p>
+  <label for="name">Name</label><input type="text" id="name" maxlength="40" autocomplete="off" placeholder="Like Rahul">
+  <label for="lang" style="display:block;margin-top:8px">Language it speaks</label><select id="lang"><option value="hi">Hindi</option><option value="en">English</option></select>
+  <label class="row" style="margin-top:10px"><input type="checkbox" id="consent">This is my own voice, or I have permission to use it.</label>
+  <div class="row" style="margin-top:8px"><button id="rec">Record</button><label class="btn">Upload a clip<input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a" hidden></label><span class="hint" id="newmsg" role="status"></span></div></details></div>
+<div id="work" hidden>
+<div class="card"><h2>2. Clean the recording</h2>
+ <div class="sl"><label for="clean">Remove noise</label><span id="cleanv"></span><input type="range" id="clean" min="0" max="1" step="0.1"><p class="hint">Fan, hiss and room noise. Too much can make the voice dull.</p></div>
+ <div class="sl"><label for="tone">Correct the tone</label><span id="tonev"></span><input type="range" id="tone" min="0" max="1" step="0.1"><p class="hint">Helps a thin, dull or boomy microphone. Lower it if the voice stops sounding like the person.</p></div>
+ <div class="two"><div><b>Recording</b><audio id="a0" controls preload="none"></audio></div><div><b>Cleaned</b><audio id="a1" controls preload="none"></audio></div></div>
+ <p class="hint" id="info" role="status"></p></div>
+<div class="card"><h2>3. Hear the voice speak</h2>
+ <label for="text">Line</label><textarea id="text" rows="2" maxlength="400"></textarea>
+ <div class="sl"><label for="pitch">Lower or higher voice</label><span id="pitchv"></span><input type="range" id="pitch" min="-3" max="3" step="0.5"><p class="hint">Use this if the copy is higher or lower than the person. It changes only "After".</p></div>
+ <div class="row" style="margin-top:12px"><button class="main" id="make">Make before and after</button><span class="hint" id="msg" role="status"></span></div>
+ <div class="two"><div><b>Before</b><audio id="b0" controls preload="none"></audio></div><div><b>After</b><audio id="b1" controls preload="none"></audio></div></div></div>
+<div class="card"><h2>4. Keep it</h2><p class="hint">Characters with this voice then use the "After" sound. Their lines have to be made again with Prepare audio.</p>
+ <div class="row"><button class="main" id="save">Use this for the voice</button><button id="off">Go back to the old sound</button><span class="hint" id="savemsg" role="status"></span></div></div>
+</div></main><script>
+const $=i=>document.getElementById(i),KEYS=['clean','tone','pitch'];
+const api=async(p,o={})=>{const r=await fetch(p,o);let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||'Error '+r.status);return j};
+const post=b=>api('/api/balance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+let D=null,turn=0,timer=0,busy=false;
+const cur=()=>D.voices.find(v=>v.id===$('voice').value),vals=()=>({on:true,clean:+$('clean').value,tone:+$('tone').value,pitch:+$('pitch').value});
+const say=(el,t,bad)=>{el.textContent=t;el.classList.toggle('err',!!bad)};
+function labels(){for(const k of ['clean','tone'])$(k+'v').textContent=Math.round($(k).value*100)+'%';const p=+$('pitch').value;$('pitchv').textContent=p?(p>0?'+':'')+p+' semitones':'No change'}
+function state(){const v=cur();$('state').textContent=v?(v.settings.on?'Balance is on for this voice.':'Balance is off: this voice still has its old sound.'):''}
+function drop(el){el.removeAttribute('src');el.load()}
+async function clean(){const v=cur(),t=++turn;if(!v)return;say($('info'),'Cleaning…');
+  try{const r=await post({do:'clean',id:v.id,settings:vals()});if(t!==turn)return;$('a1').src=r.url;const i=r.info;
+    say($('info'),`Uses ${(i.end-i.start).toFixed(0)} seconds, the clearest part. The voice stands ${i.clear_after.toFixed(0)} dB above the noise, before it was ${i.clear.toFixed(0)}. ${i.notes.join(' ')}`)}
+  catch(e){if(t===turn){drop($('a1'));say($('info'),'Could not clean it: '+e.message,1)}}}
+function pick(){const v=cur();$('work').hidden=!v;if(!v)return;for(const k of KEYS)$(k).value=v.settings[k];labels();state();$('a0').src='/files/custom/'+v.id+'.wav';drop($('b0'));drop($('b1'));say($('msg'),'');say($('savemsg'),'');clean()}
+async function load(id){D=await api('/api/balance');$('voice').replaceChildren(...D.voices.map(v=>new Option(v.name,v.id)));if(id)$('voice').value=id;
+  if(!D.voices.length){$('new').open=true;$('state').textContent='There is no copied voice yet. Add a recording below.'}
+  $('top').hidden=D.ready;$('top').textContent='The voice copier is not set up yet. You can clean recordings here; to hear lines, press "Set up natural voices" in the Audio tab first.';$('make').disabled=!D.ready;pick()}
+$('voice').onchange=pick;
+for(const k of KEYS)$(k).oninput=()=>{labels();say($('savemsg'),'');drop($('b1'));if(k!=='pitch'){clearTimeout(timer);timer=setTimeout(clean,350)}};
+$('text').value='Namaste doston! Aaj main aapko ek mazedaar kahani sunata hoon.';
+$('text').oninput=()=>{drop($('b0'));drop($('b1'))};
+$('make').onclick=async()=>{const v=cur(),text=$('text').value.trim(),s=vals();if(!v||busy)return;if(!text){say($('msg'),'Write a line first.',1);return}
+  busy=true;$('make').disabled=$('voice').disabled=true;const t0=Date.now(),same=()=>cur()===v&&$('text').value.trim()===text;
+  let part='';const iv=setInterval(()=>say($('msg'),`${part} ${Math.round((Date.now()-t0)/1000)}s. The first line also loads the model, so it takes longest.`),1000);
+  try{part='Making "Before"…';say($('msg'),part);const a=await post({do:'say',id:v.id,text,settings:{...s,on:false}});if(same())$('b0').src=a.url;
+    part='Making "After"…';say($('msg'),part);const b=await post({do:'say',id:v.id,text,settings:s});clearInterval(iv);
+    if(same()&&JSON.stringify(vals())===JSON.stringify(s)){$('b1').src=b.url;say($('msg'),'Ready. Play both and compare.')}else say($('msg'),'Something was changed while this was made. Press the button again.')}
+  catch(e){clearInterval(iv);say($('msg'),'It failed: '+e.message,1)}
+  busy=false;$('make').disabled=$('voice').disabled=false};
+const keep=async on=>{const v=cur();try{v.settings=(await post({do:'save',id:v.id,settings:{...vals(),on}})).settings;state();say($('savemsg'),on?'Saved.':'The old sound is back.')}catch(e){say($('savemsg'),e.message,1)}};
+$('save').onclick=()=>keep(true);$('off').onclick=()=>keep(false);
+async function send(blob){say($('newmsg'),'Saving…');try{const r=await api(`/api/custom_voices?consent=1&language=${$('lang').value}&name=${encodeURIComponent($('name').value.trim()||'My voice')}`,{method:'POST',body:blob});await load(r.id);$('new').open=false;say($('newmsg'),'')}catch(e){say($('newmsg'),e.message,1)}}
+const allowed=()=>$('consent').checked||(say($('newmsg'),'Please tick the permission box first.',1),false);
+$('file').onchange=e=>{const f=e.target.files[0];if(f&&allowed())send(f);e.target.value=''};
+let mr=null;
+$('rec').onclick=async()=>{if(mr){mr.stop();return}if(!allowed())return;let st;
+  try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){say($('newmsg'),'The microphone was blocked. Allow it in the browser, or upload a clip.',1);return}
+  const ch=[];let n=0;mr=new MediaRecorder(st);mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
+  const iv=setInterval(()=>{say($('newmsg'),`Recording… ${++n}s`);if(n>=15&&mr)mr.stop()},1000);
+  mr.onstop=()=>{clearInterval(iv);st.getTracks().forEach(t=>t.stop());const type=mr.mimeType;mr=null;$('rec').textContent='Record';send(new Blob(ch,{type:type||'audio/webm'}))};
+  mr.start();$('rec').textContent='Stop'};
+load().catch(e=>{$('top').hidden=false;$('top').textContent='Puppet Studio did not answer: '+e.message});
+</script></body></html>
