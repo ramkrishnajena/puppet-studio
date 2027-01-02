@@ -79,6 +79,7 @@ label.row{flex-direction:row;align-items:center;gap:8px}label.btn{flex-direction
 .slist{display:flex;flex-direction:column;gap:4px;max-height:56vh;overflow:auto}
 .slist button{width:100%;min-height:34px;padding:0 8px;font-size:14px;border-width:1px;border-color:var(--line);justify-content:flex-start;gap:6px}
 .slist button[aria-current=true]{border:2px solid var(--hot);background:light-dark(#fff2ec,#3a2620)}
+.slist button.now .sn{background:var(--hot);color:#fff}.cols.xrec{grid-template-columns:170px minmax(0,1fr) minmax(300px,1fr)}
 .slist .sn{min-width:22px;height:22px;border-radius:6px;background:light-dark(#ece5d6,#33302a);font-size:12px;display:inline-flex;align-items:center;justify-content:center}
 .slist .st{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:left}.slist .stx{color:var(--soft);font-size:13px}
 .sbar{display:flex;gap:4px;margin-top:6px}
@@ -141,8 +142,8 @@ code{overflow-wrap:anywhere;font-size:14px}
 .thumb{width:48px;height:48px;object-fit:contain;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
 video{width:100%;max-height:60vh;border-radius:12px;background:#000}
 .note{background:light-dark(#fff1c9,#3a3220);border-radius:12px;padding:10px 12px;font-size:14px}
-@media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr) minmax(300px,400px)}.cols .scenes{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}.scenes .shead{margin:0}.slist{flex-direction:row;flex-wrap:wrap;max-height:none}.slist button{width:auto;max-width:180px}.sbar{margin:0}}
-@media(max-width:760px){.cols,.two,.hero,.ed,.mc{grid-template-columns:minmax(0,1fr)}#stage{height:auto;width:min(100%,400px)}#stage.wide{width:100%}.hero h2{font-size:34px}.cast{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:1100px){.cols,.cols.xrec{grid-template-columns:minmax(0,1fr) minmax(300px,400px)}.cols .scenes{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}.scenes .shead{margin:0}.slist{flex-direction:row;flex-wrap:wrap;max-height:none}.slist button{width:auto;max-width:180px}.sbar{margin:0}}
+@media(max-width:760px){.cols,.cols.xrec,.two,.hero,.ed,.mc{grid-template-columns:minmax(0,1fr)}#stage{height:auto;width:min(100%,400px)}#stage.wide{width:100%}.hero h2{font-size:34px}.cast{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -1380,13 +1381,26 @@ function closeModal(){$('modal').hidden=true;$('mbody').innerHTML='';edit=null;j
 
 // ----- scenes tab -----
 let player=null;
-function tabScenes(){
+// the list of scenes: in the Scenes tab a click opens the scene, in Record & export it moves the picture there
+const sceneList=(p,id,act)=>`<div class="slist">${p.scenes.map((s,i)=>`<button data-act="${act}" data-id="${esc(s.id)}" aria-current="${s.id===id}" title="${esc(s.name)}"><span class="sn">${i+1}</span><span class="st">${esc(s.name)}</span>${i&&s.trans&&s.trans!=='none'?'<span class="stx" title="Has a transition">⇢</span>':''}</button>`).join('')}</div>`;
+// scrolls only the list, never the page
+function showRow(id,soft){const l=document.querySelector('.slist'),b=l&&l.querySelector(`[data-id="${CSS.escape(id)}"]`);if(!b)return;const a=l.getBoundingClientRect(),r=b.getBoundingClientRect();
+  if(r.top<a.top||r.bottom>a.bottom)l.scrollTo({top:l.scrollTop+r.top-a.top-(a.height-r.height)/2,behavior:soft?'smooth':'auto'})}
+// while the story plays, the list (and in the Scenes tab the scene's setup and script) goes along with the picture.
+// A scene that is being edited right now stays open: then only the number of the playing scene lights up
+function follow(sg){if(!sg||!player)return;const id=sg.sc.id,on=player.playing,mark=on?id:'';
+  if(player.mark!==mark){player.mark=mark;document.querySelectorAll('.slist button').forEach(b=>b.classList.toggle('now',b.dataset.id===mark));if(mark)showRow(mark,1)}
+  if(!on&&!player.moved)return;if(player.hold){if(player.hold!==id)return;player.hold=null}
+  if(S.tab==='scenes'){if(!cur().playAll||player.scenes.length<2||S.sid===id){player.moved=0;return}const f=document.activeElement;if(f&&f.closest('.side'))return;player.moved=0;S.sid=id;tabScenes(1)}
+  else if(player.row!==id){player.row=id;player.moved=0;document.querySelectorAll('.slist button').forEach(b=>b.setAttribute('aria-current',b.dataset.id===id));showRow(id,1)}}
+// keep: only another scene is shown, and the stage goes on playing
+function tabScenes(keep){
   const p=cur(),sc=curScene();S.sid=sc.id;S.fold=S.fold||{};const idx=p.scenes.indexOf(sc);
   const bgOpts=[['park','Park (built in)'],['night','Night city (built in)'],['plain','Plain color'],...p.assets.filter(a=>a.type==='background').map(b=>[b.id,b.name])];
   const bgName=(bgOpts.find(x=>x[0]===(sc.bg||'park'))||[0,'Background'])[1].replace(' (built in)',''),trName=(TRANS.find(x=>x[0]===(sc.trans||'none'))||TRANS[0])[1];
-  $('tab').innerHTML=`<div class="cols">
+  const html=`<div class="cols">
    <div class="scenes"><div class="shead"><h2>Scenes</h2><button class="small" data-act="adds" title="Add a scene">+ Add</button></div>
-    <div class="slist">${p.scenes.map((s,i)=>`<button data-act="pick" data-id="${esc(s.id)}" aria-current="${s.id===sc.id}" title="${esc(s.name)}"><span class="sn">${i+1}</span><span class="st">${esc(s.name)}</span>${i&&s.trans&&s.trans!=='none'?'<span class="stx" title="Has a transition">⇢</span>':''}</button>`).join('')}</div>
+    ${sceneList(p,sc.id,'pick')}
     <div class="sbar"><button class="icon" data-act="ups" title="Move up" aria-label="Move scene up"${idx<1?' disabled':''}>↑</button><button class="icon" data-act="downs" title="Move down" aria-label="Move scene down"${idx>=p.scenes.length-1?' disabled':''}>↓</button><button class="icon" data-act="dups" title="Copy scene" aria-label="Copy scene">⧉</button><button class="icon danger" data-act="dels" title="Delete scene" aria-label="Delete scene"${p.scenes.length<2?' disabled':''}>✕</button></div>
     <div class="mfbar"><label class="btn small ghost" title="Add every scene from a manifest.json, or a zip with its pictures">Import manifest<input type="file" data-manifest="add" accept=".json,.zip,image/*" multiple hidden></label><button class="small ghost" data-act="mfexport" title="Save all scenes of this project as a manifest file">Export manifest</button></div></div>
    <div class="stagewrap">${stageHtml(p)}</div>
@@ -1413,6 +1427,8 @@ function tabScenes(){
       <p class="hint"><b>Camera:</b> lines move the view: zoom in on Name, zoom 2, zoom out, pan left, follow Name, shake, reset. <b>FX:</b> lines add screen effects.</p>
       <p class="hint">Saved poses: <b>Name: pose hands up</b>. Make them in Characters, Edit, Poses, or with Pose mode under the stage. Face moves change the drawn cartoon face; and characters with their own eyes and mouth pictures. On a head picture with a painted face only tilt, tense, shiver, shrug, laugh and snore show.</p></details></div>
    </div></div>`;
+  if(keep){const t=document.createElement('template');t.innerHTML=html;for(const q of['.side','.sbar'])document.querySelector('#tab '+q).replaceWith(t.content.querySelector(q));
+    document.querySelectorAll('.slist button').forEach(b=>b.setAttribute('aria-current',b.dataset.id===sc.id))}else $('tab').innerHTML=html;showRow(sc.id,keep);
   const f=$('f-setup');f.ontoggle=()=>{S.fold.setup=f.open};
   $('s-name').oninput=e=>{sc.name=e.target.value;save(p);const b=document.querySelector(`[data-act=pick][data-id="${CSS.escape(sc.id)}"] .st`);if(b)b.textContent=sc.name};
   $('s-bg').onchange=e=>{sc.bg=e.target.value;save(p);tabScenes()};
@@ -1421,6 +1437,7 @@ function tabScenes(){
   let deb;$('s-script').oninput=e=>{sc.script=e.target.value;clearTimeout(deb);deb=setTimeout(()=>{autoCast(p,sc);save(p);rebuild(false);scriptLen()},250)};
   bindCast(p,sc);
   $('m-find').oninput=e=>{S.mfind=e.target.value;renderMoves()};$('m-who').onchange=e=>{S.mwho=e.target.value;renderMoves()};
+  if(keep){showErrs();renderMoves();scriptLen();return}
   const all=p.playAll&&p.scenes.length>1;startStage(all?p.scenes:[sc],false);
   if(all){const sg=player.segs.find(x=>x.sc===sc);if(sg)player.t=sg.start;$('drag-hint').textContent='Turn off "Play all scenes" to drag or pose characters.';$('posemode').disabled=true}
   const pa=$('playall');if(pa)pa.onchange=()=>{p.playAll=pa.checked?1:0;save(p);tabScenes()};
@@ -1667,8 +1684,8 @@ function stageHtml(p){return`<canvas id="stage" class="${p.aspect==='16:9'?'wide
   <div class="bar" id="posebar" hidden><b id="pose-who"></b><label class="row">Takes<input type="number" id="pose-dur" value="1" min="0.2" max="10" step="0.1" style="width:80px">s</label><button class="main" id="pose-add">Add pose to script</button><button class="ghost" id="pose-save">Save as named pose</button><button class="ghost" id="pose-undo">Undo changes</button><button class="ghost" id="pose-reset">Back to normal</button></div>`:''}<div id="now"></div>`}
 function rebuild(reset){if(!player)return;const p=cur();let t=0;player.segs=[];
   for(const sc of player.scenes){const comp=compile(sc,p);const dur=Math.max(comp.total,.5)+(player.scenes.length>1?.5:0);player.segs.push({sc,comp,start:t,dur});t+=dur}
-  player.total=t;if(reset)player.t=0;player.t=Math.min(player.t,t);stopAudio();setTimeout(prepStatus,0);
-  const er=$('errs');const es=er&&player.segs.find(x=>x.sc===curScene());if(es){er.innerHTML='';es.comp.errs.forEach(x=>{const li=document.createElement('li');li.textContent=x;er.appendChild(li)})}}
+  player.total=t;if(reset)player.t=0;player.t=Math.min(player.t,t);stopAudio();setTimeout(prepStatus,0);showErrs()}
+function showErrs(){const er=$('errs');const es=er&&player.segs.find(x=>x.sc===curScene());if(es){er.innerHTML='';es.comp.errs.forEach(x=>{const li=document.createElement('li');li.textContent=x;er.appendChild(li)})}}
 // ---------- sound while playing (local version) ----------
 const AUD={ctx:null,dest:null,gain:null,buf:new Map(),asked:new Set(),auto:false,busy:false,srcs:[],on:false,t0:0,a0:0};
 function audioItems(){if(!player||!LOCAL)return[];const p=cur(),d=dialogue(p,player.scenes).items;
@@ -1722,8 +1739,8 @@ function startStage(scenes,auto){warm(cur());
   const p=cur(),c=$('stage');const [w,h]=outDims(p.aspect),k=h/HGT;c.width=w;c.height=h;const g=sharp(c.getContext('2d'));g.setTransform(k,0,0,k,0,0);
   player={scenes,t:0,playing:!!auto,segs:[],total:0,ctx:g,canvas:c,rec:null};AUD.asked.clear();rebuild(true);
   $('play').onclick=()=>{if(player.rec)return;if(!player.playing&&player.t>=player.total)player.t=0;player.playing=!player.playing;if(player.playing)ensureCtx()};
-  $('restart').onclick=()=>{if(player.rec)return;stopAudio();player.t=0;player.playing=true;ensureCtx()};
-  $('seek').oninput=e=>{if(player.rec)return;player.playing=false;stopAudio();player.t=e.target.value/1000*player.total};
+  $('restart').onclick=()=>{if(player.rec)return;stopAudio();player.hold=null;player.t=0;player.playing=true;ensureCtx()};
+  $('seek').oninput=e=>{if(player.rec)return;player.playing=false;stopAudio();player.hold=null;player.moved=1;player.t=e.target.value/1000*player.total};
   const pb=$('prep');if(pb){pb.onclick=prepareAudio;$('snd-on').onchange=()=>stopAudio();prepStatus()}
   cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(loop);
   if(S.tab==='scenes')setupDrag();
@@ -1803,7 +1820,7 @@ function loop(now){
   if(player.playing&&!AUD.on&&AUD.ctx&&LOCAL&&AUD.buf.size)startAudio(player.t);
   if(!player.playing&&AUD.on)stopAudio();
   if(player.playing){if(AUD.on)player.t=Math.max(player.t,AUD.t0+(AUD.ctx.currentTime-AUD.a0));else player.t+=dt;if(player.t>=player.total){player.t=player.total;player.playing=false;if(player.rec)setTimeout(()=>stopRec(false),250)}}
-  const T=player.t,fr=drawFrame(player.ctx,player.segs,cur(),T),sg=fr&&fr.sg;player.cam=fr&&fr.cam;drawDrag();if(POSE_EDIT&&$('posemode')&&$('posemode').checked){POSE_EDIT.comp=player.segs[0].comp;drawHandles()}
+  const T=player.t,fr=drawFrame(player.ctx,player.segs,cur(),T),sg=fr&&fr.sg;player.cam=fr&&fr.cam;drawDrag();if(POSE_EDIT&&$('posemode')&&$('posemode').checked){POSE_EDIT.comp=player.segs[0].comp;drawHandles()}follow(sg);
   $('time').textContent=`${T.toFixed(1)} / ${player.total.toFixed(1)}s`;$('seek').value=player.total?Math.round(T/player.total*1000):0;
   const act=sg?sg.comp.lines.filter(l=>T-sg.start>=l.start&&T-sg.start<l.start+l.dur).map(l=>l.text):[];
   $('now').textContent=(player.scenes.length>1&&sg?sg.sc.name+(act.length?': ':''):'')+(act.length?act.join('  ·  '):'');
@@ -1969,7 +1986,7 @@ function tabAudio(){
 let rec=null;
 function tabExport(){
   const p=cur();
-  $('tab').innerHTML=`<div class="two"><div class="stagewrap">${stageHtml(p)}</div>
+  $('tab').innerHTML=`<div class="cols xrec"><div class="scenes"><div class="shead"><h2>Scenes</h2></div>${sceneList(p,p.scenes[0].id,'jump')}</div><div class="stagewrap">${stageHtml(p)}</div>
    <div class="stack">
     <div class="card"><h2>1. Record the video</h2><p class="hint" style="margin-top:0">Plays the scenes and records them as they play. Keep this tab open and in front until it finishes.</p>
      <div class="flex"><label>What to record<select id="x-what"><option value="all">All scenes in order</option>${p.scenes.map((s,i)=>`<option value="${esc(s.id)}">Only ${i+1}. ${esc(s.name)}</option>`).join('')}</select></label>
@@ -1990,7 +2007,7 @@ function tabExport(){
      <pre id="x-py"></pre></div>
    </div></div>`;
   const what=$('x-what');const pick=()=>what.value==='all'?p.scenes:p.scenes.filter(s=>s.id===what.value);
-  startStage(pick(),false);what.onchange=()=>{player.scenes=pick();rebuild(true)};
+  startStage(pick(),false);what.onchange=()=>{player.scenes=pick();rebuild(true);player.moved=1};
   $('x-py').textContent=$('pycode').textContent.trim();
   $('x-rec').onclick=()=>startRec();$('x-stop').onclick=()=>stopRec(true);
   const js=()=>{const d=dialogue(p,p.scenes);return JSON.stringify({project:p.name,aspect:p.aspect,duration:d.total,dialogue:d.items.filter(x=>!x.sound),sounds:d.items.filter(x=>x.sound).map(({sound,...r})=>r)},null,2)};
@@ -2090,13 +2107,14 @@ document.addEventListener('click',async e=>{
   else if(a==='insline'){const ta=$('s-script');if(!ta)return;ta.value=ta.value.replace(/\s*$/,'')+'\n'+id;ta.dispatchEvent(new Event('input'));ta.focus()}
   else if(a==='mgrp'){S.mgrp=id;S.mfind='';const f=$('m-find');if(f)f.value='';renderMoves()}
   else if(a==='prevtrans'){const s=curScene(),i=p.scenes.indexOf(s);if(i<1||!player)return;if(!p.playAll)player.scenes=[p.scenes[i-1],s];rebuild(true);POSE_EDIT=null;const pm=$('posemode');if(pm)pm.checked=false;posebar();
-    player.t=Math.max(0,player.segs.find(x=>x.sc===s).start-1);player.playing=true;stopAudio();toast('Showing the end of scene '+i+' and the transition. Press Restart to play from the start.')}
+    player.t=Math.max(0,player.segs.find(x=>x.sc===s).start-1);player.hold=s.id;player.playing=true;stopAudio();toast('Showing the end of scene '+i+' and the transition. Press Restart to play from the start.')}
   else if(a==='mfexport'){exportManifest(p)}
   else if(a==='mfplay'){closeModal();if(player&&!player.playing)$('play').click()}
   else if(a==='mfskip'){if(mfPend)finishManifest(mfPend.got,mfPend.into)}
   else if(a==='closem'){closeModal()}
   else if(a==='edsay'){edSayGo()}
   else if(a==='delasset'){confirmBox('Delete this asset? Scenes that use it stop showing it.',()=>{const as=p.assets.find(x=>x.id===id);if(as)[as.img,...(as.layers||[]).map(l=>l.img)].forEach(dropAsset);p.assets=p.assets.filter(x=>x.id!==id);p.scenes.forEach(s=>{if(s.bg===id)s.bg='park';s.cast=s.cast.filter(c=>c.charId!==id)});save(p,1);closeModal();render()})}
+  else if(a==='jump'){if(!player||player.rec)return;const g=player.segs.find(x=>x.sc.id===id);if(g){stopAudio();player.t=g.start;player.moved=1}else{$('x-what').value=id;$('x-what').onchange()}}
   else if(a==='pick'){S.sid=id;tabScenes();snap()}
   else if(a==='adds'){const s={id:rid(),name:'Scene '+(p.scenes.length+1),bg:'park',color:'#bfe3ee',cast:p.chars.slice(0,2).map((c,i)=>({charId:c.id,alias:c.name,x:i?75:25,size:100})),script:'',sfx:[]};
     s.script=s.cast.map(c=>`${c.alias}: say Hello! 1.5s`).join('\n');p.scenes.push(s);S.sid=s.id;save(p,1);tabScenes()}

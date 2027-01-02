@@ -396,6 +396,10 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
 Teen tarike: ek zip (manifest.json + images), ya manifest.json aur images ek saath select karke, ya sirf manifest.json. Sirf manifest.json chuno aur usme images ke naam hon to app khud un images ko maangta hai ("Choose pictures").
 Import se pehle page purana ho (app update hui par tab khula raha) to app "Reload the page" kehti hai: Cmd+R dabao aur dobara import karo. Script mein `[object Object]` dikhe to wajah yahi hai: wo project delete karo, page reload karo aur zip dobara import karo.
 **Play:** import ke baad "Play all scenes, one after another" apne aap on hota hai, to Play dabate hi saare scenes chalte hain. Drag ya Pose mode ke liye ise off karo.
+
+**Scenes list saath chalti hai:** Play ya recording ke dauraan left ki scenes list mein wahi scene chuna hua dikhta hai jo abhi chal raha hai, aur list apne aap us tak scroll hoti hai. Scenes tab mein uska setup aur script bhi khulta hai.
+- Kisi scene mein kuch likh rahe ho to wo scene khula rehta hai, sirf chalte scene ka number laal hota hai.
+- Record & export tab mein bhi ab ye list hai. Scene par click karo to video wahan pahunchta hai (recording ke dauraan click band).
 **Export:** Scenes tab mein "Export manifest". Project mein apni images hain to zip banti hai, warna .json file.
 
 Ready example: `stories/dadi-ki-dawai.zip` (4 scenes). Khuli files `stories/dadi-ki-dawai/` mein hain.
