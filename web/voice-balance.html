@@ -34,19 +34,21 @@ audio{width:100%;margin-top:6px}input[type=checkbox]{width:20px;height:20px;acce
  <p class="hint" id="info" role="status"></p></div>
 <div class="card"><h2>3. Hear the voice speak</h2>
  <label for="text">Line</label><textarea id="text" rows="2" maxlength="400"></textarea>
+ <label for="how" style="display:block;margin-top:8px">Tone</label><select id="how"><option value="">Normal</option><option value="khush">Happy</option><option value="josh mein">Excited</option><option value="mazaak mein">Joking</option><option value="hairan">Surprised</option><option value="gusse mein">Angry</option><option value="dukhi">Sad</option><option value="pyaar se">Loving</option></select>
+ <div class="sl"><label for="feel">Tone strength</label><span id="feelv"></span><input type="range" id="feel" min="0" max="1" step="0.1"><p class="hint">How much a tone may change the voice. Lower it if the voice stops sounding like the person. It changes only "After".</p></div>
  <div class="sl"><label for="pitch">Lower or higher voice</label><span id="pitchv"></span><input type="range" id="pitch" min="-3" max="3" step="0.5"><p class="hint">Use this if the copy is higher or lower than the person. It changes only "After".</p></div>
  <div class="row" style="margin-top:12px"><button class="main" id="make">Make before and after</button><span class="hint" id="msg" role="status"></span></div>
  <div class="two"><div><b>Before</b><audio id="b0" controls preload="none"></audio></div><div><b>After</b><audio id="b1" controls preload="none"></audio></div></div></div>
 <div class="card"><h2>4. Keep it</h2><p class="hint">Characters with this voice then use the "After" sound. Their lines have to be made again with Prepare audio.</p>
  <div class="row"><button class="main" id="save">Use this for the voice</button><button id="off">Go back to the old sound</button><span class="hint" id="savemsg" role="status"></span></div></div>
 </div></main><script>
-const $=i=>document.getElementById(i),KEYS=['clean','tone','pitch'];
+const $=i=>document.getElementById(i),KEYS=['clean','tone','pitch','feel'];
 const api=async(p,o={})=>{const r=await fetch(p,o);let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||'Error '+r.status);return j};
 const post=b=>api('/api/balance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
 let D=null,turn=0,timer=0,busy=false;
-const cur=()=>D.voices.find(v=>v.id===$('voice').value),vals=()=>({on:true,clean:+$('clean').value,tone:+$('tone').value,pitch:+$('pitch').value});
+const cur=()=>D.voices.find(v=>v.id===$('voice').value),vals=()=>({on:true,clean:+$('clean').value,tone:+$('tone').value,pitch:+$('pitch').value,feel:+$('feel').value});
 const say=(el,t,bad)=>{el.textContent=t;el.classList.toggle('err',!!bad)};
-function labels(){for(const k of ['clean','tone'])$(k+'v').textContent=Math.round($(k).value*100)+'%';const p=+$('pitch').value;$('pitchv').textContent=p?(p>0?'+':'')+p+' semitones':'No change'}
+function labels(){for(const k of ['clean','tone','feel'])$(k+'v').textContent=Math.round($(k).value*100)+'%';const p=+$('pitch').value;$('pitchv').textContent=p?(p>0?'+':'')+p+' semitones':'No change'}
 function state(){const v=cur();$('state').textContent=v?(v.settings.on?'Balance is on for this voice.':'Balance is off: this voice still has its old sound.'):''}
 function drop(el){el.removeAttribute('src');el.load()}
 async function clean(){const v=cur(),t=++turn;if(!v)return;say($('info'),'Cleaning…');
@@ -58,14 +60,14 @@ async function load(id){D=await api('/api/balance');$('voice').replaceChildren(.
   if(!D.voices.length){$('new').open=true;$('state').textContent='There is no copied voice yet. Add a recording below.'}
   $('top').hidden=D.ready;$('top').textContent='The voice copier is not set up yet. You can clean recordings here; to hear lines, press "Set up natural voices" in the Audio tab first.';$('make').disabled=!D.ready;pick()}
 $('voice').onchange=pick;
-for(const k of KEYS)$(k).oninput=()=>{labels();say($('savemsg'),'');drop($('b1'));if(k!=='pitch'){clearTimeout(timer);timer=setTimeout(clean,350)}};
+for(const k of KEYS)$(k).oninput=()=>{labels();say($('savemsg'),'');drop($('b1'));if(k==='clean'||k==='tone'){clearTimeout(timer);timer=setTimeout(clean,350)}};
 $('text').value='Namaste doston! Aaj main aapko ek mazedaar kahani sunata hoon.';
-$('text').oninput=()=>{drop($('b0'));drop($('b1'))};
-$('make').onclick=async()=>{const v=cur(),text=$('text').value.trim(),s=vals();if(!v||busy)return;if(!text){say($('msg'),'Write a line first.',1);return}
-  busy=true;$('make').disabled=$('voice').disabled=true;const t0=Date.now(),same=()=>cur()===v&&$('text').value.trim()===text;
+$('text').oninput=$('how').onchange=()=>{drop($('b0'));drop($('b1'))};
+$('make').onclick=async()=>{const v=cur(),text=$('text').value.trim(),how=$('how').value,s=vals();if(!v||busy)return;if(!text){say($('msg'),'Write a line first.',1);return}
+  busy=true;$('make').disabled=$('voice').disabled=true;const t0=Date.now(),same=()=>cur()===v&&$('text').value.trim()===text&&$('how').value===how;
   let part='';const iv=setInterval(()=>say($('msg'),`${part} ${Math.round((Date.now()-t0)/1000)}s. The first line also loads the model, so it takes longest.`),1000);
-  try{part='Making "Before"…';say($('msg'),part);const a=await post({do:'say',id:v.id,text,settings:{...s,on:false}});if(same())$('b0').src=a.url;
-    part='Making "After"…';say($('msg'),part);const b=await post({do:'say',id:v.id,text,settings:s});clearInterval(iv);
+  try{part='Making "Before"…';say($('msg'),part);const a=await post({do:'say',id:v.id,text,how,settings:{...s,on:false}});if(same())$('b0').src=a.url;
+    part='Making "After"…';say($('msg'),part);const b=await post({do:'say',id:v.id,text,how,settings:s});clearInterval(iv);
     if(same()&&JSON.stringify(vals())===JSON.stringify(s)){$('b1').src=b.url;say($('msg'),'Ready. Play both and compare.')}else say($('msg'),'Something was changed while this was made. Press the button again.')}
   catch(e){clearInterval(iv);say($('msg'),'It failed: '+e.message,1)}
   busy=false;$('make').disabled=$('voice').disabled=false};

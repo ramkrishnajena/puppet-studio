@@ -188,7 +188,7 @@ Use kaise karein:
 2. **Record 12 seconds** dabao aur di gayi line saaf awaaz mein padho, ya ek clip upload karo (8-15 second, bina background noise).
 3. Voices list mein character ke liye "My voice: naam" chuno, aur Hear dabao.
 
-**Awaaz saaf aur barabar karna (Voice balance):** `http://127.0.0.1:8765/voice-balance` kholo (ya Audio tab > Custom voices > **Open the voice balance page**). Wahan recording ka shor kam karo, tone theek karo, awaaz thodi moti ya patli karo, aur ek line pehle aur baad mein suno. Pasand aaye to **Use this for the voice** dabao. Nayi recordings par ye apne aap chalu rehta hai, purani awaazein tab tak waisi hi rehti hain jab tak tum khud na badlo. Asli recording kabhi nahi badalti. Code `studio/balance.py` mein hai.
+**Awaaz saaf aur barabar karna (Voice balance):** `http://127.0.0.1:8765/voice-balance` kholo (ya Audio tab > Custom voices > **Open the voice balance page**). Wahan recording ka shor kam karo, tone theek karo, awaaz thodi moti ya patli karo, aur ek line pehle aur baad mein suno. **Tone** (khush, gusse mein, mazaak mein...) bhi wahin sun sakte ho: tone se awaaz bigde to **Tone strength** kam karo. Pasand aaye to **Use this for the voice** dabao. Nayi recordings par ye apne aap chalu rehta hai, purani awaazein tab tak waisi hi rehti hain jab tak tum khud na badlo. Asli recording kabhi nahi badalti. Code `studio/balance.py` mein hai.
 
 Agar custom voice setup nahi hua ya fail ho jaye, character apne aap normal Hindi awaaz (Piper) mein bolega, aur page par ek note dikhega.
 

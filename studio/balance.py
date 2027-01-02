@@ -13,7 +13,7 @@ import wave
 import numpy as np
 
 VERSION = 1  # raise it when the sound of the results changes, so that saved clips are made again
-DEFAULT = {"on": False, "clean": 0.6, "tone": 0.5, "pitch": 0.0}  # pitch in semitones
+DEFAULT = {"on": False, "clean": 0.6, "tone": 0.5, "pitch": 0.0, "feel": 0.5}  # pitch in semitones; feel: how strong a tone like "angry" is, see gentle() in tone.py
 RATE, FFT, HOP = 24000, 1024, 256
 LEVEL = -20.0  # dB, how loud the speech in every clip is
 BEST, LEAST = 10.0, 6.0  # seconds of the recording that are used
@@ -24,7 +24,7 @@ CURVE = ((100, 54), (160, 58), (250, 60), (400, 61), (630, 59), (1000, 53), (160
 def settings(s=None):
     s = s if isinstance(s, dict) else {}
     out = {"on": bool(s.get("on", DEFAULT["on"]))}
-    for k in ("clean", "tone", "pitch"):
+    for k in ("clean", "tone", "pitch", "feel"):
         try:
             v = float(s.get(k, DEFAULT[k]))
         except (TypeError, ValueError):

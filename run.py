@@ -94,8 +94,9 @@ def speed_of(how):
     return SPEEDS.get(parler.delivery(how)[0].get("pace"), 1.0)
 
 
-def acting(voice, how):
-    """(expressive, cfg) for Chatterbox. It has no words for feelings, only how strongly and how steadily it speaks."""
+def acting(voice, how, bal=None):
+    """(expressive, cfg) for Chatterbox. It has no words for feelings, only how strongly and how steadily it speaks.
+    bal: settings to use for a copied voice instead of its saved ones."""
     got, _ = parler.delivery(how)
     normal = 0.8 if voice.endswith("-lively") else 0.5
     feel, cfg = got.get("tone", ""), 0.5
@@ -112,6 +113,10 @@ def acting(voice, how):
         cfg = 0.3
     elif "fast" in got.get("pace", ""):
         cfg = 0.65
+    if voice.startswith("clone:"):
+        bal = bal or balance_of(voice[6:])
+        if bal["on"]:  # far from the normal values it stops sounding like the person
+            level, cfg = min(0.75, round(0.5 + (level - 0.5) * bal["feel"], 3)), max(0.4, round(0.5 + (cfg - 0.5) * bal["feel"], 3))
     return level, cfg
 
 
@@ -125,20 +130,20 @@ def measured(path):
     return MEASURED[k]
 
 
-def home_of(path, text, voice, letters):
+def home_of(path, text, voice, letters, bal=None):
     """How this voice speaks this line without a tone: (pitch, seconds per letter, loudness), and that clip if there is one.
     None for the voices that speak a line the same way every time, so nothing has to be put right."""
     base = parler.split_how(voice)[0]
     if not os.path.basename(path).startswith(("parler_", "nat_", "clone_")) or os.environ.get("PUPPET_FAKE_VOICE"):
         return None, None
-    normal = clip_path(text, base)
+    normal = clip_path(text, base, bal)
     if normal != path and os.path.isfile(normal):
         hz, secs, loud = measured(normal)
         return (hz and round(hz, 1), round(secs / letters, 4), round(loud, 1)), normal
     if base.startswith("clone:"):
         ref = os.path.join(DIRS["voices_custom"], (db.custom_voice(base[6:]) or {}).get("file") or "-")
         hz = measured(ref)[0] if os.path.isfile(ref) else None
-        bal = balance_of(base[6:])
+        bal = bal or balance_of(base[6:])
         if hz and bal["on"]:
             hz *= 2 ** (bal["pitch"] / 12)
         return (hz and round(hz, 1), None, None), None
@@ -149,16 +154,21 @@ def home_of(path, text, voice, letters):
     return (hz, pace, loud), None
 
 
-def toned(path, text, voice):
+def toned(path, text, voice, bal=None):
     """The clip with the tone of the line made easy to hear (studio/tone.py). path is what the voice model made; it is kept, so this takes no time."""
     name = os.path.basename(path)
     if name.startswith("eleven_") and eleven.split(parler.split_how(voice)[0])[1]:
         return path  # Eleven v3 acts the tone itself, from its audio tag
+    if name.startswith("clone_"):
+        base, how = parler.split_how(voice)
+        bal = bal or balance_of(base[6:])
+        if bal["on"]:
+            return toned_gently(path, parler.delivery(how)[0], bal["feel"])
     e = tone.effect(parler.delivery(parler.split_how(voice)[1])[0], paced=name.startswith(("tts_", "f5_", "eleven_")))  # Piper, IndicF5 and ElevenLabs are asked for the speed itself
     if not e:
         return path
     letters = max(1, len(re.sub(r"\W", "", hinglish.to_devanagari(text))))
-    home, normal = home_of(path, text, voice, letters)
+    home, normal = home_of(path, text, voice, letters, bal)
     out = os.path.join(DIRS["work"], "tone_" + hashlib.sha1(f"{name}\n{tone.key(e, home)}".encode("utf-8")).hexdigest()[:16] + ".wav")
     if not os.path.isfile(out) or os.path.getmtime(out) < os.path.getmtime(path):
         if home:
@@ -168,6 +178,25 @@ def toned(path, text, voice):
             else:
                 path = normal  # the model went too far the wrong way, so the tone is put on the normal clip of this line
         tone.shape(path, out, e)
+    return out
+
+
+def toned_gently(path, got, feel):
+    """toned() for a copied voice with balance on. The pitch is moved without changing the character of the voice, and from where the model
+    put it: all its clips are close to the recording already."""
+    e = tone.gentle(got, feel)
+    if not e:
+        return path
+    out = os.path.join(DIRS["work"], "tone_" + hashlib.sha1(f"{os.path.basename(path)}\ngentle{tone.GENTLE},{feel}:{tone.key(e)}".encode("utf-8")).hexdigest()[:16] + ".wav")
+    if not os.path.isfile(out):
+        src = path
+        if e[0]:
+            src = out + ".pitch.wav"
+            a, rate = balance.read(path)
+            balance.write(src, balance.shift(a, rate, 2 ** (e[0] / 12)), rate)
+        tone.shape(src, out, (0, *e[1:]), press=False)
+        if src != path:
+            os.remove(src)
     return out
 
 
@@ -253,7 +282,8 @@ def clip_path(text, voice, bal=None):
         sets = eleven_settings(base, how)
         voice = f"{base}||{json.dumps(sets, sort_keys=True)}" if sets else base
     elif voice.startswith(("natural:", "clone:")):
-        voice = base if acting(base, how) == acting(base, "") else "%s||%s,%s" % (base, *acting(base, how))
+        act = acting(base, how, bal)
+        voice = base if act == acting(base, "", bal) else "%s||%s,%s" % (base, *act)
     else:
         voice = base if speed_of(how) == 1 else f"{base}||{speed_of(how)}"
     kind = "parler" if voice.startswith("parler:") else "nat" if voice.startswith("natural:") else "clone" if voice.startswith("clone:") else "edge" if voice.startswith("edge:") else "sarvam" if voice.startswith("sarvam:") else "eleven" if voice.startswith("eleven:") else "tts"
@@ -1225,11 +1255,14 @@ class Handler(BaseHTTPRequestHandler):
                 text = str(b.get("text") or "").strip()[:400]
                 if do != "say" or not text:
                     return self.fail("nothing to say")
-                out = clip_path(text, "clone:" + cv["id"], s)
+                how = " ".join(str(b.get("how") or "").replace("|", " ").lower().split())[:80]
+                voice = parler.with_how("clone:" + cv["id"], how)
+                out = clip_path(text, voice, s)
                 with CLIP_LOCKS.setdefault(out, threading.Lock()):
                     if not os.path.isfile(out):
-                        secs = clone_line(text, cv, out, cv["language"] or "hi", acting("clone:" + cv["id"], ""), s)
-                        db.add_clip(os.path.basename(out)[6:-4], "clone:" + cv["id"], text, os.path.basename(out), secs)
+                        secs = clone_line(text, cv, out, cv["language"] or "hi", acting("clone:" + cv["id"], how, s), s)
+                        db.add_clip(os.path.basename(out)[6:-4], voice, text, os.path.basename(out), secs)
+                    out = toned(out, text, voice, s)
                 return self.send_json({"url": "/files/work/" + os.path.basename(out), "seconds": round(audio.wav_seconds(out), 2)})
             if u.path == "/api/custom_voices":
                 if q.get("consent") != "1":
