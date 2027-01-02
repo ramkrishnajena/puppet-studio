@@ -30,6 +30,7 @@ from studio import parler  # noqa: E402
 from studio import indicf5  # noqa: E402
 from studio import edge  # noqa: E402
 from studio import sarvam  # noqa: E402
+from studio import eleven  # noqa: E402
 from studio import hinglish  # noqa: E402
 from studio import tone  # noqa: E402
 from studio import guide  # noqa: E402
@@ -147,7 +148,9 @@ def home_of(path, text, voice, letters):
 def toned(path, text, voice):
     """The clip with the tone of the line made easy to hear (studio/tone.py). path is what the voice model made; it is kept, so this takes no time."""
     name = os.path.basename(path)
-    e = tone.effect(parler.delivery(parler.split_how(voice)[1])[0], paced=name.startswith(("tts_", "f5_")))  # Piper and IndicF5 are asked for the speed itself
+    if name.startswith("eleven_") and eleven.split(parler.split_how(voice)[0])[1]:
+        return path  # Eleven v3 acts the tone itself, from its audio tag
+    e = tone.effect(parler.delivery(parler.split_how(voice)[1])[0], paced=name.startswith(("tts_", "f5_", "eleven_")))  # Piper, IndicF5 and ElevenLabs are asked for the speed itself
     if not e:
         return path
     letters = max(1, len(re.sub(r"\W", "", hinglish.to_devanagari(text))))
@@ -179,7 +182,11 @@ def reads_hindi(voice):
         return parler.split(voice)[0] not in parler.ODIA
     if voice.startswith("clone:"):
         return ((db.custom_voice(parler.split_how(voice)[0][6:]) or {}).get("language") or "hi") == "hi"
-    return voice.startswith(("natural:", "hi", "edge:hi", "sarvam:"))
+    return voice.startswith(("natural:", "hi", "edge:hi", "sarvam:", "eleven:"))
+
+
+def eleven_settings(voice, how):
+    return eleven.settings(parler.delivery(how)[0], speed_of(how), voice)
 
 
 def clip_path(text, voice):
@@ -191,11 +198,14 @@ def clip_path(text, voice):
         voice = parler.clean(voice if parler.delivery(how)[0] else base)
     elif voice.startswith(("edge:", "sarvam:")):
         voice = base  # asked for once: the whole tone, speed too, is put on the finished clip
+    elif voice.startswith("eleven:"):
+        sets = eleven_settings(base, how)
+        voice = f"{base}||{json.dumps(sets, sort_keys=True)}" if sets else base
     elif voice.startswith(("natural:", "clone:")):
         voice = base if acting(base, how) == acting(base, "") else "%s||%s,%s" % (base, *acting(base, how))
     else:
         voice = base if speed_of(how) == 1 else f"{base}||{speed_of(how)}"
-    kind = "parler" if voice.startswith("parler:") else "nat" if voice.startswith("natural:") else "clone" if voice.startswith("clone:") else "edge" if voice.startswith("edge:") else "sarvam" if voice.startswith("sarvam:") else "tts"
+    kind = "parler" if voice.startswith("parler:") else "nat" if voice.startswith("natural:") else "clone" if voice.startswith("clone:") else "edge" if voice.startswith("edge:") else "sarvam" if voice.startswith("sarvam:") else "eleven" if voice.startswith("eleven:") else "tts"
     new = hinglish.respelt(text) if reads_hindi(voice) else ""
     if kind in ("nat", "clone"):
         new += "\ncut"  # clips from before the cut in studio/clone.py have stray sounds after the last word, so they are made again
@@ -227,6 +237,8 @@ def saved_voice(text, voice):
         spare = None if edge.available() else edge.spare(voice)
     elif voice.startswith("sarvam:"):
         spare = None if sarvam.available() else sarvam.spare(voice)
+    elif voice.startswith("eleven:"):
+        spare = None if eleven.available() else eleven.spare(voice)
     else:
         spare = None
     if spare and voice.startswith("parler:"):
@@ -454,6 +466,22 @@ def make_clip(text, voice):
                 return out, secs, ""
             except Exception as e:
                 voice, note = sarvam.spare(voice), f"The Sarvam voice failed ({str(e)[:130]}), so a normal voice was used."
+    if voice.startswith("eleven:"):  # ElevenLabs' online voices, paid for with the user's own key
+        out = clip_path(text, full(voice, how))
+        if os.path.isfile(out):
+            return out, audio.wav_seconds(out), ""
+        if not eleven.available():
+            voice, note = eleven.spare(voice), eleven.NO_KEY
+        elif os.environ.get("PUPPET_FAKE_VOICE"):
+            audio.run_ffmpeg(["-f", "lavfi", "-i", f"sine=frequency=840:duration={0.3 + 0.06 * len(text):.2f}", "-ar", "24000", out])
+            return out, audio.wav_seconds(out), ""
+        else:
+            try:
+                secs = eleven.speak(text, voice, out, eleven_settings(voice, how))
+                db.add_clip(os.path.basename(out)[7:-4], full(voice, how), text, os.path.basename(out), secs)
+                return out, secs, ""
+            except Exception as e:
+                voice, note = eleven.spare(voice), f"The ElevenLabs voice failed ({str(e)[:150]}), so a normal voice was used."
     if voice.startswith("natural:"):
         out = clip_path(text, full(voice, how))
         key = os.path.basename(out)[4:-4]
@@ -828,7 +856,7 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             return self.send_file(os.path.join(DIRS["motions"], m.group(1) + ".json"))
         if p == "/api/voice_test":
-            return self.send_json({"parler": parler.status(), "edge": edge.status(), "sarvam": sarvam.status(), "natural": clone.available(), "indicf5": indicf5.setup_state(), "refs": test_refs()})
+            return self.send_json({"parler": parler.status(), "edge": edge.status(), "sarvam": sarvam.status(), "eleven": eleven.status(), "natural": clone.available(), "mine": db.custom_voices(), "indicf5": indicf5.setup_state(), "refs": test_refs()})
         if p == "/api/setup_indicf5":
             return self.send_json(indicf5.setup_state())
         m = re.match(r"^/files/voicetest/(vt_[a-z0-9]+)\.wav$", p)
@@ -852,7 +880,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/setup_parler":
             return self.send_json(parler.setup_state())
         if p == "/api/custom_voices":
-            return self.send_json({"parler": parler.status(), "edge": edge.status(), "sarvam": sarvam.status(), "f5": {"ready": indicf5.available(), "supported": indicf5.supported(), "refs": test_refs()}, "voices": db.custom_voices(), "ready": clone.available(), "device": clone.device() if clone.available() else None})
+            return self.send_json({"parler": parler.status(), "edge": edge.status(), "sarvam": sarvam.status(), "eleven": eleven.status(), "f5": {"ready": indicf5.available(), "supported": indicf5.supported(), "refs": test_refs()}, "voices": db.custom_voices(), "ready": clone.available(), "device": clone.device() if clone.available() else None})
         m = re.match(r"^/files/custom/([A-Za-z0-9]+)\.wav$", p)
         if m:
             return self.send_file(os.path.join(DIRS["voices_custom"], m.group(1) + ".wav"))
@@ -985,6 +1013,20 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/sarvam_key":  # kept in .env. The answer says only whether there is a key
                 sarvam.save_key(self.json_body().get("key"))
                 return self.send_json({"ready": sarvam.available()})
+            if u.path == "/api/eleven_key":  # kept in .env. A new key is tried before it is saved
+                eleven.save_key(self.json_body().get("key"))
+                return self.send_json(eleven.status())
+            if u.path == "/api/eleven_voices":  # fetch the account's voices again
+                eleven.refresh()
+                return self.send_json(eleven.status())
+            if u.path == "/api/eleven_find":  # search ElevenLabs' public Voice Library
+                if not eleven.available():
+                    return self.fail("Save your ElevenLabs API key first.")
+                return self.send_json({"voices": eleven.find(str(self.json_body().get("search") or "").strip()[:80])})
+            if u.path == "/api/eleven_pick":  # put a library voice in the app's lists, or take it out
+                b = self.json_body()
+                eleven.pick(b.get("voice") or {}, bool(b.get("keep")))
+                return self.send_json(eleven.status())
             if u.path == "/api/setup_parler":
                 if not parler.available() and not os.environ.get("PUPPET_FAKE_VOICE"):
                     parler.start_setup()

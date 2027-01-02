@@ -217,7 +217,7 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
   - Field ke neeche dikhta hai model ko English mein kya bataya jayega, aur kaunsa shabd samajh nahi aaya.
   - Description badloge to us character ki lines nayi banengi. Purani description wapas likhoge to purani awaaz turant milegi.
   - Mood sirf ishaara hai: Hindi mein emotion is model par poori tarah test nahi hua. Model banane walon ki salah Hindi ke liye Rohit aur Divya hai.
-  - Setup ek baar: Audio tab mein "Set up Parler voices", ya Mac par `setup_parler_mac.command`, Windows par `setup_parler_windows.bat`. Hugging Face login zaroori hai (steps README mein).
+  - Setup ek baar: Audio tab > Voice > "Parler" tab mein "Set up Parler voices", ya Mac par `setup_parler_mac.command`, Windows par `setup_parler_windows.bat`. Hugging Face login zaroori hai (steps README mein).
 - `Hindi, Swara / Madhur (Microsoft Edge), testing only`: Microsoft ki online awaazein (Swara aurat, Madhur mard). English India ke liye Neerja aur Prabhat bhi hain, `Language` = `English` mein.
   - **Sirf test ke liye.** Ye Microsoft ki awaazein use karne ka unofficial tarika hai. Monetized video ke liye saaf ijazat nahi hai, isliye publish karne wali video mein doosri voice chuno. App mein har jagah "testing only" likha hai, aur Make final video ke note mein bhi yaad dilaya jaata hai.
   - Internet chahiye, aur har line Microsoft ko bheji jaati hai. Nayi line aam taur par 2 se 10 second leti hai, kabhi zyada. Service kabhi bhi band ho sakti hai.
@@ -229,11 +229,30 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
 - `Hindi, Shubh / Priya / ... (Sarvam), online`: Sarvam AI ke Bulbul v3 ki 37 Hindi awaazein (23 mard, 14 aurat). Internet aur apni Sarvam API key chahiye.
   - Sarvam Hindi ke liye Shubh, Ashutosh (mard) aur Priya, Suhani (aurat) ki salah deta hai, isliye wo list mein sabse upar hain. Varun ki awaaz bhaari aur dramatic hai: villain ya suspense ke liye.
   - **API key kaise lein:** https://indus.sarvam.ai/key-management kholo, account banao ya login karo, nayi API key banao aur copy karo.
-  - **Key kahan daalein:** Audio tab > "Sarvam voices: Hindi, online" mein paste karo aur "Save key" dabao. Ya Puppet Studio folder ki `.env` file mein khud likho: `SARVAM_API_KEY=tumhari_key`. Ye file git mein nahi jaati, aur app key ko dobara kabhi nahi dikhati. Key kisi ko mat bhejo.
+  - **Key kahan daalein:** Audio tab > Voice > "Sarvam" tab > "Sarvam voices: Hindi, online" mein paste karo aur "Save key" dabao. Ya Puppet Studio folder ki `.env` file mein khud likho: `SARVAM_API_KEY=tumhari_key`. Ye file git mein nahi jaati, aur app key ko dobara kabhi nahi dikhati. Key kisi ko mat bhejo.
   - Paise: har nayi line Sarvam ko bheji jaati hai aur tumhare Sarvam credits kharch karti hai (January 2027 mein Bulbul v3 ka daam 3 rupaye per 1,000 akshar + GST tha, naya daam Sarvam ki site par dekho). Bani hui line save rehti hai, dobara paise nahi lagte.
   - Kahan: character ke Edit > Voice, Audio tab ki Voices list, Narrator's voice, aur voice test page (ek mard aur ek aurat wala card, speaker list se chuno). Kisi purane character ki voice apne aap nahi badalti.
   - Tone chalta hai: app bani hui clip ki pitch, raftaar aur zor badalti hai. Ek line Sarvam se ek hi baar mangni padti hai, phir har tone turant aur muft banta hai.
   - Key na ho, galat ho, credits khatam hon ya internet na ho to line normal Piper voice bolti hai aur note mein wajah aati hai. Theek karke page reload karo aur Prepare audio dabao.
+- `Hindi, <name> (ElevenLabs v3)` and `(ElevenLabs v2)`, online: the voices of your own ElevenLabs account, speaking Hindi. Needs the internet and your own ElevenLabs API key.
+  - **Two models, every voice has both:**
+    - **v3** (Eleven v3): acts each tone itself. The app puts an audio tag before the line: `gusse mein` [angry], `josh mein` [excited], `dukhi` [sad], `rote hue` [crying], `phusphusa ke` [whispers], `zor se` [shouting], `dheere` [slowly], `jaldi` [rushed]. The tag is not spoken, but its letters use a few credits. Lively, and it can sound a little different each time a new line is made.
+    - **v2** (Multilingual v2): steadier. Tones are made with its settings and by the app.
+    - Lists, cards and notes always say v2 or v3. Voices you picked before v3 came stay on v2. Compare both on the voice test page. All tags are in `studio/eleven.py`, `TAGS`.
+  - **Get a key:** open https://elevenlabs.io/app/developers/api-keys, log in, create a key and copy it. If the page asks what the key may do, allow Text to Speech and reading Voices.
+  - **Where to put it:** Audio tab > Voice > the tab "ElevenLabs v3" or "ElevenLabs v2" > "ElevenLabs voices: Hindi, online", paste it and press "Save key". The app tries the key at once and loads your voices. The key goes into the `.env` file (`ELEVENLABS_API_KEY=...`), which git leaves out, and the app never shows it again. Never send the key to anyone.
+  - Voices that ElevenLabs has checked in Hindi are at the top, marked "speaks Hindi". Added a voice on their site? Press "Refresh voices".
+  - Where: a character's Edit > Voice, the Voices list in the Audio tab, Narrator's voice, and the voice test page. No character's voice changes by itself.
+  - **Voice Library (popular Hindi voices):** the 50 Hindi voices that most people saved on ElevenLabs, such as "Viraj - Energetic, Clear Narrator", are in every voice list too. "Refresh voices" loads them again.
+    - Audio tab > Voice > an ElevenLabs tab > "Voice Library": press "Play sample" to hear a voice (free). Search by name or style to find more, and press "Add" to put one in the app's lists. This changes nothing in your ElevenLabs account.
+    - **Free plan limit:** ElevenLabs does not let free plans use Voice Library voices in apps (through the API). The app then marks them "needs a paid plan", and a normal Piper voice speaks those lines. Saving the voice to your ElevenLabs account does not change this. Samples still play, and ElevenLabs' own voices in your account (Alice, Brian, ...) still work. After an upgrade just use the voice: the mark goes away once a line works.
+  - Tone with v2 works in two steps: ElevenLabs gets other voice settings (angry, scared, excited, crying, loud: low stability and strong style; calm, serious, tired, soft: high stability; `dheere` and `jaldi`: its speed), then the app changes the pitch, speed and loudness as for every voice. ElevenLabs has no setting that is called "angry", so listen and compare.
+  - Cost: each new line uses your ElevenLabs credits. Unlike Sarvam, the same line in another tone can be charged again, because the settings differ. Finished lines are kept and cost nothing again.
+  - ElevenLabs' free plan has no commercial license: use a paid plan for videos that earn money.
+  - No key, a wrong key, no credits (quota used up) or no internet: a normal Piper voice speaks the line, and the note says why. Fix it, reload the page and press Prepare audio.
+- **Voices by model (Audio tab > Voice):** each model has a tab: ElevenLabs v3, ElevenLabs v2, IndicF5, Parler, Chatterbox, My voices, Piper, Sarvam, Microsoft Edge. Click one, and the list for each character shows only that model's voices, with the setup or API key card of that model below it.
+  - Opening a tab changes nobody's voice. The voice a character has stays on top as "Now: ..." until you pick another one. The number on a tab shows how many characters use that model.
+  - A character's Edit window, the Narrator and the tone test have the same filter: choose `Model` first, then the voice.
 - `Odia, Manas / Debjani (Parler)`: Odia awaazein (Manas mard, Debjani aurat). Model card par Odia ke yahi do speakers hain. Wahi Parler setup chalta hai, alag download nahi.
   - Character ke Edit mein `Language` = `Odia` chuno, phir `Voice`. "How this voice speaks" aur "Listen" isme bhi chalte hain, aur bani hui lines save rehti hain.
   - Line Roman Odia mein likho (`Rahul: say Tame kemiti achha? 2s`) ya seedha Odia script mein (`Rahul: say ତମେ କେମିତି ଅଛ? 2s`). Roman wali line khud Odia script mein badalti hai.
@@ -255,8 +274,9 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
   - Record se pehle Prepare audio dabao, tabhi scenes ko pata chalta hai narrator aur characters kitna lamba bolenge. Bhool jao to Record yaad dilata hai.
 - Awaaz sunkar dekhna: character ke Edit mein Voice ke neeche "Try the voice" mein koi line likho aur "Listen" dabao. Jo voice upar chuni hai usi mein bolega, Save se pehle bhi.
   Voice badalkar phir Listen dabao to dono compare kar sakte ho. Rakhni ho to Save, warna Cancel. Ek baar bani line usi voice mein dobara turant chalti hai.
-- Voice test page: Audio tab mein "Open the voice test page", ya `http://127.0.0.1:8765/voice-test`. Ek line likho aur Rohit, Divya, Aman, Rani, IndicF5, Chatterbox, Sarvam aur Microsoft Edge (Swara, Madhur) mein sunkar compare karo. Isse kisi character ki voice nahi badalti.
+- Voice test page: Audio tab mein "Open the voice test page", ya `http://127.0.0.1:8765/voice-test`. Ek line likho aur Rohit, Divya, Aman, Rani, IndicF5, Chatterbox, Sarvam, ElevenLabs aur Microsoft Edge (Swara, Madhur) mein sunkar compare karo. Isse kisi character ki voice nahi badalti.
   - **Tone**: dropdown se bhaav chuno (jaise `Angry (gusse mein)`) aur Make dabao. Pehle "Normal" banao, phir doosra bhaav: har bhaav ka player voice ke card par rehta hai, to farak sun sakte ho. "Play all" sabko ek ke baad ek bajata hai. Bracket wale shabd hi script mein likhne hain. Farak har voice mein sunai deta hai.
+  - **Tone test: one voice, several tones** (lower on the same page): pick a character or any voice, type one line, tick the tones (Normal, Happy, Angry, ...) and press "Make the ticked tones". Choose `Model` first (Characters, ElevenLabs v3, Parler, ...) to shorten the voice list. Each tone gets its own player, side by side, and "Play all" plays them one after another. A character is heard in its own voice, with its "How this voice speaks". If a voice fails, its card says why. Nothing is changed in your characters.
   - "What the voices will read" mein line Hindi script mein dikhti hai. Galat shabd wahin theek karo, warna har voice galat padhegi. Number shabdon mein likho.
   - IndicF5 (MIT license, Apple Silicon Mac ya NVIDIA card wala Windows) ek chhoti clip ki awaaz copy karta hai. Clip 5 se 12 second ki ho, aur uske shabd bilkul wahi likho jo clip mein bole hain. Sirf apni awaaz, ya jiski permission ho.
   - Clip ke shabd page Hindi script mein dikhata hai. Roman mein likho to "Change to Hindi letters" dabao (ya Make dabate hi badal jayega), phir clip sunkar galat shabd theek karo aur Make dobara dabao.
@@ -275,7 +295,7 @@ Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
   - Bhaav: gusse mein, dukhi, rote hue, khush, hanste hue, josh mein, darte hue, ghabra kar, pareshan, hairan, pyaar se, sharma kar, taana maarte hue, garv se, thak kar, gidgida kar, shaant, gambhir, raaz bhari. English bhi chalta hai: angry, sad, happy, excited, scared, worried, sarcastic, tired.
   - Raftaar aur zor: dheere, bahut dheere, jaldi, bahut tez, zor se, chilla kar, dheemi awaaz mein, phusphusa ke. Comma se jod sakte ho: `(gusse mein, zor se)`.
   - Bracket ka shabd screen ke bubble mein nahi dikhta aur bola bhi nahi jaata. Jo shabd app na samjhe, use chhod kar note mein bata deta hai.
-  - Tone do hisson mein lagta hai, har voice mein (Parler, Chatterbox, IndicF5, Piper, Sarvam, Edge, "My voice"):
+  - Tone do hisson mein lagta hai, har voice mein (Parler, Chatterbox, IndicF5, Piper, Sarvam, ElevenLabs, Edge, "My voice"):
     1. Voice model ko bhaav bataya jaata hai: Parler ko shabdon mein, Chatterbox ko josh ya shaanti ke roop mein, IndicF5 aur Piper ko sirf raftaar. Hindi mein model bhaav thoda hi dikhata hai.
     2. Isliye app bani hui clip ki pitch, raftaar, zor aur tez-pan bhi badalti hai. Gussa aur josh: oonchi, tez, zor se. Dukhi aur thaka: neechi, dheere, dheemi. Dara hua aur rota hua: kaanpti awaaz. Phusphusana: bina sur ki saans wali awaaz.
     3. Parler aur Chatterbox har baar thodi alag pitch mein bolte hain, isliye kabhi gusse wali line normal se neechi aa jaati thi. App ab clip ko naapti hai aur us voice ki normal awaaz ke hisaab se theek karti hai. Usi line ki bina bhaav wali clip bani ho to usi se milati hai, isse farak sabse saaf hota hai.
@@ -380,7 +400,7 @@ Awaaz jaanchne ke liye: `stories/awaaz-test.zip` (1 scene, 7 chhoti-badi lines, 
 | Field | Kya likhna hai |
 |---|---|
 | voice_mode | `characters` (na likho to yahi) ya `narrator` (sirf narrator bolega, `say` lines sirf bubble) |
-| narrator: voice | `Rohit`, `Divya`, `Aman`, `Rani`, `natural`, apni recorded voice ka naam, `Sarvam Shubh` (koi bhi Sarvam speaker, API key chahiye), ya Piper ka naam jaise `hi_IN-rohan-medium`. Seedha `"narrator": "Rohit"` bhi chalta hai |
+| narrator: voice | `Rohit`, `Divya`, `Aman`, `Rani`, `natural`, apni recorded voice ka naam, `Sarvam Shubh` (koi bhi Sarvam speaker, API key chahiye), `ElevenLabs v3 <name>` or `ElevenLabs v2 <name>` (API key needed; without v2 or v3 it is v2), ya Piper ka naam jaise `hi_IN-rohan-medium`. Seedha `"narrator": "Rohit"` bhi chalta hai |
 | narrator: speaks | Parler voice kaise bole, jaise `shaant awaaz, dheere` |
 | narrator: captions | `false` likho to neeche shabd nahi dikhte |
 | narration (scene mein) | Scene shuru hote hi chalne wali baat: ek text, ya list. List ka item text ya `{ "text", "tone", "voice_text" }`. Lamba text vaakyon mein khud toot jaata hai |

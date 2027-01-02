@@ -21,7 +21,6 @@ URL = "https://api.sarvam.ai/text-to-speech"
 MODEL = "bulbul:v3"
 ENV_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
 VAR = "SARVAM_API_KEY"
-LINE = re.compile(r"^\s*(?:export\s+)?" + VAR + r"\s*=\s*(.*?)\s*$")
 # every speaker of bulbul:v3, all of them speak Hindi. First the four that Sarvam recommends for Hindi
 MALE = "shubh ashutosh aditya rahul rohan amit dev ratan varun manan sumit kabir aayan advait anand tarun sunny mani gokul vijay mohit rehan soham".split()
 FEMALE = "priya suhani ritu neha pooja simran kavya ishita shreya roopa tanya shruti kavitha rupali".split()
@@ -38,20 +37,29 @@ def _lines():
         return []
 
 
-def _key():
+def _line(var):
+    return re.compile(r"^\s*(?:export\s+)?" + var + r"\s*=\s*(.*?)\s*$")
+
+
+def _key(var=VAR):
     for line in _lines():
-        m = LINE.match(line)
+        m = _line(var).match(line)
         if m and m[1].strip("\"' "):
             return m[1].strip("\"' ")
-    return os.environ.get(VAR, "").strip()
+    return os.environ.get(var, "").strip()
 
 
-def save_key(key):
-    """Put the key in the .env file, or take it out when it is empty. Other lines of the file stay."""
+def check_key(key):
     key = str(key or "").strip().strip("\"'")
     if key and not re.fullmatch(r"[\x21-\x7e]{8,300}", key):
-        raise ValueError("That does not look like an API key. Copy the whole key from Sarvam's page, without spaces.")
-    keep = [x for x in _lines() if not LINE.match(x)] + ([f"{VAR}={key}"] if key else [])
+        raise ValueError("That does not look like an API key. Copy the whole key from the website, without spaces.")
+    return key
+
+
+def save_key(key, var=VAR):
+    """Put the key in the .env file, or take it out when it is empty. Other lines of the file stay. studio/eleven.py keeps its key here too."""
+    key = check_key(key)
+    keep = [x for x in _lines() if not _line(var).match(x)] + ([f"{var}={key}"] if key else [])
     tmp = ENV_FILE + ".tmp"  # .env.* is left out of git too
     with open(tmp, "w", encoding="utf-8") as f:
         f.write("".join(x + "\n" for x in keep))

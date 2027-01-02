@@ -99,7 +99,7 @@ Sound files that exist (use no others): `applause.wav` `boing.wav` `cheer.wav` `
 
 ### Characters
 
-These 36 characters are saved in the app. Pick from this list and write the name exactly. Use someone else only if the user asks for a new character (section 16) or tells you the name of one they already added.
+These 40 characters are saved in the app. Pick from this list and write the name exactly. Use someone else only if the user asks for a new character (section 16) or tells you the name of one they already added.
 
 | Name | Looks like | Good for |
 |---|---|---|
@@ -139,10 +139,14 @@ These 36 characters are saved in the app. Pick from this list and write the name
 | `Kittu` | simple doodle boy, big round glasses, blue cap, green t-shirt with a map, thin arms and legs. Moving face | know-it-all, navigator, nervous friend |
 | `Sharma Aunty` | simple doodle aunty, hair bun with flowers, bindi, round glasses, purple dotted sari, yellow blouse. Moving face | strict but sweet neighbour, landlady, mother, teacher |
 | `Boss` | office boss on a video call: bald man with moustache and red tie, on a phone on a selfie tripod. Moving face | boss or any voice from a phone call |
+| `Dadi Real` | old woman, 2.5D drawn look, grey hair, glasses, green sari, yellow blouse. Moving face | grandmother |
+| `Kallu Real` | thief, 2.5D drawn look, red dotted scarf, black mask, striped shirt. Moving face | thief |
+| `Mallu Real` | thief, 2.5D drawn look, spiky hair, black mask, green striped shirt. Moving face | silly thief |
+| `Inspector Real` | policeman, 2.5D drawn look, khaki uniform, cap, moustache. Moving face | police |
 
 - Give someone another name in the story with `"as"`: `{ "character": "Don", "as": "Chor", "x": 20 }`. Then the script uses **only** the new name: `Chor: run right 1s`.
 - Children (`Meenu`, `Pinky`, `Bunty`, `Golu`, `Chintu`): size 80 to 85. Adults: 100.
-- Voices are chosen by the user in the app. The manifest cannot set a character's voice. The app has natural, Parler, IndicF5, Piper and Sarvam (37 Hindi speakers, online, with the user's own API key) voices to pick from.
+- Voices are chosen by the user in the app. The manifest cannot set a character's voice. The app has natural, Parler, IndicF5, Piper, Sarvam (37 Hindi speakers, online, with the user's own API key) and ElevenLabs (the voices of the user's own account, online, with their own API key) voices to pick from. Tones in brackets work with all of them.
 - For an animal, a ghost, a robot or a monster, make a picture and use it as a prop. It can move, but it cannot speak: let the narrator or a person say what it "says". If it must speak or use its arms and legs, make it a new character (section 16).
 
 ### Props
@@ -288,6 +292,7 @@ A voice that is heard while the scenes play. Nobody has to be in the cast for it
 `narrator` settings, at the top of the manifest:
 - `voice`: `Rohit` or `Aman` (men), `Divya` or `Rani` (women), or `natural`.
   - Only if the user says they use Sarvam voices: `Sarvam Shubh` or `Sarvam Ashutosh` (men), `Sarvam Priya` or `Sarvam Suhani` (women), `Sarvam Varun` (a deep, dramatic man, for suspense). These are online, need the user's own Sarvam API key and cost them credits. Without a key a plain voice speaks instead. Never ask for the key and never write it in the manifest.
+  - Only if the user says they use ElevenLabs and names the voice: `ElevenLabs v3 <voice name>` or `ElevenLabs v2 <voice name>`, such as `ElevenLabs v3 Alice`. v3 acts the tones itself, v2 is steadier; without a number it is v2. Write tones as usual, in brackets like `(gusse mein)`: the app turns them into v3's audio tags. Never write tags like `[angry]` in a line. Do not guess a name: the voices are those of the user's account and popular Hindi ones of ElevenLabs' Voice Library, such as `ElevenLabs Viraj - Energetic, Clear Narrator`. Library voices need a paid ElevenLabs plan: on the free plan a plain voice speaks instead. The same rules about the key, the cost and the plain voice apply.
 - `speaks`: how the voice sounds in general, such as `"shaant awaaz"` or `"khush, tez"`.
 - `captions`: `false` hides the words at the bottom.
 
@@ -351,7 +356,7 @@ If you cannot run Python, go through the rules by hand with the same care.
 # build_zip.py: checks manifest.json, then makes the zip. Run: python build_zip.py story-name.zip [names of new characters]
 import json, os, re, sys, zipfile
 
-CHARS = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila|Gappu|Montu|Rinki|Zoya|Kittu|Sharma Aunty|Boss""".lower().split("|") + [x.lower() for x in sys.argv[2:]]
+CHARS = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila|Gappu|Montu|Rinki|Zoya|Kittu|Sharma Aunty|Boss|Dadi Real|Kallu Real|Mallu Real|Inspector Real""".lower().split("|") + [x.lower() for x in sys.argv[2:]]
 C3D = {}  # 3D stories only, section 17
 BUILTIN = "bike cycle car ball circle box star".split()
 TRANS = "none fade black white zoom zoomout slide slideup wipe circle".split()
@@ -833,7 +838,7 @@ Save as `check_character.py` next to the folder. Run `python check_character.py 
 import json, math, os, re, sys, zipfile
 from PIL import Image
 
-TAKEN = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila|Gappu|Montu|Rinki|Zoya|Kittu|Sharma Aunty|Boss
+TAKEN = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila|Gappu|Montu|Rinki|Zoya|Kittu|Sharma Aunty|Boss|Dadi Real|Kallu Real|Mallu Real|Inspector Real
 |Bike|Cycle|Car|Ball|Circle|Box|Star|Narrator|Sutradhar|Voiceover|Voice Over|Camera|FX""".replace("\n", "").lower().split("|")
 WORDS = """left right upper lower l r lft rgt lt rt head face eyes mouth body torso chest trunk arm arms upperarm bicep biceps forearm lowerarm hand hands palm fist
 leg legs thigh thighs upperleg shin shins calf lowerleg foot feet shoe shoes""".split()
