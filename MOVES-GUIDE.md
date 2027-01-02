@@ -108,6 +108,9 @@ Ravi: look down 1s
 | tense | `Ravi: tense 1.5s` |
 | shiver | `Ravi: shiver 1.5s` |
 | snore | `Ravi: snore 3s` (Zzz ke saath) |
+| fingers (sirf 2.5D characters) | `Bapi: fingers fist 2s`, `Bapi: fingers count 3 2s`, `Bapi: fingers left point 1s` |
+
+**fingers** ke shabd: `open`, `flat`, `fist`, `point`, `thumb`, `hold`, `wiggle`, `relax`, aur `count 1` se `count 5` (haath khud upar uthta hai). `left` ya `right` likho to sirf wahi haath. Ravi jaise purane characters ki ungliyan alag nahi hoti, isliye unpar `count` se sirf haath uthta hai.
 
 Ye moves Ravi, Meera aur **chalte chehre wale characters** par poore dikhte hain. App ke saare purane characters
 (Arjun, Dadi, Golu, Tenali, Urmila aur baaki, kul 27) aur Gappu ka chehra ab chalta hai. Unka normal chehra pehle jaisa hi hai.
@@ -129,7 +132,7 @@ blink/smile/frown jaise moves nahi dikhte. Tilt, shrug, laugh, haath-pair wale m
 - Example: `stories/gappu-ka-note.zip` ("Gappu ka note", 9:16, 3 scenes). Isme naya character Gappu, do detailed backgrounds (`Bazaar Gali`, `Samosa Dukaan`), saare chehre aur camera zoom hain. Pictures banane ke niyam: `AI-STORY-GUIDE.md` section 16, "The face pictures".
 - Bada example: `stories/bangalore-ka-signal.zip` ("Bangalore ka Signal", 9:16, 8 scenes, sirf narrator). Isme chaar naye chalte chehre wale dost hain: `Montu` (hamesha bhookha), `Rinki` (plan wali), `Zoya` (camera wali), `Kittu` (map wala). Saath mein Bangalore ke 4 backgrounds, taxi, signal, ghongha, dosa aur chhata.
 - Naye saal ki story: `stories/naye-saal-ka-countdown.zip` ("Naye Saal ka Countdown", 9:16, 11 scenes, lagbhag 70 second, characters ki apni awaaz). Wahi chaar dost, aur do naye: `Sharma Aunty` (padosan, chappal wali) aur `Boss` (phone ki video call par, takla, moochh wala). Import ke baad in dono ki awaaz Audio tab mein chuno.
-- `stories/naye-saal-layers.zip`: usi story ke backgrounds alag-alag parat mein (aasmaan, door ki building, deewar, lights). Ye story nahi hai, import mat karo. Video editor mein parallax banane ke liye hai. App abhi background ko ek hi picture ki tarah dikhata hai.
+- `stories/naye-saal-layers.zip`: usi story ke backgrounds alag-alag parat mein (aasmaan, door ki building, deewar, lights). Ye story nahi hai, import mat karo. Video editor mein parallax banane ke liye hai. App mein hi parallax chahiye to parat ko manifest ke `background_layers` mein do (section 11).
 - Tip: haath mein cheez pakdani ho to `Ravi: pose sR=2.5 eR=0.3 0.1s` (haath upar) lagao, aur cheez ki picture lambi banao: cheez upar, neeche khaali transparent jagah. Andhera dikhana ho to poore stage jitni, aadhi-transparent kaali picture prop banakar x 100 par rakho.
 - Tip: jo zyada right mein khada hai wo aage dikhta hai. Isliye overtake karne wali cheez ka x thoda bada rakho (taxi 20, ghongha 22). Cheez ko sir ke upar tairana ho to picture lambi banao aur neeche khaali transparent jagah chhodo (jaise chhata).
 
@@ -147,6 +150,7 @@ blink/smile/frown jaise moves nahi dikhte. Tilt, shrug, laugh, haath-pair wale m
 | ride | `Ravi: ride Bike` (bike, cycle, car). Car mein pehla banda aage ki khidki mein, doosra peeche ki khidki mein dikhta hai |
 | get off | `Ravi: get off` |
 | drive / roll | prop ke liye, jaise `Ball: roll right 2s` |
+| hide / show | `Rath: hide`, `Rath: show`. Turant gayab ya haazir, character par bhi chalta hai. Baad mein aane wale ke liye scene ki pehli line `Naam: hide` likho |
 
 Note (Car): car mein baithne par sirf chehra aur kandhe khidki mein dikhte hain, pair bahar nahi nikalte. Car mein 2 khidkiyan hain, to ek car mein 2 hi log baithao:
 pehle jiski `ride Car` line aaye wo aage, doosra peeche. Teesra banda aage wale ke upar aa jayega, use `Cycle` ya `Bike` do. Ek picture wale character bhi car mein baith sakte hain.
@@ -185,6 +189,34 @@ Baad mein jode gaye: Tenali, Raja Krishnadev, Sharda, Kallu, Mallu, Lakshman. Po
 Bachche (Meenu, Bunty, Golu, Pinky, Chintu) ke liye cast mein Size 80-85% rakho, bade 100%.
 Har character ka "Look" Edit mein: 3D shading (default) ya Flat.
 
+### 2.5D character: Bapi
+
+Bapi (Odisha ke gaon ka 10 saal ka ladka) pehla **2.5D character** hai. Ye 2D Studio mein chalta hai, 3D model nahi hai: 30 paint ki hui layers (baal, chehra, aankh ki putli, naak, gamucha, aasteen, hatheli...) apni-apni gehrai se hilti hain, naram roshni aur parchhai ke saath.
+- **Jodna:** project kholo > Characters & backgrounds > "Import a zip" > `stories/bapi-character.zip`. Phir Edit > Voice mein awaaz chuno. "Import manifest" button se bhi chalega: story ki jagah sirf character wali zip ho to app character hi jodta hai (dashboard par ho to naya project bana kar). Naye version ke baad pehli baar page reload karo (Ctrl+R).
+- **Apne aap hota hai:** saans, palak jhapakna, nazar ghoomna, sir aur ungliyon ka halka hilna, bolte waqt haath ke ishaare, gamucha ka jhoolna. Script mein kuch likhna nahi padta.
+- **Moves:** baaki characters wale saare moves, poses aur tone chalte hain. Haath move ke hisaab se khud badalta hai (wave = khula, point = ek ungli, thumbs up = angutha, angry = mutthi). Ungliyan khud chalani ho to `fingers` (section 4).
+- **Size:** purane characters ke saath 70-75% rakho. Rath Ka Pahiya ke 2.5D dost (neeche) sab ek hi size par rakho. Close-up mein bhi saaf rehta hai.
+- Iski pictures Edit mein ek-ek karke nahi badalti. Layers code se banti hain: `.venv/Scripts/python tools/paint25.py bapi` (`torch` aur `scipy` chahiye). Jodne aur hilane wala code `web/3d/rig25.js` mein hai.
+
+### Rath Ka Pahiya: paanch aur 2.5D characters
+
+Bapi jaisi hi paint ki hui layers, apni saans, palak, ungliyan aur aankhein:
+
+| Naam | Kaun |
+|---|---|
+| `Meena` | 9 saal ki samajhdar ladki, do chotiyan, teal frock |
+| `Chhotu` | 6 saal ka bhookha chhota bhai, dhaari wali t-shirt |
+| `Dadi Maa` | dadi, chashma, Odisha wali saree. App mein purani `Dadi` pehle se hai, isliye naam alag hai |
+| `Sarpanch Babu` | pagdi aur moochh wale sarpanch |
+| `Laxmi` | Dadi ki bakri, gale mein ghanti |
+
+- **Sabka size ek jaisa rakho** (story mein 84). Asli lambai picture mein hi hai: Chhotu sabse chhota, Sarpanch sabse lamba.
+- Chaaron named pose chalte hain: `hands up`, `namaste`, `arms open`, `thinking` (Laxmi ke nahi). Bapi ke liye purani zip import ki thi to naya `bapi-character.zip` dobara import karo, tab uske pose bhi aa jaayenge.
+- **Laxmi:** walk, run, jump, nod, turn chalte hain. `look down` = khaati aur chabaati hai, `talk` = muh kholti hai (saath mein `bleat.wav`), `sit` = let jaati hai. Haath wale moves uspar kuch nahi karte.
+- Lambi saree aur frock mein `sit` aur `bow` utne achhe nahi dikhte.
+- Inhe badalna ho: `.venv/Scripts/python tools/paint25_village.py meena chhotu dadi sarpanch laxmi`. Kisi character ki lambai, sir, haath ka size json ke `"rig"` mein hota hai, bakri ke liye `"body": "goat"`.
+- **Story:** `stories/rath-ka-pahiya.zip` ("Rath Ka Pahiya", 16:9, 10 scenes, lagbhag 5 minute 40 second, narrator aur dialogue). Chhe characters isi zip mein hain. Import ke baad har character ki awaaz Edit > Voice mein chuno, warna sab ek hi awaaz mein bolenge. Kahani badalni ho to `tools/story_rath.py`.
+
 **Naya character jodna:** ek zip chahiye jismein ek folder ho, 8 pictures (head, body, upperarm, forearm, hand, thigh, shin, foot) aur ek `naam.json` (joints aur poses). Chehra hilana ho to aankh aur muh ki alag pictures bhi (section 4). Pictures PNG, transparent background. File naam jaise `robo_head.png`, usi se character ka naam `Robo` banta hai. Poore niyam, sizes, joints aur Robo ka example `AI-STORY-GUIDE.md` ke section 16 mein hain.
 - Import: project kholo > Characters & backgrounds > "Import a zip". Phir Edit > Voice mein awaaz chuno (shuru mein natural Hindi voice hoti hai, json se voice nahi lagti).
 - **Naam naya rakho.** Pehle se maujood naam doge to us character ki pictures badal jaayengi.
@@ -192,6 +224,17 @@ Har character ka "Look" Edit mein: 3D shading (default) ya Flat.
 ## 11. Backgrounds (built in)
 
 Park, Night city. Apne background Characters & backgrounds mein upload kar sakte ho.
+
+**Gehrai wala background (2.5D parallax):** ek jagah ki teen picture: door ka hissa, beech ka (ghar, ped, zameen) aur saamne ka (kinare ke patte). Camera zoom ya pan kare to door wala kam hilta hai aur saamne wala zyada, aur patte logon ke aage aate hain. Manifest mein:
+
+```json
+"background": "images/aangan.webp",
+"background_layers": [ { "image": "images/aangan_mid.webp", "depth": 0.8 }, { "image": "images/aangan_front.webp", "depth": 1.5 } ]
+```
+
+- `depth` 1 = jahan log khade hain, 1 se kam = door, 1 se zyada = logon ke aage. Door wali picture 0.4 par hai, badalna ho to `"background_depth"`.
+- Abhi ye sirf manifest se judta hai, upload button se nahi. Purane ek-picture wale background bilkul pehle jaise hain.
+- Rath Ka Pahiya ke chhe background: aangan (jhoti chita), Bapi ka ghar raat mein, dhaan ke khet, talaab, mandir chowk (pattachitra), Rath Yatra road. Banane wala code: `tools/paint25_places.py`, saamaan (rath, pahiye...): `tools/paint25_props.py`.
 
 ## 12. Normal kahani ko script mein badalne ka tarika
 
@@ -369,10 +412,11 @@ Awaaz jaanchne ke liye: `stories/awaaz-test.zip` (1 scene, 7 chhoti-badi lines, 
 | cast: as | Script mein alag naam chahiye to (zaroori nahi) |
 | cast: x | Jagah: 1 (left) se 100 (right). Na likho to khaali jagah |
 | cast: size | 20 se 300. Na likho to 100 |
-| cast: image, type, rolls | Apna prop: `"image": "thela.png"`, `"type": "prop"` ya `"vehicle"`, gol cheez ke liye `"rolls": true` |
+| cast: image, type, rolls | Apna prop: `"image": "thela.png"`, `"type": "prop"` ya `"vehicle"`, gol cheez ke liye `"rolls": true`, neeche parchhai na chahiye (rassi, zameen ke nishaan) to `"shadow": false` |
+| background_layers | Zaroori nahi. Gehrai wala background, section 11 |
 | script | Lines ki list, isi guide ke rules se. Har item seedhi line hai, ya `{ "line": ..., "tone": ..., "voice_text": ... }` (neeche dekho) |
 | script: tone | Line kaise bolni hai, jaise `"excited"`. Zaroori nahi (neeche dekho) |
-| sounds | time (second), file, volume. File pehle se app mein honi chahiye |
+| sounds | time (second), file, volume. File pehle se app mein honi chahiye. Nayi gaon wali sounds: `goat_bell`, `temple_bell`, `bleat`, `hammer`, `munch`, `dhol`, `conch` (sab `.wav`) |
 | say_like | Zaroori nahi. Bolne ka tarika: `{ "likhi line": "jaise bolna hai" }` |
 
 **Narrator (poori video par ek awaaz), zaroori nahi:**
