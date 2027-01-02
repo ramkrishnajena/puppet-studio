@@ -198,6 +198,7 @@ Agar custom voice setup nahi hua ya fail ho jaye, character apne aap normal Hind
 Ye sab code se banaye gaye hain, isliye videos mein free use kar sakte ho:
 - **Common:** clap, jump, boing, steps, knock, pop, whoosh, punch, ding, tada, click, splash, laugh
 - **Gaon aur mela:** goat_bell, temple_bell, bleat, hammer, munch, dhol, conch
+- **Hook aur suspense:** hook, sting, riser, heartbeat, thunder, scratch
 - **New Year:** firecracker, rocket, fireworks, cheer, applause, party_horn, countdown
 
 Apni sounds Audio tab se upload karo, wo `data/sounds` mein jati hain.

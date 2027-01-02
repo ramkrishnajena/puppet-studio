@@ -413,6 +413,11 @@ Awaaz jaanchne ke liye: `stories/awaaz-test.zip` (1 scene, 7 chhoti-badi lines, 
   "puppet_studio_manifest": 1,
   "name": "Dadi ki dawai",
   "aspect": "16:9",
+  "narrator": { "voice": "Rohit", "speaks": "shaant awaaz" },
+  "voices": {
+    "Dadi": { "voice": "Rani", "speaks": "buzurg aurat, dheere bolti hai" },
+    "Beta": { "voice": "Aman", "speaks": "jawan, pareshan" }
+  },
   "scenes": [
     {
       "name": "Dadi beemar hai",
@@ -427,9 +432,10 @@ Awaaz jaanchne ke liye: `stories/awaaz-test.zip` (1 scene, 7 chhoti-badi lines, 
       "script": [
         "Dadi: say Arre beta, sar dard kar raha hai. 3s",
         "+Dadi: sad 3s",
-        "Beta: run right 1.5s"
+        { "line": "Beta: run right 1.5s", "sound": { "file": "sting.wav", "volume": 0.6 } },
+        "Beta: say Dadi! Kya hua? 2s"
       ],
-      "sounds": [ { "time": 2, "file": "ding.wav", "volume": 0.6 } ]
+      "sounds": [ { "time": 0, "file": "hook.wav", "volume": 0.7 } ]
     }
   ]
 }
@@ -450,8 +456,46 @@ Awaaz jaanchne ke liye: `stories/awaaz-test.zip` (1 scene, 7 chhoti-badi lines, 
 | background_layers | Zaroori nahi. Gehrai wala background, section 11 |
 | script | Lines ki list, isi guide ke rules se. Har item seedhi line hai, ya `{ "line": ..., "tone": ..., "voice_text": ... }` (neeche dekho) |
 | script: tone | Line kaise bolni hai, jaise `"excited"`. Zaroori nahi (neeche dekho) |
-| sounds | time (second), file, volume. File pehle se app mein honi chahiye. Nayi gaon wali sounds: `goat_bell`, `temple_bell`, `bleat`, `hammer`, `munch`, `dhol`, `conch` (sab `.wav`) |
+| voices | Har bolne wale ki awaaz, sirf isi story ke liye (neeche dekho) |
+| sounds | time (scene shuru hone ke kitne second baad), file, volume. File pehle se app mein honi chahiye. Hook aur suspense ki sounds neeche hain. Gaon wali sounds: `goat_bell`, `temple_bell`, `bleat`, `hammer`, `munch`, `dhol`, `conch` (sab `.wav`) |
+| script: sound | Us line ke shuru hote hi bajne wali sound: `"sound": "sting.wav"` (neeche dekho) |
 | say_like | Zaroori nahi. Bolne ka tarika: `{ "likhi line": "jaise bolna hai" }` |
+
+**Sound effects: har story mein**
+
+- Pehle second mein hook: `{ "time": 0, "file": "hook.wav", "volume": 0.7 }` pehle scene ke `sounds` mein.
+- Suspense, khulasa ya twist par sting, seedha us line par: `{ "line": "Don: surprised 1.2s", "sound": "sting.wav" }`. Awaaz kam-zyada ya thodi der se: `"sound": { "file": "sting.wav", "volume": 0.6, "after": 0.5 }`. Ek line par do sounds ho to list `[ ... ]`.
+- Prepare audio ke baad lines lambi-chhoti hoti hain. Sound apni line ke saath khisak jaati hai, apne moment par hi rehti hai.
+- Time baad mein badalna ho: Audio tab > us scene ka "Sound effects".
+
+| Nayi sound | Kab |
+|---|---|
+| `hook.wav` | Video ka pehla second: hawa aur dhamaka |
+| `sting.wav` | "Dun dun dunn", jhatka, khulasa |
+| `riser.wav` | Kuch hone se pehle badhta tanaav (2.4s), phir ekdum chup |
+| `heartbeat.wav` | Darr, intezaar |
+| `thunder.wav` | Raat, khatra, villain ki entry |
+| `scratch.wav` | "Ruko, kya?!" wala mazaak |
+
+Ye bhi code se bani hain (`tools/make_sounds.py`), monetized video mein free.
+
+**Har character ki awaaz (`voices`): har story mein**
+
+```json
+"voices": {
+  "Dadi": { "voice": "Rani", "speaks": "buzurg aurat, dheere bolti hai" },
+  "Chor": "Sarvam Varun",
+  "Kittu": "own"
+}
+```
+
+- Naam wahi jo script mein hai (`as` wala). Narrator ki awaaz `narrator` mein.
+- **Sirf is story ke scenes mein lagti hai.** Character ki apni awaaz, library aur purane projects nahi badalte. Purane project mein import karo to sirf naye scenes mein lagti hai, narrator ki bhi.
+- Kya likh sakte ho: `Rohit`, `Aman`, `Divya`, `Rani` (`speaks` inhi chaar mein chalta hai), `natural`, `hi_IN-rohan-medium`, `Sarvam <naam>`, `ElevenLabs v3 <naam>`, `My voice: <naam>`. `own` = character ki apni awaaz.
+- Awaaz na mile to character apni awaaz mein bolta hai, aur "Please check" mein likha aata hai. Key ya setup baaki ho to wo bhi.
+- Badalna ho: Audio tab > Voice > **"Voices of imported stories"**. Wahin "Use own voice" se story wali awaaz hatao.
+- Kisi ek scene mein alag awaaz: us scene ke cast mein `"voice"`.
+- "Export manifest" sabki awaaz `voices` mein likhta hai.
 
 **Narrator (poori video par ek awaaz), zaroori nahi:**
 
@@ -557,7 +601,7 @@ Tone har voice mein sunai deta hai: model bhaav ke saath bolta hai, phir app cli
 - Example: `stories/hindi-awaaz-test.zip` (1 scene, 7 lines, sab mein `voice_text` aur bhaav, jaise `Golu (khush): say Namaste Meera! 2s`; Golu, Meera aur Rahul).
 
 - Sirf `scenes` zaroori hai. Script mein likha saved character cast mein na ho to khud jud jaata hai.
-- Characters sirf naam se jaate hain, unki pictures aur awaaz manifest mein nahi hoti. Doosre computer par wo characters pehle se saved hone chahiye.
+- Characters sirf naam se jaate hain, unki pictures manifest mein nahi hoti. Doosre computer par wo characters pehle se saved hone chahiye. `My voice` wali awaaz bhi usi computer par chalti hai jahan record hui.
 - Kuch na mile (image, character, sound) to baaki story phir bhi banti hai, aur "Please check" list mein dikhta hai.
 
 ## 15. Git mein kya nahi jaata
@@ -570,7 +614,7 @@ Koi file git se hatani ho to use sirf git ki list se hatao (`git rm --cached`) a
 
 ## 16. Kisi bhi AI se ready zip banwana (`AI-STORY-GUIDE.md`)
 
-`AI-STORY-GUIDE.md` mein AI ke liye sab kuch hai: manifest ka format, saare characters, moves, tone, Hindi `voice_text`, narrator, transitions, sounds, images ke niyam, ek poora example, aur ek chhota program jo galtiyan pakadta hai aur zip banata hai.
+`AI-STORY-GUIDE.md` mein AI ke liye sab kuch hai (ab har story mein hook aur suspense sounds aur har character ki awaaz bhi): manifest ka format, saare characters, moves, tone, Hindi `voice_text`, narrator, transitions, sounds, images ke niyam, ek poora example, aur ek chhota program jo galtiyan pakadta hai aur zip banata hai.
 
 1. AI ki chat mein `AI-STORY-GUIDE.md` attach karo.
 2. Likho, jaise: `Is file ke hisaab se ek 45 second ki funny story banao: Golu aur gayab laddoo. 9:16. Mujhe ready zip do.` Narrator chahiye to likho: `sirf narrator ki awaaz mein`.

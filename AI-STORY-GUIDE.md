@@ -41,7 +41,7 @@ story-name.zip
 - File names: small letters, digits and hyphens. No spaces. Every picture needs its own file name.
 - In the manifest write the path inside the zip: `"images/rasoi.png"`.
 - manifest.json is plain UTF-8 JSON: double quotes, no comments, no comma after the last item. Under 2 MB.
-- No sounds, voices, fonts or videos in the zip. The app ignores them.
+- No sound files, voice recordings, fonts or videos in the zip: the app ignores them. The manifest **names** the sounds and voices, and the app already has them.
 
 ## 3. manifest.json
 
@@ -52,6 +52,9 @@ story-name.zip
   "aspect": "9:16",
   "voice_mode": "characters",
   "narrator": { "voice": "Rohit", "speaks": "shaant awaaz", "captions": true },
+  "voices": {
+    "Dadi": { "voice": "Rani", "speaks": "buzurg aurat, dheere bolti hai" }
+  },
   "scenes": [
     {
       "name": "Scene ka naam",
@@ -60,10 +63,10 @@ story-name.zip
       "transition_seconds": 0.6,
       "cast": [ { "character": "Dadi", "as": "Dadi", "x": 25, "size": 100 } ],
       "script": [
-        "Dadi: wave right 1.5s",
-        { "line": "Dadi: say Namaste bachcho! 2s", "tone": "happy", "voice_text": "नमस्ते बच्चो!" }
+        { "line": "Dadi: surprised 1.2s", "sound": { "file": "sting.wav", "volume": 0.6 } },
+        { "line": "Dadi: say Mera laddoo kahan gaya? 2.5s", "tone": "surprised", "voice_text": "मेरा लड्डू कहाँ गया?" }
       ],
-      "sounds": [ { "time": 0.5, "file": "ding.wav", "volume": 0.5 } ]
+      "sounds": [ { "time": 0, "file": "hook.wav", "volume": 0.7 } ]
     }
   ]
 }
@@ -75,7 +78,8 @@ story-name.zip
 | `name` | yes | project name, up to 80 letters |
 | `aspect` | yes | `"9:16"` (Shorts, Reels) or `"16:9"` (normal YouTube). Nothing else |
 | `voice_mode` | no | `"characters"` (default) or `"narrator"` (section 9) |
-| `narrator` | only with narration | section 9 |
+| `narrator` | with `Narrator:` lines | the narrator's voice, section 9 |
+| `voices` | **yes** | the voice of every character who speaks (section 4, Voices) |
 | `scenes` | yes | list of scenes, played in order (up to 200) |
 
 Each scene:
@@ -90,11 +94,34 @@ Each scene:
 | `cast` | who and what is on the stage (section 4) |
 | `script` | list of lines, in order (sections 5 to 8) |
 | `narration` | optional, section 9 |
-| `sounds` | optional. `time` = seconds from the start of this scene, `volume` 0 to 3 (0.4 to 0.7 is good) |
+| `sounds` | sounds at a fixed time: `time` = seconds from the start of this scene, `volume` 0 to 3 (0.4 to 0.7 is good). See Sounds below |
 
 Transitions: `fade` or `black` when time passes, `white` for a shock or a morning, `wipe` or `slide` for a new place, `circle` or `zoom` for comedy.
 
-Sound files that exist (use no others): `applause.wav` `boing.wav` `cheer.wav` `clap.wav` `click.wav` `countdown.wav` `ding.wav` `firecracker.wav` `fireworks.wav` `jump.wav` `knock.wav` `laugh.wav` `party_horn.wav` `pop.wav` `punch.wav` `rocket.wav` `splash.wav` `steps.wav` `tada.wav` `whoosh.wav` `goat_bell.wav` `temple_bell.wav` `bleat.wav` (a goat) `hammer.wav` `munch.wav` (chewing) `dhol.wav` `conch.wav` (shankh). Most are 0.1 to 1.5 s. The long ones, 2 to 4 s: applause, cheer, countdown, firecracker, fireworks, rocket, temple_bell, conch, dhol.
+### Sounds: in every story
+
+1. **A hook sound in the first second of the first scene.** `{ "time": 0, "file": "hook.wav", "volume": 0.7 }`, or another sound that fits the first picture: `thunder.wav`, `knock.wav`, `scratch.wav`, `punch.wav`.
+2. **A sting at every suspense moment, reveal and twist.** At least one in the story.
+3. Small sounds for what is seen: a knock, steps, a splash, a pop. One to three in a scene. Never let a sound cover important words.
+
+Two ways to give the time:
+
+- **On a script line (best for stings):** `{ "line": "Don: surprised 1.2s", "sound": "sting.wav" }`. The sound starts exactly when the line starts. With more: `"sound": { "file": "sting.wav", "volume": 0.6, "after": 0.5 }`, where `after` = seconds after the line starts. A list gives several sounds. It works on every line: moves, `say`, `Narrator`, `Camera`, `FX`.
+- **At a time in the scene:** the scene's `sounds` list. Good for the hook at 0.
+
+Spoken lines get longer or shorter when the voices are made. The app then moves each sound together with the line it belongs to, so a sting stays on its moment.
+
+| Moment | Sound |
+|---|---|
+| first second of the video | `hook.wav` (rush of air and a hit, 1.5 s) |
+| shock, reveal, "dun dun dunn" | `sting.wav` (2.4 s, the last hit comes after 0.7 s) |
+| tension before something happens | `riser.wav` (2.4 s, it stops dead: let the surprise come right then), `heartbeat.wav` (3 s, four beats) |
+| night, danger, a villain arrives | `thunder.wav` (3 s), then `knock.wav` or `steps.wav` |
+| "wait, what?", a joke that stops everything | `scratch.wav` (0.3 s) |
+| comedy | `boing.wav`, `pop.wav`, `laugh.wav` |
+| success, happy end | `tada.wav`, `cheer.wav`, `applause.wav`, `dhol.wav` |
+
+Sound files that exist (use no others): `hook.wav` `sting.wav` `riser.wav` `heartbeat.wav` `thunder.wav` `scratch.wav` `applause.wav` `boing.wav` `cheer.wav` `clap.wav` `click.wav` `countdown.wav` `ding.wav` `firecracker.wav` `fireworks.wav` `jump.wav` `knock.wav` `laugh.wav` `party_horn.wav` `pop.wav` `punch.wav` `rocket.wav` `splash.wav` `steps.wav` `tada.wav` `whoosh.wav` `goat_bell.wav` `temple_bell.wav` `bleat.wav` (a goat) `hammer.wav` `munch.wav` (chewing) `dhol.wav` `conch.wav` (shankh). Most are 0.1 to 1.5 s. The long ones, 2 to 4 s: sting, riser, heartbeat, thunder, applause, cheer, countdown, firecracker, fireworks, rocket, temple_bell, conch, dhol.
 
 ## 4. The cast
 
@@ -156,8 +183,39 @@ These 49 characters are saved in the app. Pick from this list and write the name
 
 - Give someone another name in the story with `"as"`: `{ "character": "Don", "as": "Chor", "x": 20 }`. Then the script uses **only** the new name: `Chor: run right 1s`.
 - Children (`Meenu`, `Pinky`, `Bunty`, `Golu`, `Chintu`): size 80 to 85. Adults: 100.
-- Voices are chosen by the user in the app. The manifest cannot set a character's voice. The app has natural, Parler, IndicF5, Piper, Sarvam (37 Hindi speakers, online, with the user's own API key) and ElevenLabs (the voices of the user's own account, online, with their own API key) voices to pick from. Tones in brackets work with all of them.
 - For an animal, a ghost, a robot or a monster, make a picture and use it as a prop. It can move, but it cannot speak: let the narrator or a person say what it "says". If it must speak or use its arms and legs, make it a new character (section 16).
+
+### Voices: for every character who speaks
+
+`voices`, at the top of the manifest, gives each role its voice. The name is the one the script uses (the `as` name, if there is one):
+
+```json
+"voices": {
+  "Dadi": { "voice": "Rani", "speaks": "buzurg aurat, dheere bolti hai" },
+  "Chor": { "voice": "Aman", "speaks": "bhaari awaaz, dheere" },
+  "Golu": { "voice": "Divya", "speaks": "bachcha, patli awaaz, tez" }
+}
+```
+
+- These voices are used **only in this story**. The characters keep the voices the user gave them everywhere else.
+- **Every role with a `say` line needs an entry.** Two people who talk to each other need voices that sound different: another name, or at least a very different `speaks`. The narrator has an own voice too, in `narrator` (section 9).
+- Free voices, on the user's computer. Use these if the user says nothing: `Rohit`, `Aman` (men), `Divya`, `Rani` (women). `speaks` changes how they sound. Words it knows: age `buzurg` `jawan` `bachcha`, speed `dheere` `bahut dheere` `tez`, voice `bhaari` `patli` `dheemi awaaz` `tez awaaz`, mood `khush` `udaas` `gussa` `dara hua` `josh` `pyaar se` `shaant`. It works only with these four.
+- Also free: `natural` (one good Hindi voice), and the simple `hi_IN-rohan-medium`, `hi_IN-pratham-medium` (men), `hi_IN-priyamvada-medium` (woman).
+- `"own"`: the voice the user already gave this character in the app. Use it when the user says so, for example `"Kittu": "own"`.
+- A voice the user recorded: its name in the app, such as `"My voice: Kittu"`. Only if the user tells you the name.
+- Only if the user says they use **Sarvam** (online, their own key and credits): `Sarvam <name>`. Men: Shubh, Ashutosh, Aditya, Rahul, Rohan, Amit, Dev, Ratan, Varun (deep, dramatic), Manan, Sumit, Kabir, Aayan, Advait, Anand, Tarun, Sunny, Mani, Gokul, Vijay, Mohit, Rehan, Soham. Women: Priya, Suhani, Ritu, Neha, Pooja, Simran, Kavya, Ishita, Shreya, Roopa, Tanya, Shruti, Kavitha, Rupali. So `"Don": "Sarvam Varun"`.
+- Only if the user says they use **ElevenLabs** and names the voice: `ElevenLabs v3 <voice name>` (section 9).
+- A short form without `speaks`: `"Ravi": "Rohit"`. If one role must sound different in one scene only, write `"voice"` in that scene's cast entry.
+
+| Role | Voice | `speaks` |
+|---|---|---|
+| hero, young man | `Rohit` | `jawan, khush` |
+| father, shopkeeper, teacher | `Aman` | `shaant awaaz` |
+| old man | `Aman` | `buzurg, dheere bolta hai` |
+| villain, police | `Aman` | `bhaari awaaz, dheere` |
+| heroine, mother | `Divya` | `jawan, pyaar se` |
+| grandmother | `Rani` | `buzurg aurat, dheere bolti hai` |
+| child | `Divya` or `Rani` | `bachcha, patli awaaz, tez` |
 
 ### Props
 
@@ -302,7 +360,7 @@ A voice that is heard while the scenes play. Nobody has to be in the cast for it
 
 | `voice_mode` | What happens |
 |---|---|
-| `"characters"` | characters speak their `say` lines in their own voices. `Narrator:` lines may be mixed in |
+| `"characters"` | characters speak their `say` lines, each in the voice of `voices` (section 4). `Narrator:` lines may be mixed in |
 | `"narrator"` | **only** the narrator is heard. Characters just act. Do not write `say` lines: they would be silent bubbles |
 
 `narrator` settings, at the top of the manifest:
@@ -352,6 +410,7 @@ Make them yourself: with Python and Pillow (the safest: exact size and real tran
 ## 11. Writing a good story
 
 - Hook (first 3 s), problem, it gets worse, twist, last line. Shorts: under 60 s.
+- Sound tells the story too: the hook sound at the start, a sting where the viewer should hold their breath (section 3).
 - One clear idea. Two or three characters who want different things.
 - Simple spoken Hinglish, the way people talk at home.
 - End with a question to the viewers: `Aap hote to kya karte? Comment mein likho!`
@@ -372,6 +431,10 @@ Make them yourself: with Python and Pillow (the safest: exact size and real tran
 | script says `Don:` after `"as": "Chor"` | `Chor:` |
 | `"aspect": "1:1"` | `"9:16"` or `"16:9"` |
 | a picture named in the manifest but not in the zip | every picture in the zip |
+| a character speaks but is not in `voices` | an entry for every speaker |
+| `"voices": { "Don": ... }` after `"as": "Chor"` | `"Chor": ...` |
+| `"voice": "old woman"` | a voice that exists: `"Rani"`, and the rest in `speaks` |
+| no sound at the start, or `suspense.mp3` | `hook.wav` in the first second, and only files of the list |
 
 ## 13. Check and build the zip
 
@@ -392,7 +455,8 @@ CHARS = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma 
 C3D = {}  # 3D stories only, section 17
 BUILTIN = "bike cycle car ball circle box star".split()
 TRANS = "none fade black white zoom zoomout slide slideup wipe circle".split()
-SOUNDS = "applause boing cheer clap click countdown ding firecracker fireworks jump knock laugh party_horn pop punch rocket splash steps tada whoosh goat_bell temple_bell bleat hammer munch dhol conch".split()
+SOUNDS = "hook sting riser heartbeat thunder scratch applause boing cheer clap click countdown ding firecracker fireworks jump knock laugh party_horn pop punch rocket splash steps tada whoosh goat_bell temple_bell bleat hammer munch dhol conch".split()
+VOICE = r"(own|natural|rohit|aman|divya|rani|hi_in-(rohan|pratham|priyamvada)-medium|sarvam [a-z]+|eleven ?labs (v[23] )?\S.*|my voice: \S.*)$"
 NARR = ("narrator", "sutradhar", "voiceover", "voice over")
 LR, POSES = ("left", "right"), ("hands up", "namaste", "arms open", "thinking")
 # move: (default seconds, allowed first word or None)
@@ -424,6 +488,25 @@ pics, total, narrator_only = set(), 0, m.get("voice_mode") == "narrator"
 if m.get("aspect") not in ("9:16", "16:9"): bad.append('aspect must be "9:16" or "16:9"')
 if m.get("voice_mode", "characters") not in ("characters", "narrator"): bad.append("voice_mode must be characters or narrator")
 
+def voice(v, who):
+    name = v if isinstance(v, str) else v.get("voice") if isinstance(v, dict) else None
+    if not name or not isinstance(name, str): bad.append(f"voices: {who} needs a voice, like \"Rohit\" or {{ \"voice\": \"Rani\", \"speaks\": \"buzurg aurat\" }}")
+    elif not re.match(VOICE, low(name)): bad.append(f"voices: {who}: there is no voice called {name}")
+    elif isinstance(v, dict) and v.get("speaks") and low(name) not in ("rohit", "aman", "divya", "rani"): warn.append(f"voices: {who}: speaks works only with Rohit, Aman, Divya and Rani")
+    return (low(name), low(v.get("speaks")) if isinstance(v, dict) else "")
+
+VOICES = {low(k): voice(v, k) for k, v in m.get("voices", {}).items()}
+speakers, hook, stings = set(), False, 0
+if m.get("narrator"): voice(m["narrator"], "narrator")
+
+def sound(x, where):
+    x = {"file": x} if isinstance(x, str) else x
+    f = low(x.get("file"))
+    if not f.endswith(".wav") or f[:-4] not in SOUNDS: bad.append(f"{where}: unknown sound {x.get('file')}")
+    for k in ("time", "after", "volume"):
+        if not isinstance(x.get(k, 0), (int, float)) or x.get(k, 0) < 0: bad.append(f"{where}: {k} of a sound must be a number")
+    return f[:-4], x
+
 def picture(name, where):
     if not re.search(r"\.(png|jpe?g|webp)$", name, re.I): return bad.append(f"{where}: {name} must be PNG, JPG or WEBP")
     if not os.path.isfile(name): return bad.append(f"{where}: the file {name} does not exist")
@@ -438,8 +521,7 @@ for n, s in enumerate(m["scenes"], 1):
         if not isinstance(l.get("depth"), (int, float)) or not .05 <= l["depth"] <= 3: bad.append(f"{w}: every background layer needs a depth from 0.05 to 3")
     if s.get("background_layers") and low(bg) not in {low(p) for p in pics}: bad.append(f"{w}: background_layers need a picture as background")
     if s.get("transition", "none") not in TRANS: bad.append(f"{w}: unknown transition {s['transition']}")
-    for x in s.get("sounds", []):
-        if low(x["file"])[:-4] not in SOUNDS or not low(x["file"]).endswith(".wav"): bad.append(f"{w}: unknown sound {x['file']}")
+    heard = [(name, x.get("time", 0)) for name, x in (sound(x, w) for x in s.get("sounds", []))]  # every sound of the scene, with its time
     cast = {}
     for c in s.get("cast", []):
         c = {"character": c} if isinstance(c, str) else c
@@ -448,6 +530,7 @@ for n, s in enumerate(m["scenes"], 1):
         if c.get("image"): picture(c["image"], w)
         elif who not in CHARS and who not in BUILTIN: bad.append(f"{w}: no character called {c['character']}")
         if not 1 <= c.get("x", 50) <= 100 or not 20 <= c.get("size", 100) <= 300: bad.append(f"{w}: {alias} needs x 1-100 and size 20-300")
+        if c.get("voice"): VOICES.setdefault(alias, voice(c["voice"], alias))
         cast[alias] = "prop" if c.get("image") or who in BUILTIN else who
     lines = [{"line": "Narrator: " + (t if isinstance(t, str) else t["text"]), **({} if isinstance(t, str) else t)}
              for t in ([s["narration"]] if isinstance(s.get("narration"), (str, dict)) else s.get("narration", []))]
@@ -472,11 +555,15 @@ for n, s in enumerate(m["scenes"], 1):
             if not v: warn.append(f"{at}: no voice_text")
             elif re.search("[A-Za-z0-9]", v): bad.append(f"{at}: voice_text must be all Hindi letters, numbers as words")
             if said.setdefault(text, v) != v: bad.append(f"{at}: same words twice in a scene need the same voice_text")
+        here = [(name, z.get("after", 0)) for name, z in (sound(z, at) for z in (x["sound"] if isinstance(x.get("sound"), list) else [x["sound"]] if x.get("sound") else []))]
+        if spoken and not (who in NARR and first == "wait"): speakers.add("narrator" if who in NARR else who)
         if who in NARR:
+            if first == "wait" and here: bad.append(f"{at}: a wait line cannot have a sound")
             if first == "wait": cur = narr_end = prev = max(cur, narr_end) + (d or 0); continue
             if len(text) > 600: bad.append(f"{at}: over 600 letters")
             start = max(narr_end, start); narr_end = start + max(d or 0, speech(text))
             if not was: cur = max(cur, start)
+            heard += [(name, start + after) for name, after in here]
             run, prev = True, start; continue
         if who in ("camera", "fx"):
             table = CAMERA if who == "camera" else FX
@@ -510,10 +597,27 @@ for n, s in enumerate(m["scenes"], 1):
                 bad.append(f"{at}: unknown saved pose for this character")
             if cast[who] == "prop" and first not in PROP_MOVES: bad.append(f"{at}: props can only {', '.join(PROP_MOVES)}")
             d = d if d is not None else MOVES[first][0]
+        heard += [(name, start + after) for name, after in here]
         prev = start; cur = max(cur, start + d)
+    for name, t in heard:
+        if t > max(cur, narr_end): bad.append(f"{w}: {name}.wav at {t:.1f}s comes after the end of the scene")
+    hook = hook or n == 1 and any(t <= 1 for name, t in heard)
+    stings += sum(name in ("sting", "riser", "heartbeat", "thunder", "scratch") and (n > 1 or t > 1) for name, t in heard)
+    if not heard: warn.append(f"{w}: no sound at all")
     secs = max(cur, narr_end, .5) + (.5 if len(m["scenes"]) > 1 else 0); total += secs
     print(f"{w}: about {secs:.1f}s")
 print(f"Whole video: about {total:.0f}s")
+if not hook: bad.append("the first scene needs a hook sound in its first second, like hook.wav at time 0")
+if not stings: warn.append("no suspense sound (sting, riser, heartbeat, thunder, scratch) after the start")
+if "narrator" in speakers and not (m.get("narrator") or {}).get("voice"): bad.append("there are Narrator lines, but narrator has no voice")
+talk = {x for x in speakers if x != "narrator"} if not narrator_only else set()
+for x in sorted(talk):  # a voice under the character's own name is fine too
+    real = {low(c.get("character")) for s in m["scenes"] for c in s.get("cast", []) if isinstance(c, dict) and low(c.get("as")) == x}
+    if x not in VOICES and not real & set(VOICES): bad.append(f"voices: {x} speaks, but has no voice")
+same = {}
+for x in talk & set(VOICES): same.setdefault(VOICES[x], []).append(x)
+for v, l in same.items():
+    if len(l) > 1 and v[0] != "own": warn.append(f"voices: {' and '.join(sorted(l))} sound the same. Give one another voice or speaks")
 people = []   # folders of new characters (section 16) go into the same zip
 for x in sys.argv[2:]:
     d = x.lower().replace(" ", "_")
@@ -531,7 +635,7 @@ print("Made", out)
 
 ## 14. Full example
 
-A complete story: 9:16, 3 scenes, about 32 seconds. It has character voices, narrator lines, tones, voice_text, its own background and props, camera, sounds, transitions and an effect.
+A complete story: 9:16, 3 scenes, about 32 seconds. It has a voice for every character, a hook sound and stings, narrator lines, tones, voice_text, its own background and props, camera, sounds, transitions and an effect.
 
 `manifest.json`:
 
@@ -542,6 +646,11 @@ A complete story: 9:16, 3 scenes, about 32 seconds. It has character voices, nar
   "aspect": "9:16",
   "voice_mode": "characters",
   "narrator": { "voice": "Rohit", "speaks": "shaant awaaz", "captions": true },
+  "voices": {
+    "Dadi": { "voice": "Rani", "speaks": "buzurg aurat, dheere bolti hai" },
+    "Golu": { "voice": "Divya", "speaks": "bachcha, patli awaaz, tez" },
+    "Meenu": { "voice": "Rani", "speaks": "bachcha, patli awaaz, josh" }
+  },
   "scenes": [
     {
       "name": "Garam samose",
@@ -559,7 +668,7 @@ A complete story: 9:16, 3 scenes, about 32 seconds. It has character voices, nar
         "+Golu: nod 1s",
         { "line": "Golu: say Theek hai Dadi. 2s", "tone": "shy", "voice_text": "ठीक है दादी।" }
       ],
-      "sounds": [ { "time": 0.2, "file": "ding.wav", "volume": 0.5 } ]
+      "sounds": [ { "time": 0, "file": "hook.wav", "volume": 0.7 } ]
     },
     {
       "name": "Samose gayab",
@@ -572,16 +681,15 @@ A complete story: 9:16, 3 scenes, about 32 seconds. It has character voices, nar
         { "character": "Golu", "x": 88, "size": 82 }
       ],
       "script": [
-        { "line": "Narrator: Paanch minute baad plate khaali thi!", "tone": "surprised", "voice_text": "पाँच मिनट बाद प्लेट ख़ाली थी!" },
+        { "line": "Narrator: Paanch minute baad plate khaali thi!", "tone": "surprised", "voice_text": "पाँच मिनट बाद प्लेट ख़ाली थी!", "sound": { "file": "sting.wav", "volume": 0.5 } },
         "Meenu: run right 0.5s",
-        "Meenu: jump",
+        { "line": "Meenu: jump", "sound": { "file": "boing.wav", "volume": 0.6 } },
         "+Camera: shake 0.8s",
         { "line": "Meenu: say Golu, tumne saare samose kha liye? 3.5s", "tone": "angry", "voice_text": "गोलू, तुमने सारे समोसे खा लिए?" },
         "+Meenu: point right 2s",
         { "line": "Golu: say Nahi! Maine to chhua bhi nahi. 3.5s", "tone": "scared", "voice_text": "नहीं! मैंने तो छुआ भी नहीं।" },
         "+Golu: shake head 2s"
-      ],
-      "sounds": [ { "time": 0.1, "file": "boing.wav", "volume": 0.6 } ]
+      ]
     },
     {
       "name": "Asli chor",
@@ -593,18 +701,17 @@ A complete story: 9:16, 3 scenes, about 32 seconds. It has character voices, nar
         { "character": "Golu", "x": 86, "size": 82 }
       ],
       "script": [
-        "Camera: zoom in on Dadi 1.25 1s",
+        { "line": "Camera: zoom in on Dadi 1.25 2.4s", "sound": { "file": "riser.wav", "volume": 0.4 } },
         { "line": "Dadi: say Namak check karte karte, saare main hi kha gayi! 4.5s", "tone": "joking", "voice_text": "नमक चेक करते करते, सारे मैं ही खा गई!" },
         "Camera: reset 0.8s",
-        "+Dadi: laugh 2s",
+        { "line": "+Dadi: laugh 2s", "sound": { "file": "laugh.wav", "volume": 0.5 } },
         "+Meenu: laugh 2s",
         "+Golu: laugh 2s",
         { "line": "Golu: say Aapke ghar ka samosa chor kaun hai? 3.5s", "tone": "curious", "voice_text": "आपके घर का समोसा चोर कौन है?" },
         "+Golu: shrug 1.5s",
-        "FX: confetti 2s",
+        { "line": "FX: confetti 2s", "sound": { "file": "tada.wav", "volume": 0.5 } },
         "+Golu: wave left 2s"
-      ],
-      "sounds": [ { "time": 1, "file": "laugh.wav", "volume": 0.5 } ]
+      ]
     }
   ]
 }
@@ -655,7 +762,7 @@ This example shows the format. Do not copy its story.
 
 ### The same format with only a narrator
 
-These parts are different, the rest stays the same:
+These parts are different, the rest stays the same. Nobody else speaks, so there is no `voices`, but the sounds stay:
 
 ```json
 {
@@ -672,9 +779,10 @@ These parts are different, the rest stays the same:
       "script": [
         { "line": "Narrator: Ek din Pinky ne poocha, barish kahan se aati hai?", "tone": "curious", "voice_text": "एक दिन पिंकी ने पूछा, बारिश कहाँ से आती है?" },
         "Pinky: walk left 1.5s",
-        "Pinky: point left 1.5s",
+        { "line": "Pinky: point left 1.5s", "sound": { "file": "thunder.wav", "volume": 0.5 } },
         "+Ravi: scratch head 1.5s"
-      ]
+      ],
+      "sounds": [ { "time": 0, "file": "hook.wav", "volume": 0.6 } ]
     }
   ]
 }
@@ -685,6 +793,7 @@ These parts are different, the rest stays the same:
 1. `build_zip.py` ran with no `ERROR`, and the zip exists.
 2. You looked at every picture: the floor is under the feet, props are transparent.
 3. Every spoken line has a `voice_text` in Devanagari, and nothing else is in Devanagari.
+   Every speaker has a voice in `voices`, the narrator in `narrator`. There is a hook sound in the first second and a sting at the suspense moments.
 4. The length fits what the user asked for.
 5. The message to the user is in Roman Hinglish and tells them how to use the zip:
 
@@ -1024,8 +1133,8 @@ tenali-rama.zip
 - Steps for the user, in Roman Hinglish:
 
 > 1. Home page par "Import manifest" dabao aur ye zip chuno. Naye characters aur story dono aa jaayenge.
-> 2. "Characters & backgrounds" mein har naye character par Edit > Voice mein awaaz chuno aur Save karo.
-> 3. "Prepare audio" dabao, Play karke dekho, phir Record karo.
+> 2. "Prepare audio" dabao, Play karke dekho, phir Record karo.
+> 3. Awaazein story ke saath aati hain. Badalni ho to Audio tab > "Voices of imported stories".
 
 **One picture only** (a ghost, a fish): a zip with `bhoot/bhoot.png` and nothing else also makes a character. It can speak, walk, jump and tilt as a whole, but it has no arms, legs or poses. Full figure, transparent, cut tight with the feet at the bottom edge, facing right. No json, and `check_character.py` does not check this kind.
 
@@ -1061,16 +1170,22 @@ Do not mix the realistic three with the cartoon two in one story: the styles are
     "Raju": { "model": "chiku", "tint": { "shirt": "#22aa44", "pants": "#553311" } },
     "Tara": { "model": "mithi", "tint": { "shirt": "#e03a6d" } }
   },
+  "voices": {
+    "Raju": { "voice": "Rohit", "speaks": "jawan, josh" },
+    "Tara": { "voice": "Divya", "speaks": "jawan, khush" }
+  },
   "scenes": [
     {
       "name": "Shuruaat",
       "background": "park",
       "cast": [ { "character": "Raju", "x": 25 }, { "character": "Tara", "x": 72 } ],
       "script": [
-        { "line": "Raju: say Tara! Laddoo kahan gaye? 2.7s", "tone": "surprised", "voice_text": "तारा! लड्डू कहाँ गए?" },
+        { "line": "Raju: say Tara! Laddoo kahan gaye? 2.7s", "tone": "surprised", "voice_text": "तारा! लड्डू कहाँ गए?", "sound": { "file": "sting.wav", "volume": 0.5, "after": 2 } },
         "+Raju: shrug 1.5s",
-        "Tara: laugh 1.5s"
-      ]
+        { "line": "Tara: laugh 1.5s", "sound": "laugh.wav" },
+        { "line": "Tara: say Mere pet mein! 1.8s", "tone": "joking", "voice_text": "मेरे पेट में!" }
+      ],
+      "sounds": [ { "time": 0, "file": "hook.wav", "volume": 0.7 } ]
     }
   ]
 }

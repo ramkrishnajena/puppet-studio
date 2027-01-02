@@ -323,6 +323,91 @@ def conch(sec=3.0):
 
 SOUNDS.update(goat_bell=goat_bell, temple_bell=temple_bell, bleat=bleat, hammer=hammer, munch=munch, dhol=dhol, conch=conch)
 
+
+# ---------- hooks and suspense, for the start of a story and its big moments ----------
+def put(o, s, at=0.0, amp=1.0):
+    k = n(at)
+    o += [0.0] * max(0, k + len(s) - len(o))
+    for i, x in enumerate(s): o[k + i] += x * amp
+    return o
+
+
+def boom(sec=1.1):
+    """A deep film hit."""
+    L = n(sec); ph = 0; o = []; y = 0
+    for i in range(L):
+        t = i / R; ph += 2 * math.pi * (48 + 90 * math.exp(-t * 18)) / R; y += .10 * (noise() - y)
+        o.append((math.sin(ph) + .35 * math.sin(2 * ph) * math.exp(-t * 5)) * math.exp(-t * 3.4) + 1.6 * y * math.exp(-t * 11))
+    return [x * min(1, (L - i) / n(.08)) for i, x in enumerate(o)]
+
+
+def brass(f, sec, decay=1.6):
+    """A dark chord note: a few slightly different saws through a soft filter."""
+    L = n(sec); o = []
+    for i in range(L):
+        t = i / R
+        o.append(sum(2 * ((f * d * t) % 1) - 1 for d in (.994, 1, 1.007)) * min(1, t * 60) * math.exp(-t * decay) * min(1, (sec - t) * 12))
+    return lp(lp(o, .16), .25)
+
+
+def hook():
+    """A quick rush of air and a hit: for the first second of a video."""
+    L = n(.55); o = []; y = 0
+    for i in range(L):
+        u = i / L; y += (.03 + .4 * u * u) * (noise() - y)
+        o.append(y * u ** 2 * 1.3)
+    return put(put(o, boom(1.0), .52), bell([(1568, 1), (2352, .5)], .8, 6), .52, .22)
+
+
+def sting():
+    """Dun dun DUNN."""
+    o = []
+    for at, f, sec in ((0, 146.8, .30), (.34, 146.8, .30), (.68, 103.8, 1.7)):
+        for r, a in ((1, 1), (1.189, .7), (2, .5), (.5, .8)): put(o, brass(f * r, sec), at, a * .5)
+        put(o, boom(min(sec + .1, 1.1)), at, .9 if sec > 1 else .5)
+    return o
+
+
+def riser(sec=2.4):
+    """Tension that climbs and then stops dead. What happens next should come right after it."""
+    L = n(sec); ph = ph2 = 0; o = []; y = 0
+    for i in range(L):
+        u = i / L; f = 110 * 2 ** (2.2 * u); ph += f / R; ph2 += f * 1.06 / R; y += (.02 + .3 * u) * (noise() - y)
+        o.append((.35 * (2 * (ph % 1) - 1) + .3 * (2 * (ph2 % 1) - 1)) * (.75 + .25 * math.sin(2 * math.pi * (4 + 9 * u) * i / R)) * u ** 1.4 + 1.1 * y * u ** 2)
+    return [x * min(1, (L - i) / n(.02)) for i, x in enumerate(lp(o, .35))]
+
+
+def heartbeat():
+    o = silence(3.0)
+    for k in range(4):
+        for at, amp in ((0, 1), (.20, .7)):
+            b = [(math.sin(2 * math.pi * 58 * i / R) + .5 * math.sin(2 * math.pi * 116 * i / R)) * min(1, i / 200) * math.exp(-i / R * 20) for i in range(n(.3))]
+            put(o, b, k * .75 + at, amp)
+    return o[:n(3.0)]
+
+
+def thunder(sec=3.2):
+    L = n(sec); o = []; y = z = 0
+    for i in range(L):
+        t = i / R; x = noise(); y += .022 * (x - y); z += .3 * (x - z)
+        roll = .55 + .45 * math.sin(2 * math.pi * 1.7 * t + 1) * math.sin(2 * math.pi * 4.3 * t)
+        o.append(5 * y * roll * min(1, t * 12) * math.exp(-t * 1.1) * min(1, (sec - t) * 3) + 1.1 * z * math.exp(-t * 16))
+    return o
+
+
+def scratch():
+    """A record that is stopped: for 'wait, what?' moments."""
+    o = []; y = 0; ph = 0
+    for a, b, sec in ((500, 1900, .11), (1900, 350, .20)):
+        L = n(sec)
+        for i in range(L):
+            u = i / L; f = a + (b - a) * u; ph += f / R; y += min(.9, f / 3200) * (noise() - y)
+            o.append((y + .35 * (2 * (ph % 1) - 1)) * math.sin(math.pi * min(1, u * 1.02)) ** .6)
+    return o
+
+
+SOUNDS.update(hook=hook, sting=sting, riser=riser, heartbeat=heartbeat, thunder=thunder, scratch=scratch)
+
 if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
