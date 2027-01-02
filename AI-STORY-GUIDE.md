@@ -332,6 +332,14 @@ Make them yourself: with Python and Pillow (the safest: exact size and real tran
 - `depth`: 1 is where the people stand. Less is further away, more is nearer. Good: 0.8 for the middle, 1.5 for the front. Layers over 1 are drawn in front of the people, so keep them at the edges. The far picture has 0.4; change it with `"background_depth": 0.3`.
 - The depth shows when the camera zooms or pans. Use slow zooms of 1.15 to 1.3 over 1 to 3 seconds.
 
+- **From one flat picture:** do not paint the layers yourself. Draw one normal flat background, and tell the user to run `tools/make25.py background` on it (below). It writes the layers and the lines for the manifest.
+
+**Flat pictures to 2.5D, without AI**
+- `tools/make25.py` in the project turns flat characters and backgrounds into the soft 2.5D look on the user's own computer. So draw plain 2D: it is enough, and no 3D model is needed.
+- Character: `.venv/Scripts/python tools/make25.py character my-story.zip --only robo`. Background: `.venv/Scripts/python tools/make25.py background my-story.zip:images/rasoi.png`. New copies go to `stories/2.5d/`, the originals stay.
+- It works best on: flat colours, one dark outline of even width, closed shapes, no light or shadow drawn in. Keep the sky smooth and touching the top edge. A room gets light and shadow but stays one picture.
+- To use the result in a story, put the new character folder and background pictures into the story's zip in place of the flat ones, and copy the lines of the small json next to them (`background`, `background_depth`, `background_layers`) into each scene. Names, joints, poses and script stay the same.
+
 **Props**
 - PNG with a **transparent** background, 300 to 800 pixels, cut tight around the object: the bottom of the picture stands on the ground.
 - A prop throws a small shadow on the ground. For something flat or hanging (a rope, marks on the ground, a close-up in a round frame) write `"shadow": false` in its cast entry.
@@ -774,7 +782,7 @@ Same name as the folder. Plain JSON, under 64 KB. The example program below writ
 |---|---|
 | `looks_like` | who it is and what it wears, in English, up to 120 letters: `"robot, teal body, red shoes, antenna"`. The app copies it into the character table of this file (section 4) |
 | `good_for` | roles that fit, up to 120 letters: `"helper, funny friend"`. Copied into the same table |
-| `look` | `"3d"` (soft shading, like the others) or `"flat"` |
+| `look` | `"3d"` (soft shading, like the others) or `"flat"`. `"2.5d"` is written by `tools/make25.py`, see below |
 | `joints` | one entry for each picture, with the letters of the table above |
 | `joints` > `s` | optional, 0.3 to 3, normal 1: size of the head, hand or foot, thickness of the others. A child's head: 1.1 |
 | `joints` > `faces` | only for the foot: where the toes point, `"right"` |
@@ -889,7 +897,7 @@ except (OSError, ValueError) as e:
 if "voice" in pack: warn.append("the voice is picked in the app (Edit > Voice). Leave voice out of the json")
 for k in ("looks_like", "good_for"):
     if not isinstance(pack.get(k), str) or not 3 <= len(pack[k].strip()) <= 120: bad.append(f"{base}.json: write {k}, 3 to 120 letters, in English")
-if pack.get("look", "3d") not in ("3d", "flat"): bad.append('look must be "3d" or "flat"')
+if pack.get("look", "3d") not in ("3d", "flat", "2.5d"): bad.append('look must be "3d", "flat" or "2.5d"')
 for z in pack.get("poses", []):
     if not z.get("name") or not z.get("v") or any(k not in KEYS or not isinstance(v, (int, float)) for k, v in z["v"].items()): bad.append(f"pose {z.get('name')}: v can only have {', '.join(KEYS)}, with numbers")
 

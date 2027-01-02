@@ -1,0 +1,10 @@
+{
+ "background": "images/road-day.webp",
+ "background_depth": 0.35,
+ "background_layers": [
+  {
+   "image": "images/road-day_mid.webp",
+   "depth": 0.8
+  }
+ ]
+}
