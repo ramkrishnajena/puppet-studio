@@ -1195,7 +1195,7 @@ async function to25(id){const p=cur(),found=p&&(p.chars.find(c=>c.id===id)||LIB.
 function tabAssets(){
   const p=cur(),t=$('tab');
   t.innerHTML=`<div class="two"><div class="card"><h2>Characters</h2>
-    <div class="chars">${p.chars.map(c=>`<div class="card"><canvas data-thumb="${esc(c.id)}" width="300" height="400"></canvas><b>${esc(c.name)}</b><span class="hint">${({rig:'Cartoon',image:'One image',parts:'Body parts',model:'3D model'})[c.kind]}</span><button class="small" data-act="editc" data-id="${esc(c.id)}">Edit</button>${btn25(c)}</div>`).join('')}</div>
+    <div class="chars">${p.chars.map(c=>`<div class="card"><canvas data-thumb="${esc(c.id)}" width="300" height="400"></canvas><b>${esc(c.name)}</b><span class="hint">${({rig:'Cartoon',image:'One image',parts:'Body parts',model:'3D model'})[c.kind]}</span><button class="small" data-act="editc" data-id="${esc(c.id)}">Edit</button><span class="hint">Voice: ${esc(voiceName(c.voice||defVoice()))}</span><button class="small" data-act="voice" data-id="${esc(c.id)}" aria-label="Voice of ${esc(c.name)}">Voice</button>${btn25(c)}</div>`).join('')}</div>
     ${is3(p)?UI3.importBar():`<div class="flex" style="margin-top:12px"><button class="main" data-act="newc">Add character</button><label class="btn ghost">Import a folder<input type="file" id="imp-dir" webkitdirectory multiple hidden></label>${LOCAL?'<label class="btn ghost">Import a zip<input type="file" id="imp-zip" accept=".zip,application/zip" hidden></label>':''}</div>
     <p class="hint">Add as many characters as you like. A cartoon character is drawn for you. One image moves as a whole. Body parts bend at the joints. To bring in many at once, import a folder${LOCAL?' or zip':''} with one folder per character and pictures named like <b>arjun_head.png</b>, <b>arjun_body.png</b>, <b>arjun_arm.png</b>, <b>arjun_leg.png</b>. Also understood: upperarm, forearm, hand, thigh, shin, foot, and left or right.</p>`}
     ${(()=>{const have=new Set(p.chars.map(c=>c.libId).filter(Boolean)),mine=LIB.filter(l=>fits(p,l)),rest=mine.filter(l=>!have.has(l.id));return`<h3>Saved characters <span class="hint">(${mine.length})</span></h3>${rest.length?`<div class="chars">${rest.map(l=>`<div class="card"><canvas data-lthumb="${esc(l.id)}" width="300" height="400"></canvas><b>${esc(l.name)}</b><span class="flex" style="justify-content:center"><button class="small" data-act="libadd" data-id="${esc(l.id)}">Add here</button><button class="small danger" data-act="libdel" data-id="${esc(l.id)}" aria-label="Delete ${esc(l.name)} for good">✕</button></span>${btn25(l)}</div>`).join('')}</div>`:`<p class="hint">${mine.length?'All your saved characters are in this project.':'Characters you upload or save are kept here for every project.'}</p>`}<p class="hint">Saved characters stay on this computer until you delete them with ✕. Removing a character from a project keeps it here.</p>`})()}</div>
@@ -1307,7 +1307,7 @@ function openEditor(ch){
     <div class="flex"><label>Language<select id="ed-lang">${LANGS.filter(([l])=>l===voiceLang(edit.voice||defVoice())||allVoices().some(([k])=>voiceLang(k)===l)).map(([l,t])=>`<option value="${l}"${l===voiceLang(edit.voice||defVoice())?' selected':''}>${t}</option>`).join('')}</select></label>
       <label>Model<span id="ed-mbox">${modelSel('id="ed-model"',modelOf(edit.voice||defVoice()),voiceLang(edit.voice||defVoice()))}</span></label>
       <label style="flex:1 1 180px;min-width:0">Voice<span id="ed-vbox" style="display:grid;grid-template-columns:minmax(0,1fr)">${voiceSel('id="ed-voice"',edit.voice||defVoice(),voiceLang(edit.voice||defVoice()))}</span></label></div>
-    <div id="ed-edge" role="status">${voiceNote(edit.voice)}</div>${S.view==='project'&&cur()&&cur().scenes.some(s=>(s.cast||[]).some(c=>c.charId===edit.id&&c.voice))?'<p class="note">A story file gave this character another voice in some scenes of this project. Change that one in the Audio tab, under "Voices of imported stories".</p>':''}
+    <div id="ed-edge" role="status">${voiceNote(edit.voice)}</div>${S.view==='project'&&cur()&&cur().scenes.some(s=>(s.cast||[]).some(c=>c.charId===edit.id&&c.voice))?'<p class="note">In some scenes of this project this character has another voice. Change that one in the Scenes tab, under Voices.</p>':''}
     <div id="ed-pd" ${isParler(edit.voice)?'':'hidden'}><label>How this voice speaks<input id="ed-vdesc" maxlength="300" placeholder="Like buzurg aurat, dheere bolti hai" value="${esc(edit.voiceDesc||'')}" autocomplete="off"></label>
       <p class="hint" id="ed-pdh" role="status" style="margin-top:4px"></p></div>
     <div id="ed-f5" hidden><label>Sample clip: whose voice should it copy?<select id="ed-f5ref"></select></label><audio id="ed-f5play" controls hidden style="width:100%;margin-top:6px"></audio>
@@ -1377,7 +1377,7 @@ async function edSayGo(){const t=$('es-text'),b=$('es-go'),m=$('es-msg'),a=$('es
   if(err){m.textContent=(isF5(voice)?'Failed: ':'Voice failed: ')+err;return}
   if(!edit||voiceOf(edit)!==voice){m.textContent='You changed the voice. Press Listen again.';return}
   m.textContent=r.note||`Ready, ${(+r.seconds).toFixed(1)}s`;a.src=r.url;a.hidden=false;if(audioEl)audioEl.pause();a.play().catch(()=>{if(here())m.textContent+=' Press play to hear it.'})}
-function closeModal(){$('modal').hidden=true;$('mbody').innerHTML='';edit=null;jed=null;edPose={}}
+function closeModal(){$('modal').hidden=true;$('mbody').innerHTML='';edit=null;jed=null;edPose={};VW=null}
 
 // ----- scenes tab -----
 let player=null;
@@ -1416,6 +1416,7 @@ function tabScenes(keep){
      <div class="cast chead"><span>Character</span><span>Name in script</span><span>Start %</span><span>Size %</span><span></span></div>
      <div id="castrows">${castRows(p,sc)}</div>
      <button class="small" data-act="addcast">Add a character or prop</button></details>
+    <details class="card fold" id="f-voices"${S.fold.voices===false?'':' open'}><summary><b>Voices</b><span class="sum" id="v-sum"></span></summary><div class="plist" id="v-rows"></div></details>
     <div class="card"><div class="shead"><h2>Script</h2><span class="hint" style="margin:0" id="s-len"></span></div>
      <textarea id="s-script" class="script" spellcheck="false" aria-label="Scene script">${esc(sc.script)}</textarea><ul class="err" id="errs"></ul><p class="hint" id="casthint" role="status" hidden></p>
      <div class="mtools"><input id="m-find" type="search" placeholder="Find a move" aria-label="Find a move" autocomplete="off" value="${esc(S.mfind||'')}"><label class="row">for<select id="m-who" aria-label="Who the move is for">${whoOpts(sc)}</select></label></div>
@@ -1429,7 +1430,7 @@ function tabScenes(keep){
    </div></div>`;
   if(keep){const t=document.createElement('template');t.innerHTML=html;for(const q of['.side','.sbar'])document.querySelector('#tab '+q).replaceWith(t.content.querySelector(q));
     document.querySelectorAll('.slist button').forEach(b=>b.setAttribute('aria-current',b.dataset.id===sc.id))}else $('tab').innerHTML=html;showRow(sc.id,keep);
-  const f=$('f-setup');f.ontoggle=()=>{S.fold.setup=f.open};
+  const f=$('f-setup');f.ontoggle=()=>{S.fold.setup=f.open};const fv=$('f-voices');fv.ontoggle=()=>{S.fold.voices=fv.open};
   $('s-name').oninput=e=>{sc.name=e.target.value;save(p);const b=document.querySelector(`[data-act=pick][data-id="${CSS.escape(sc.id)}"] .st`);if(b)b.textContent=sc.name};
   $('s-bg').onchange=e=>{sc.bg=e.target.value;save(p);tabScenes()};
   const sc2=$('s-color');if(sc2)sc2.oninput=e=>{sc.color=e.target.value;save(p)};
@@ -1449,7 +1450,7 @@ function castRows(p,sc){
        <input data-cast="${i}" data-k="alias" value="${esc(c.alias)}" aria-label="Name in script" autocomplete="off"><input data-cast="${i}" data-k="x" type="number" min="0" max="100" value="${esc(c.x)}" aria-label="Start position"><input data-cast="${i}" data-k="size" type="number" min="20" max="300" value="${esc(c.size)}" aria-label="Size"><button class="icon danger" data-act="delcast" data-id="${i}" aria-label="Remove from scene">✕</button></div>`).join('')}
 function bindCast(p,sc){
   document.querySelectorAll('[data-cast]').forEach(el=>el.oninput=e=>{const c=sc.cast[+el.dataset.cast],k=el.dataset.k;c[k]=el.type==='number'?+el.value:el.value;
-    if(k==='charId'){const ch=thing(p,c.charId);if(ch){c.alias=ch.name;for(const q of['voice','voiceDesc','voiceWords'])delete c[q];tabScenes()}}save(p);rebuild(false);if(k==='alias')renderMoves()});}
+    if(k==='charId'){const ch=thing(p,c.charId);if(ch){c.alias=ch.name;for(const q of['voice','voiceDesc','voiceWords'])delete c[q];likeStory(p,c);tabScenes()}}save(p);rebuild(false);if(k==='alias')renderMoves()});}
 const whoOpts=sc=>sc.cast.map(c=>`<option${c.alias===S.mwho?' selected':''}>${esc(c.alias)}</option>`).join('');
 // ----- a script line for a saved character puts that character in the scene's cast -----
 // "Ravi (gusse mein)": the name, and how the line is spoken. A name that has brackets of its own stays whole
@@ -1487,7 +1488,7 @@ function autoCast(p,sc){
     if(inCast){notes.push(`${f.ch.name} is already in this scene as "${inCast.alias||f.ch.name}". Use that name in the script.`);continue}
     if(f.add)p.chars.push(f.ch);
     const prev=p.scenes.flatMap(s=>s.cast||[]).find(c=>c.charId===f.ch.id);
-    sc.cast.push({charId:f.ch.id,alias:f.alias,x:freeSpot(sc.cast),size:prev&&+prev.size||100});have.add(k);added.push(f.alias)}
+    sc.cast.push({charId:f.ch.id,alias:f.alias,x:freeSpot(sc.cast),size:prev&&+prev.size||100});if(p.scenes.includes(sc))likeStory(p,sc.cast[sc.cast.length-1]);have.add(k);added.push(f.alias)}
   if(S.tab!=='scenes'||curScene()!==sc||!$('castrows'))return;
   if(added.length){notes.unshift(`Added ${added.join(', ')} to this scene's cast.`);$('castrows').innerHTML=castRows(p,sc);bindCast(p,sc);$('castn').textContent=sc.cast.length;$('m-who').innerHTML=whoOpts(sc);renderMoves()}
   const h=$('casthint');h.textContent=notes.join(' ');h.hidden=!notes.length}
@@ -1629,7 +1630,7 @@ async function finishManifest(got,into){if(mfBusy)return;mfBusy=1;mfPend=null;to
     if(into&&m.aspect&&m.aspect!==p.aspect)warn.unshift(`The manifest is made for ${esc(m.aspect)}, but this project is ${p.aspect}. You can change Shape at the top.`);
     save(p,1);S.pid=p.id;S.sid=scenes[0].id;S.tab='scenes';S.view='project';render();
     $('mbody').innerHTML=`<h2>${scenes.length} scene${scenes.length>1?'s':''} ready</h2><ul class="implist">${scenes.map(s=>`<li><b>${esc(s.name)}</b>: ${esc(s.cast.map(c=>c.alias).join(', ')||'no cast')}</li>`).join('')}</ul>
-      ${who.added.length?`<p><b>New characters added:</b> ${esc(who.added.join(', '))}.${plain.length?` These start with the normal voice: ${esc(plain.join(', '))}. Pick one for each in Characters & backgrounds, Edit, Voice.`:''}</p>`:''}${voices.size?`<p><b>Voices, only in this story:</b> ${esc([...voices].map(([n,v])=>n+': '+[...v].join(' / ')).join('; '))}. Change them in the Audio tab.</p>`:''}${nsound?`<p class="hint">${nsound} sound effect${nsound>1?'s':''} placed.</p>`:''}${who.kept.length?`<p class="hint">Already in your saved characters, so yours stay as they are: ${esc(who.kept.join(', '))}.</p>`:''}
+      ${who.added.length?`<p><b>New characters added:</b> ${esc(who.added.join(', '))}.${plain.length?` These start with the normal voice: ${esc(plain.join(', '))}. Pick one for each in Characters & backgrounds, Edit, Voice.`:''}</p>`:''}${voices.size?`<p><b>Voices, only in this story:</b> ${esc([...voices].map(([n,v])=>n+': '+[...v].join(' / ')).join('; '))}. Change them in the Scenes tab, under Voices.</p>`:''}${nsound?`<p class="hint">${nsound} sound effect${nsound>1?'s':''} placed.</p>`:''}${who.kept.length?`<p class="hint">Already in your saved characters, so yours stay as they are: ${esc(who.kept.join(', '))}.</p>`:''}
       ${warn.length?`<p><b>Please check:</b></p><ul class="err">${warn.slice(0,15).map(w=>`<li>${esc(w)}</li>`).join('')}${warn.length>15?`<li>and ${warn.length-15} more</li>`:''}</ul>`:''}
       <div class="flex"><button class="main" data-act="mfplay">Play all scenes</button><button class="ghost" data-act="closem">OK</button></div>`;$('modal').hidden=false}
   catch(e){mfFail(e)}
@@ -1685,7 +1686,7 @@ function stageHtml(p){return`<canvas id="stage" class="${p.aspect==='16:9'?'wide
 function rebuild(reset){if(!player)return;const p=cur();let t=0;player.segs=[];
   for(const sc of player.scenes){const comp=compile(sc,p);const dur=Math.max(comp.total,.5)+(player.scenes.length>1?.5:0);player.segs.push({sc,comp,start:t,dur});t+=dur}
   player.total=t;if(reset)player.t=0;player.t=Math.min(player.t,t);stopAudio();setTimeout(prepStatus,0);showErrs()}
-function showErrs(){const er=$('errs');const es=er&&player.segs.find(x=>x.sc===curScene());if(es){er.innerHTML='';es.comp.errs.forEach(x=>{const li=document.createElement('li');li.textContent=x;er.appendChild(li)})}}
+function showErrs(){showVoices();const er=$('errs');const es=er&&player.segs.find(x=>x.sc===curScene());if(es){er.innerHTML='';es.comp.errs.forEach(x=>{const li=document.createElement('li');li.textContent=x;er.appendChild(li)})}}
 // ---------- sound while playing (local version) ----------
 const AUD={ctx:null,dest:null,gain:null,buf:new Map(),asked:new Set(),auto:false,busy:false,srcs:[],on:false,t0:0,a0:0};
 function audioItems(){if(!player||!LOCAL)return[];const p=cur(),d=dialogue(p,player.scenes).items;
@@ -1893,17 +1894,14 @@ function wireParler(){const b=$('pl-go');if(!b)return;b.onclick=async()=>{b.disa
 async function sendCustom(blob){const m=$('cv-msg');if(!$('cv-ok').checked){m.textContent='Please tick the permission box first.';return}
   m.textContent='Saving the voice…';
   const forId=($('cv-for')||{}).value,pr=cur();
-  try{const r=await api(`/api/custom_voices?consent=1&language=${$('cv-lang').value}&name=${encodeURIComponent($('cv-name').value.trim()||'My voice')}`,{method:'POST',body:blob});await loadCustom();
+  try{const r=await newVoice(blob,$('cv-name').value,$('cv-lang').value);
     const ch=forId&&pr&&pr.chars.find(c=>c.id===forId);if(ch){ch.voice='clone:'+r.id;pr.scenes.forEach(s=>(s.cast||[]).forEach(c=>{if(c.charId===ch.id)dropVoice(c)}));save(pr,1);if(ch.libId)libPut(ch)}
     tabAudio();toast(`Saved voice ${r.name} (${r.seconds}s)${ch?', now used by '+ch.name:''}`)}
   catch(e){m.textContent='Could not save it: '+e.message}}
 function wireCustom(){wireParler();wireSarvam();wireEleven();const rb=$('cv-rec');if(!rb)return;
   $('cv-file').onchange=e=>{const f=e.target.files[0];if(f)sendCustom(f)};
   rb.onclick=async()=>{const m=$('cv-msg');if(!$('cv-ok').checked){m.textContent='Please tick the permission box first.';return}
-    let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){m.textContent='The microphone was blocked. Allow it in Chrome, or upload a clip instead.';return}
-    const mr=new MediaRecorder(st),ch=[];mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
-    mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());rb.disabled=false;rb.textContent='Record 12 seconds';sendCustom(new Blob(ch,{type:mr.mimeType||'audio/webm'}))};
-    mr.start();rb.disabled=true;let left=15;rb.textContent='Recording… 15';const iv=setInterval(()=>{left--;rb.textContent='Recording… '+left;if(left<=0){clearInterval(iv);mr.stop()}},1000)};
+    recordClip(rb,m,b=>b&&sendCustom(b))};
   const sv=$('sv-go');if(sv){sv.onclick=async()=>{sv.disabled=true;try{svShow(await api('/api/setup_voices',{method:'POST'}))}catch(e){$('sv-msg').textContent='Could not start: '+e.message;sv.disabled=false}};api('/api/setup_voices').then(st=>{if(st.running||st.done)svShow(st)}).catch(()=>{})}
 }
 let svTimer=0;
@@ -1943,11 +1941,63 @@ const MODEL_ABOUT={eleven3:'The voices of ElevenLabs with the model <b>Eleven v3
   f5:'Copies the voice of a short sample clip, on this computer.',parler:'Hindi and Odia voices that you can describe in words, on this computer.',chatter:'The natural Hindi voice, on this computer. New characters start with it.',mine:'Your own recorded voices, spoken by Chatterbox on this computer.',
   piper:'Fast voices that always work, but sound more like a machine. A new one downloads once, the first time it speaks.',sarvam:'Hindi voices of Sarvam AI. Online, uses your Sarvam credits.',edge:''};
 const modelReady=m=>{const c=CUSTOM,on=(q,t)=>!q||q.ready?'':t;return/^eleven/.test(m)?on(c.eleven,'needs API key'):m==='sarvam'?on(c.sarvam,'needs API key'):m==='parler'?on(c.parler,'needs setup'):m==='f5'?on(c.f5,'needs setup'):m==='chatter'||m==='mine'?c.ready?'':'needs setup':''};
-// the voices that came with story files: one row for each role and voice, with the scenes that use it
+// ----- the voice window: one place to give a role its voice, opened from the Scenes tab and from a character's card -----
+const voiceName=v=>((allVoices().find(x=>x[0]===v)||[0,v])[1]).replace(/^Hindi, /,'').replace(/, needs .*$/,'');
+// a role that has its own voice in every scene of this project gets it in a new scene too
+const likeStory=(p,c)=>{const l=p.scenes.flatMap(s=>s.cast||[]).filter(x=>x!==c&&x.charId===c.charId&&lc(x.alias)===lc(c.alias));if(l.length&&l.every(x=>x.voice&&voiceOf(x)===voiceOf(l[0])))for(const k of['voice','voiceDesc','voiceWords'])if(l[0][k])c[k]=l[0][k];return c};
+function showVoices(){const el=$('v-rows');if(!el||!player)return;const p=cur(),sc=curScene(),g=player.segs.find(x=>x.sc===sc),row=(n,v,here,id)=>`<div class="prow"><span class="pname">${esc(n)}<small>${esc(voiceName(v))}${here?' · only in this project':''}</small></span><button class="small" data-act="voice" data-id="${esc(id)}" aria-label="Change the voice of ${esc(n)}">Change</button></div>`;
+  const l=sc.cast.map((c,i)=>{const ch=thing(p,c.charId);return ch&&ch.kind!=='prop'?[c.alias||ch.name,roleCh({c,ch}).voice||defVoice(),!!c.voice,'cast:'+i]:null}).filter(Boolean),talk=g&&g.comp.lines.some(x=>x.narr)||narrOnly(p);
+  if(talk)l.push(['Narrator',narrOf(p,sc).voice||defVoice(),!!(sc.narr&&sc.narr.voice),'*narrator']);
+  const h=(narrOnly(p)?'<p class="hint" style="margin:0">Only the narrator is heard in this project (Audio tab, "Who speaks in this video").</p>':'')+l.map(x=>row(...x)).join('')||'<p class="hint" style="margin:0">Nobody in this scene can speak yet. Add a character to the cast.</p>';
+  if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}const s=$('v-sum');if(s)s.textContent=l.map(x=>x[0]+': '+voiceName(x[1]).split(' (')[0]).join(' · ')}
+let VW=null;
+function openVoice(id){const p=cur(),sc=curScene(),nar=id==='*narrator',c=/^cast:/.test(id)?sc.cast[+id.slice(5)]:null,ch=nar?null:p.chars.find(x=>x.id===(c?c.charId:id));if(!nar&&!ch)return;
+  const now=nar?narrOf(p,sc):roleCh({c,ch}),v=now.voice||defVoice();
+  VW={p,ch,c,nar,name:nar?'the narrator':c&&c.alias||ch.name,draft:{voice:v,voiceDesc:now.voiceDesc||'',voiceWords:now.voiceWords||''},was:v,scope:c?'here':'own',own:/^clone:/.test(v)&&!!LOCAL,model:/^clone:/.test(v)?'chatter':modelOf(v),busy:0,rec:0,text:''};drawVoice();if(LOCAL)loadCustom().then(()=>{if(VW&&VW.ch===ch&&!VW.rec)drawVoice()})}
+// IndicF5 copies a clip: only clips whose words are known can be picked here
+const vwList=()=>{const f=f5Refs();return allVoices().filter(([k])=>VW.own?/^clone:/.test(k):modelOf(k)===VW.model&&!(isF5(k)&&!f.some(r=>'f5:'+r.id===k&&(r.fixed||r.sure)))).sort((a,b)=>LANGS.findIndex(l=>l[0]===voiceLang(a[0]))-LANGS.findIndex(l=>l[0]===voiceLang(b[0])))};
+function drawVoice(){const w=VW,v=w.draft.voice,l=vwList(),ms=modelsIn().filter(([m])=>m!=='mine'),m=w.own?'mine':w.model,need=LOCAL?modelReady(m):'',other=w.p.scenes.some(s=>(s.cast||[]).some(c=>w.ch&&c.charId===w.ch.id&&c.voice));
+  const keep=$('vw-name')?{n:$('vw-name').value,l:$('vw-lang').value,o:$('vw-ok').checked}:{n:'',l:'hi',o:false},top=$('vw-list')?$('vw-list').scrollTop:-1;
+  $('mbody').innerHTML=`<div id="vw"><h2>Voice of ${esc(w.name)}</h2><p class="hint" style="margin-top:0">Now: <b>${esc(voiceName(w.was))}</b>. Nothing changes until you press Save.</p>
+   ${LOCAL?`<div class="tabs" role="tablist" aria-label="Kind of voice"><button class="small" role="tab" aria-selected="${!w.own}" data-act="vwtab" data-id="">Ready voices</button><button class="small" role="tab" aria-selected="${w.own}" data-act="vwtab" data-id="own">Custom: my own voice</button></div>`:''}
+   ${w.own?'':`<div class="mtabs" role="tablist" aria-label="Voice model">${ms.map(([k,t])=>`<button role="tab" aria-selected="${k===w.model}" data-act="vwmodel" data-id="${k}">${t}</button>`).join('')}</div>${MODEL_ABOUT[m]?`<p class="hint" style="margin:4px 0">${MODEL_ABOUT[m]}</p>`:''}`}
+   ${need?`<p class="note"><b>This kind of voice ${need}.</b> Do that in the Audio tab. Until then a plain voice speaks these lines.</p>`:''}
+   <div id="vw-list" class="plist" role="radiogroup" aria-label="Voices" style="max-height:34vh;overflow:auto">${l.map(([k,t])=>`<label class="prow" style="flex-direction:row;cursor:pointer"><input type="radio" name="vw" value="${esc(k)}"${k===v?' checked':''}><span class="pname">${esc(t.replace(/^My voice: /,''))}</span></label>`).join('')||`<p class="hint">${w.own?'You have no voice of your own yet. Add one below.':'No voices here yet.'}</p>`}</div>
+   ${w.own?`<div class="card" style="margin-top:10px"><h3 style="margin-top:0">Add a new voice</h3><div class="flex"><input id="vw-name" placeholder="Voice name, like Ramu" aria-label="Name of the new voice" autocomplete="off" value="${esc(keep.n)}" style="flex:1;min-width:140px"><label>Language<select id="vw-lang"><option value="hi">Hindi</option><option value="en"${keep.l==='en'?' selected':''}>English</option></select></label></div>
+     <label class="row" style="margin-top:8px"><input type="checkbox" id="vw-ok"${keep.o?' checked':''}>This is my own voice, or I have permission to use this voice.</label>
+     <p class="hint">Read this out loud, 8 to 15 seconds: "Namaste doston! Aaj hum ek nayi kahani banayenge. Ye meri awaaz hai, aur main isse apne cartoon ke liye use karunga."</p>
+     <div class="flex"><button class="small main" id="vw-rec">Record (15 seconds)</button><label class="btn small ghost">Upload a clip<input type="file" id="vw-file" accept="audio/*,.wav,.mp3,.m4a" hidden></label></div><p class="hint" id="vw-cmsg" role="status"></p></div>`:''}
+   <div id="vw-pd"${isParler(v)?'':' hidden'}><label style="margin-top:8px">How this voice speaks<input id="vw-desc" maxlength="300" placeholder="Like buzurg aurat, dheere bolti hai" value="${esc(w.draft.voiceDesc)}" autocomplete="off"></label></div>
+   <div id="vw-note">${voiceNote(v)}</div>
+   ${LOCAL?`<div class="flex" style="margin-top:8px"><input id="vw-text" maxlength="300" aria-label="Line to try" autocomplete="off" value="${esc(w.text||'Namaste! Aaj main ek nayi kahani sunata hoon.')}" style="flex:1;min-width:180px"><button class="small" id="vw-go">Listen</button></div><p class="hint" id="vw-msg" role="status"></p><audio id="vw-audio" controls hidden style="width:100%"></audio>`:''}
+   ${w.nar?'<p class="hint">The narrator speaks with this voice in every scene of this project.</p>':`<fieldset style="border:0;padding:0;margin:8px 0"><legend class="hint">Use this voice</legend><label class="row"><input type="radio" name="vwscope" value="here"${w.scope==='here'?' checked':''}>Only in this project. The character keeps its own voice everywhere else</label>
+     <label class="row"><input type="radio" name="vwscope" value="own"${w.scope==='own'?' checked':''}>Everywhere: make it the character's own voice, in all projects</label></fieldset>${other&&!w.c?'<p class="hint">Some scenes here use another voice for this character, from a story file or set for this project. Saving replaces that too.</p>':''}`}
+   <div class="flex" style="margin-top:10px"><button class="main" data-act="vwsave">Save</button><button class="ghost" data-act="closem">Cancel</button></div></div>`;
+  $('modal').hidden=false;const box=$('vw-list');if(top>=0)box.scrollTop=top;else{const r=box.querySelector(':checked');if(r)box.scrollTop=r.parentNode.offsetTop-box.offsetTop-60}
+  document.querySelectorAll('[name=vw]').forEach(r=>r.onchange=()=>{setVoice(w.draft,r.value);$('vw-pd').hidden=!isParler(r.value);$('vw-note').innerHTML=voiceNote(r.value);const a=$('vw-audio');if(a){a.pause();a.hidden=true;$('vw-msg').textContent=''}});
+  document.querySelectorAll('[name=vwscope]').forEach(r=>r.onchange=()=>{w.scope=r.value});$('vw-desc').oninput=e=>{w.draft.voiceDesc=e.target.value};
+  if($('vw-go')){$('vw-text').oninput=e=>{w.text=e.target.value};$('vw-go').onclick=()=>hearVoice(w)}
+  const rb=$('vw-rec');if(rb){const ok=()=>{if($('vw-ok').checked)return true;$('vw-cmsg').textContent='Please tick the permission box first.';return false},done=async b=>{w.rec=1;const m=$('vw-cmsg');m.textContent='Saving the voice…';try{const r=await newVoice(b,$('vw-name').value,$('vw-lang').value);if(VW!==w)return;setVoice(w.draft,'clone:'+r.id);w.rec=0;$('vw-name').value='';drawVoice();$('vw-cmsg').textContent=`${r.name} is saved and picked. Press Listen to hear it, then Save.`}catch(e){w.rec=0;if(VW===w&&$('vw-cmsg'))$('vw-cmsg').textContent='Could not save it: '+e.message}};
+    $('vw-file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&ok())done(f)};rb.onclick=()=>{if(ok()){w.rec=1;recordClip(rb,$('vw-cmsg'),b=>b?done(b):w.rec=0)}}}}
+async function hearVoice(w){const t=$('vw-text').value.trim(),b=$('vw-go'),m=$('vw-msg'),a=$('vw-audio'),v=voiceOf(w.draft);if(!t||w.busy)return;w.busy=1;b.disabled=true;const t0=Date.now(),tick=()=>{m.textContent=`Making the voice… ${Math.round((Date.now()-t0)/1000)}s (a new line can take a minute or more)`};tick();const iv=setInterval(tick,1000);let r,err;
+  try{r=await api('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,voice:v})})}catch(e){err=e.message}clearInterval(iv);w.busy=0;if(VW!==w)return;const g=$('vw-go'),n=$('vw-msg'),q=$('vw-audio');g.disabled=false;
+  if(err){n.textContent='Voice failed: '+err;return}if(voiceOf(w.draft)!==v){n.textContent='You picked another voice. Press Listen again.';return}n.textContent=r.note||`Ready, ${(+r.seconds).toFixed(1)}s`;q.src=r.url;q.hidden=false;if(audioEl)audioEl.pause();q.play().catch(()=>{})}
+function saveVoice(){const w=VW,p=w.p,put=o=>{dropVoice(o);setVoice(o,w.draft.voice);if(w.draft.voiceDesc)o.voiceDesc=w.draft.voiceDesc;if(w.draft.voiceWords)o.voiceWords=w.draft.voiceWords};
+  if(w.nar){put(p.narr=p.narr||{});p.scenes.forEach(s=>delete s.narr)}
+  else{const mine=p.scenes.flatMap(s=>s.cast||[]).filter(c=>c.charId===w.ch.id&&(!w.c||lc(c.alias)===lc(w.c.alias)));
+    if(w.scope==='own'){put(w.ch);mine.forEach(dropVoice);if(w.ch.libId)libPut(w.ch)}else mine.forEach(put)}
+  save(p,1);closeModal();toast(`Voice of ${w.name}: ${voiceName(w.draft.voice)}`);if(w.scope==='own'&&!w.nar)libSync();if(S.tab==='scenes'){rebuild(false);scriptLen()}else render()}
+// a clip from the microphone: 15 seconds, and nothing is kept if the window is closed meanwhile
+async function recordClip(rb,m,done){let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){m.textContent='The microphone was blocked. Allow it in Chrome, or upload a clip instead.';done(null);return}
+  const mr=new MediaRecorder(st),ch=[],label=rb.textContent;mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
+  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());rb.disabled=false;rb.textContent=label;if(document.contains(rb))done(new Blob(ch,{type:mr.mimeType||'audio/webm'}))};
+  mr.start();rb.disabled=true;let left=15;rb.textContent='Recording… 15';const iv=setInterval(()=>{left--;rb.textContent='Recording… '+left;if(left<=0||!document.contains(rb)){clearInterval(iv);mr.stop()}},1000)}
+async function newVoice(blob,name,lang){const r=await api(`/api/custom_voices?consent=1&language=${lang}&name=${encodeURIComponent(name.trim()||'My voice')}`,{method:'POST',body:blob});await loadCustom();return r}
+// the voices that came with story files, or were set for this project only: one row for each role and voice, with the scenes that use it
 const dropVoice=c=>{for(const k of['voice','voiceDesc','voiceWords'])delete c[k]};
 function storyVoices(p){const m=new Map(),add=(k,label,sc,o)=>{const q=k+'|'+voiceOf(o);if(!m.has(q))m.set(q,{label,scenes:[],objs:[]});const r=m.get(q);r.scenes.push(sc.name);r.objs.push(o)};
   for(const sc of p.scenes){for(const c of sc.cast||[])if(c.voice){const ch=thing(p,c.charId);if(ch)add(c.charId+'|'+lc(c.alias),(c.alias||ch.name)+(c.alias&&lc(c.alias)!==lc(ch.name)?` (${ch.name})`:''),sc,c)}if(sc.narr&&sc.narr.voice)add('*','Narrator',sc,sc.narr)}return[...m.values()]}
-const storyRows=(p,m)=>{const l=storyVoices(p);return l.length?`<h3>Voices of imported stories</h3><p class="hint" style="margin-top:0">These came with a story file and are heard only in the scenes named here. The characters keep their own voices everywhere else.</p><div class="scroll"><table><thead><tr><th>Role</th><th>Scenes</th><th>Voice</th><th></th></tr></thead><tbody>${l.map((r,i)=>`<tr><td>${esc(r.label)}</td><td class="hint">${esc(r.scenes.length>3?r.scenes.length+' scenes':r.scenes.join(', '))}</td><td>${voiceSel(`data-sv="${i}" aria-label="Voice for ${esc(r.label)} in this story"`,r.objs[0].voice,'',m)}${isParler(r.objs[0].voice)?`<input data-svd="${i}" maxlength="300" value="${esc(r.objs[0].voiceDesc||'')}" placeholder="How this voice speaks" aria-label="How ${esc(r.label)} speaks in this story" autocomplete="off" style="margin-top:4px">`:''}</td><td><button class="small ghost" data-act="ownvoice" data-id="${i}">${r.label==='Narrator'?"Use the project's narrator":'Use own voice'}</button></td></tr>`).join('')}</tbody></table></div>`:''};
+const storyRows=(p,m)=>{const l=storyVoices(p);return l.length?`<h3>Voices only in this project</h3><p class="hint" style="margin-top:0">These came with a story file, or you set them for this project only. They are heard in the scenes named here. The characters keep their own voices everywhere else.</p><div class="scroll"><table><thead><tr><th>Role</th><th>Scenes</th><th>Voice</th><th></th></tr></thead><tbody>${l.map((r,i)=>`<tr><td>${esc(r.label)}</td><td class="hint">${esc(r.scenes.length>3?r.scenes.length+' scenes':r.scenes.join(', '))}</td><td>${voiceSel(`data-sv="${i}" aria-label="Voice for ${esc(r.label)} in this story"`,r.objs[0].voice,'',m)}${isParler(r.objs[0].voice)?`<input data-svd="${i}" maxlength="300" value="${esc(r.objs[0].voiceDesc||'')}" placeholder="How this voice speaks" aria-label="How ${esc(r.label)} speaks in this story" autocomplete="off" style="margin-top:4px">`:''}</td><td><button class="small ghost" data-act="ownvoice" data-id="${i}">${r.label==='Narrator'?"Use the project's narrator":'Use own voice'}</button></td></tr>`).join('')}</tbody></table></div>`:''};
 function wireStory(p){const l=storyVoices(p);document.querySelectorAll('[data-sv]').forEach(el=>el.onchange=()=>{let v=el.value;if(v==='__other')v=(prompt('Piper voice name, like hi_IN-rohan-medium')||'').trim();if(v)l[+el.dataset.sv].objs.forEach(o=>setVoice(o,v));save(p);tabAudio()});
   document.querySelectorAll('[data-svd]').forEach(el=>el.oninput=()=>{l[+el.dataset.svd].objs.forEach(o=>o.voiceDesc=el.value);save(p)})}
 function voiceCard(p){const has=new Set(modelsIn().map(x=>x[0])),show=MODELS.filter(([m])=>has.has(m)||(LOCAL&&(m==='mine'||/^eleven/.test(m)&&CUSTOM.eleven)));if(!show.some(([m])=>m===S.vmodel)){const m=p.chars[0]?modelOf(p.chars[0].voice||defVoice()):'';S.vmodel=show.some(x=>x[0]===m)?m:show[0][0]}
@@ -2116,12 +2166,12 @@ document.addEventListener('click',async e=>{
   else if(a==='delasset'){confirmBox('Delete this asset? Scenes that use it stop showing it.',()=>{const as=p.assets.find(x=>x.id===id);if(as)[as.img,...(as.layers||[]).map(l=>l.img)].forEach(dropAsset);p.assets=p.assets.filter(x=>x.id!==id);p.scenes.forEach(s=>{if(s.bg===id)s.bg='park';s.cast=s.cast.filter(c=>c.charId!==id)});save(p,1);closeModal();render()})}
   else if(a==='jump'){if(!player||player.rec)return;const g=player.segs.find(x=>x.sc.id===id);if(g){stopAudio();player.t=g.start;player.moved=1}else{$('x-what').value=id;$('x-what').onchange()}}
   else if(a==='pick'){S.sid=id;tabScenes();snap()}
-  else if(a==='adds'){const s={id:rid(),name:'Scene '+(p.scenes.length+1),bg:'park',color:'#bfe3ee',cast:p.chars.slice(0,2).map((c,i)=>({charId:c.id,alias:c.name,x:i?75:25,size:100})),script:'',sfx:[]};
+  else if(a==='adds'){const s={id:rid(),name:'Scene '+(p.scenes.length+1),bg:'park',color:'#bfe3ee',cast:p.chars.slice(0,2).map((c,i)=>({charId:c.id,alias:c.name,x:i?75:25,size:100})),script:'',sfx:[]};s.cast.forEach(c=>likeStory(p,c));
     s.script=s.cast.map(c=>`${c.alias}: say Hello! 1.5s`).join('\n');p.scenes.push(s);S.sid=s.id;save(p,1);tabScenes()}
   else if(a==='dups'){const s=curScene(),c=JSON.parse(JSON.stringify(s));c.id=rid();c.name=s.name+' copy';p.scenes.splice(p.scenes.indexOf(s)+1,0,c);S.sid=c.id;save(p,1);tabScenes()}
   else if(a==='dels'){const s=curScene();confirmBox(`Delete "${esc(s.name)}"?`,()=>{p.scenes=p.scenes.filter(x=>x!==s);S.sid=p.scenes[0].id;save(p,1);closeModal();tabScenes()})}
   else if(a==='ups'||a==='downs'){const s=curScene(),i=p.scenes.indexOf(s),j=i+(a==='ups'?-1:1);if(j<0||j>=p.scenes.length)return;p.scenes.splice(i,1);p.scenes.splice(j,0,s);save(p);tabScenes()}
-  else if(a==='addcast'){const s=curScene(),used=new Set(s.cast.map(c=>c.charId)),ch=p.chars.find(c=>!used.has(c.id))||p.chars[0];if(!ch)return;s.cast.push({charId:ch.id,alias:ch.name,x:50,size:100});save(p);tabScenes()}
+  else if(a==='addcast'){const s=curScene(),used=new Set(s.cast.map(c=>c.charId)),ch=p.chars.find(c=>!used.has(c.id))||p.chars[0];if(!ch)return;s.cast.push(likeStory(p,{charId:ch.id,alias:ch.name,x:50,size:100}));save(p);tabScenes()}
   else if(a==='delcast'){const s=curScene();s.cast.splice(+id,1);save(p);tabScenes()}
   else if(a==='playsnd'){if(!LOCAL)return;if(!id){toast('Type a sound name first');return}playUrl('/files/sounds/'+encodeURIComponent(id))}
   else if(a==='delsnd'){confirmBox(`Delete the sound "${esc(id)}"?`,async()=>{await fetch('/api/sounds/'+encodeURIComponent(id),{method:'DELETE'});await loadSounds();tabAudio()})}
@@ -2134,6 +2184,10 @@ document.addEventListener('click',async e=>{
     S.projects.forEach(pr=>{let ch=0;pr.chars.forEach(c=>{if(c.voice==='clone:'+id||c.voice==='f5:cv_'+id){c.voice=defVoice();ch=1}});if(pr.narr&&(pr.narr.voice==='clone:'+id||pr.narr.voice==='f5:cv_'+id)){pr.narr.voice=defVoice();ch=1}pr.scenes.forEach(s=>[...(s.cast||[]),s.narr].forEach(c=>{if(c&&(c.voice==='clone:'+id||c.voice==='f5:cv_'+id)){dropVoice(c);ch=1}}));if(ch)save(pr,1)});await loadCustom();tabAudio()})}
   else if(a==='insfx'){const ta=$('s-script');ta.value=ta.value.replace(/\s*$/,'')+`\nFX: ${id}`;ta.dispatchEvent(new Event('input'));ta.focus()}
   else if(a==='ins'){const s=curScene(),ta=$('s-script'),who=s.cast[0]?s.cast[0].alias:'Name';ta.value=ta.value.replace(/\s*$/,'')+`\n${who}: ${id}`;ta.dispatchEvent(new Event('input'));ta.focus()}
+  else if(a==='voice')openVoice(id);
+  else if(a==='vwtab'){VW.own=id==='own';if(!VW.rec)drawVoice()}
+  else if(a==='vwmodel'){VW.model=id;$('vw-list').remove();drawVoice()}
+  else if(a==='vwsave'){if(!VW.rec)saveVoice()}
   else if(a==='ownvoice'){const r=storyVoices(p)[+id];if(r){r.objs.forEach(dropVoice);save(p,1);tabAudio()}}
   else if(a==='addsfx'){p.scenes[+id].sfx=p.scenes[+id].sfx||[];p.scenes[+id].sfx.push({t:0,file:'',vol:1});save(p);tabAudio()}
   else if(a==='delsfx'){const [si,i]=id.split(':').map(Number);p.scenes[si].sfx.splice(i,1);save(p);tabAudio()}

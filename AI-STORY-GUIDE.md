@@ -1134,7 +1134,7 @@ tenali-rama.zip
 
 > 1. Home page par "Import manifest" dabao aur ye zip chuno. Naye characters aur story dono aa jaayenge.
 > 2. "Prepare audio" dabao, Play karke dekho, phir Record karo.
-> 3. Awaazein story ke saath aati hain. Badalni ho to Audio tab > "Voices of imported stories".
+> 3. Awaazein story ke saath aati hain. Badalni ho to Scenes tab > "Voices" > "Change".
 
 **One picture only** (a ghost, a fish): a zip with `bhoot/bhoot.png` and nothing else also makes a character. It can speak, walk, jump and tilt as a whole, but it has no arms, legs or poses. Full figure, transparent, cut tight with the feet at the bottom edge, facing right. No json, and `check_character.py` does not check this kind.
 

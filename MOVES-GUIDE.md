@@ -283,7 +283,17 @@ Park, Night city. Apne background Characters & backgrounds mein upload kar sakte
 ## 13. Awaaz (voices)
 
 Sab characters, naye bhi, shuru se `Hindi, natural` mein bolte hain. Jise `My voice` di hai wo waisi hi rehti hai.
-Awaaz badalni ho to Audio tab ya character ke Edit mein chuno:
+
+**Sabse aasaan: "Voice" window**
+- **Scenes tab > "Voices":** is scene ke har character aur narrator ki awaaz yahan dikhti hai. "Change" dabao.
+- **Characters & backgrounds > character ke card par "Voice".**
+- **Ready voices:** model chuno (Parler, Chatterbox, Piper, Sarvam, ElevenLabs...), phir awaaz. "Listen" se pehle sun lo.
+- **Custom: my own voice:** naam likho, permission par tick karo, phir "Record (15 seconds)" ya "Upload a clip". Nayi awaaz apne aap chun li jaati hai.
+- **Kahan lage:** "Only in this project" = sirf is project mein, character ki apni awaaz wahi rehti hai. "Everywhere" = character ki apni awaaz badal jaati hai, sab projects mein. Narrator ki awaaz poore project mein lagti hai.
+- Save dabane tak kuch nahi badalta. Save ke baad Prepare audio dabao: sirf badli hui lines nayi banti hain.
+- "Only in this project" wali awaaz baad mein jode gaye naye scene mein bhi lagti hai.
+
+Awaaz Audio tab ya character ke Edit mein bhi chun sakte ho:
 - `Hindi, natural (Chatterbox)`: sabse natural Hindi awaaz, monetized videos ke liye free (MIT license). Ek baar Audio tab mein "Set up natural voices" dabana padta hai. Ye model kabhi kabhi aakhri shabd ke baad bhi badbadata hai, isliye app use wahin rok kar clip ko chuppi par kaat deti hai.
 - `My voice: ...`: Audio tab mein "Record my voice (15 seconds)" se apni awaaz copy karo, aur "Use it for" mein character chuno. Sirf apni awaaz, ya jiski permission ho.
   - **Voice balance (`http://127.0.0.1:8765/voice-balance`, or Audio tab > Custom voices > "Open the voice balance page"):** cleans the recording of a copied voice, evens out its tone, makes it higher or lower, and plays a line before and after. Pick a **Tone** there to hear it in that voice. **Tone strength** sets how much a tone may change the voice: lower it if the voice stops sounding like the person. Press **Use this for the voice** to keep it, then Prepare audio again. New recordings start with balance on; older voices stay as they are until you change them. The recording itself is never changed.
@@ -497,7 +507,7 @@ Ye bhi code se bani hain (`tools/make_sounds.py`), monetized video mein free.
 - **Sirf is story ke scenes mein lagti hai.** Character ki apni awaaz, library aur purane projects nahi badalte. Purane project mein import karo to sirf naye scenes mein lagti hai, narrator ki bhi.
 - Kya likh sakte ho: `Rohit`, `Aman`, `Divya`, `Rani` (`speaks` inhi chaar mein chalta hai), `natural`, `hi_IN-rohan-medium`, `Sarvam <naam>`, `ElevenLabs v3 <naam>`, `My voice: <naam>`. `own` = character ki apni awaaz.
 - Awaaz na mile to character apni awaaz mein bolta hai, aur "Please check" mein likha aata hai. Key ya setup baaki ho to wo bhi.
-- Badalna ho: Audio tab > Voice > **"Voices of imported stories"**. Wahin "Use own voice" se story wali awaaz hatao.
+- Badalna ho: Scenes tab > **Voices** > "Change". Ya Audio tab > Voice > **"Voices only in this project"**: wahin "Use own voice" se story wali awaaz hatao.
 - Kisi ek scene mein alag awaaz: us scene ke cast mein `"voice"`.
 - "Export manifest" sabki awaaz `voices` mein likhta hai.
 
