@@ -217,6 +217,21 @@ Bapi jaisi hi paint ki hui layers, apni saans, palak, ungliyan aur aankhein:
 - Inhe badalna ho: `.venv/Scripts/python tools/paint25_village.py meena chhotu dadi sarpanch laxmi`. Kisi character ki lambai, sir, haath ka size json ke `"rig"` mein hota hai, bakri ke liye `"body": "goat"`.
 - **Story:** `stories/rath-ka-pahiya.zip` ("Rath Ka Pahiya", 16:9, 10 scenes, lagbhag 5 minute 40 second, narrator aur dialogue). Chhe characters isi zip mein hain. Import ke baad har character ki awaaz Edit > Voice mein chuno, warna sab ek hi awaaz mein bolenge. Kahani badalni ho to `tools/story_rath.py`.
 
+### Apne 2D character ko 2.5D banana (`tools/make25.py`)
+
+Purane flat character (8 PNG + `naam.json`) ko Bapi jaisi naram roshni, chamak aur parchhai deta hai. AI nahi hai, internet nahi chahiye, sab laptop par hota hai. Naya 3D character banane ki zaroorat nahi: seedha 2D banao aur ye chala do.
+
+```powershell
+.venv/Scripts/python tools/make25.py character stories/bangalore-ka-signal.zip --only montu
+```
+
+- Folder, character zip ya poori story ki zip, teeno chalte hain. `--only` na do to us zip ke saare characters bante hain. Ek character mein lagbhag aadha minute.
+- **Asli pictures nahi badalti.** Nayi copy `stories/2.5d/montu-character.zip` mein banti hai, saath mein pehle/baad ki picture `montu-before-after.png`. Pehle use dekho.
+- **Jodna:** Characters & backgrounds > "Import a zip". Naam wahi hai, isliye us project aur characters ki library mein Montu ki pictures nayi ho jaayengi. Awaaz, script aur joints wahi rehte hain. Purana look wapas chahiye to purani zip dobara import karo.
+- App khud jodta hai: haath ki parchhai pet par, sir ki parchhai gale par, halki saans. Ye Edit > Look > "2.5D" se hota hai, json mein `"look": "2.5d"`.
+- **Bapi se farak:** ungliyan, putli ka ghoomna aur kapde ka jhoolna nahi aata, kyunki 8 tukdon mein wo alag nahi hain. Patle kaale haath-pair (Montu jaise) patle hi rehte hain, bas gol dikhte hain.
+- Sabse achha result: saaf flat rang, ek jaisi kaali outline, picture mein pehle se shading na ho.
+
 **Naya character jodna:** ek zip chahiye jismein ek folder ho, 8 pictures (head, body, upperarm, forearm, hand, thigh, shin, foot) aur ek `naam.json` (joints aur poses). Chehra hilana ho to aankh aur muh ki alag pictures bhi (section 4). Pictures PNG, transparent background. File naam jaise `robo_head.png`, usi se character ka naam `Robo` banta hai. Poore niyam, sizes, joints aur Robo ka example `AI-STORY-GUIDE.md` ke section 16 mein hain.
 - Import: project kholo > Characters & backgrounds > "Import a zip". Phir Edit > Voice mein awaaz chuno (shuru mein natural Hindi voice hoti hai, json se voice nahi lagti).
 - **Naam naya rakho.** Pehle se maujood naam doge to us character ki pictures badal jaayengi.
@@ -232,6 +247,13 @@ Park, Night city. Apne background Characters & backgrounds mein upload kar sakte
 "background_layers": [ { "image": "images/aangan_mid.webp", "depth": 0.8 }, { "image": "images/aangan_front.webp", "depth": 1.5 } ]
 ```
 
+- **Ek flat picture se parat banana:** `tools/make25.py` aasmaan ko alag parat banata hai, peeche ki khaali jagah bharta hai aur roshni daalta hai. Kamre (jahan aasmaan nahi) ko sirf roshni milti hai, parat nahi:
+
+```powershell
+.venv/Scripts/python tools/make25.py background stories/bangalore-ka-signal.zip:images/road-day.jpg
+```
+
+  Parat, manifest ki lines (`road-day.json`) aur `road-day-before-after.png` `stories/2.5d/` mein bante hain. Nayi pictures story zip ke `images/` mein daalo aur lines scene mein. Farsh galat jagah mile to `--ground 0.72`, kamre mein galti se aasmaan mile to `--no-sky`, shaam ka narangi aasmaan na mile to `--sky`. Khambha, ped ya kamre ka saaman alag parat mein chahiye to uske kone `--cut` file mein do (`python tools/make25.py background -h`).
 - `depth` 1 = jahan log khade hain, 1 se kam = door, 1 se zyada = logon ke aage. Door wali picture 0.4 par hai, badalna ho to `"background_depth"`.
 - Abhi ye sirf manifest se judta hai, upload button se nahi. Purane ek-picture wale background bilkul pehle jaise hain.
 - Rath Ka Pahiya ke chhe background: aangan (jhoti chita), Bapi ka ghar raat mein, dhaan ke khet, talaab, mandir chowk (pattachitra), Rath Yatra road. Banane wala code: `tools/paint25_places.py`, saamaan (rath, pahiye...): `tools/paint25_props.py`.
