@@ -243,9 +243,92 @@ def countdown():
 SOUNDS.update(firecracker=firecracker, rocket=rocket, fireworks=fireworks, cheer=cheer,
               applause=applause, party_horn=party_horn, countdown=countdown)
 
+
+# ---------- village sounds, for stories like Rath Ka Pahiya ----------
+def goat_bell():
+    """A small brass bell on a goat that walks: uneven little rings."""
+    o = [0.0] * n(1.9)
+    for at, amp, f in ((0, .8, 1510), (.17, .45, 1540), (.52, 1, 1510), (.71, .5, 1540), (1.08, .7, 1510), (1.24, .35, 1540)):
+        ph = [0.0] * 4
+        for i in range(n(.62)):
+            t = i / R; k = n(at) + i
+            if k >= len(o): break
+            o[k] += amp * sum(a * math.sin(2 * math.pi * f * r * t) * math.exp(-t * d) for r, a, d in ((1, .6, 7), (1.48, .35, 10), (2.31, .30, 14), (3.9, .18, 24)))
+    return o
+
+
+def temple_bell():
+    L = n(3.4); o = []
+    for i in range(L):
+        t = i / R
+        o.append(sum(a * math.sin(2 * math.pi * 392 * r * t) * math.exp(-t * d) for r, a, d in ((1, .55, 1.3), (1.19, .32, 1.6), (1.5, .25, 2.0), (2, .35, 2.2), (2.74, .22, 3.2), (4.07, .12, 5))) * min(1, t * 400) * (1 + .10 * math.sin(t * 22)))
+    return o
+
+
+def bleat(sec=.95, f0=330):
+    """Mehhh: a buzzing voice that trembles, through the two rooms of a mouth."""
+    L = n(sec); ph = 0; src = []
+    for i in range(L):
+        t = i / R; u = t / sec
+        f = f0 * (1 + .10 * math.sin(math.pi * u) - .12 * u) * (1 + .045 * math.sin(2 * math.pi * 9.5 * t)); ph += f / R
+        src.append((2 * (ph % 1) - 1 + .12 * noise()) * (.62 + .38 * math.sin(2 * math.pi * 9.5 * t + 1)) * min(1, t * 22) * min(1, (sec - t) * 7))
+    o = [0.0] * L
+    for fc, bw, a in ((760, 130, 1.0), (1750, 190, .75), (2650, 260, .35)):
+        r = math.exp(-math.pi * bw / R); c1, c2 = 2 * r * math.cos(2 * math.pi * fc / R), -r * r; y1 = y2 = 0
+        for i, x in enumerate(src):
+            y = (1 - r) * x + c1 * y1 + c2 * y2; y2, y1 = y1, y; o[i] += a * y
+    return o
+
+
+def hammer():
+    o = [0.0] * n(1.5)
+    for at, amp in ((0, 1), (.42, .8), (.84, 1)):
+        for i in range(n(.20)):
+            t = i / R
+            o[n(at) + i] += amp * ((noise() * math.exp(-t * 130)) + .9 * math.sin(2 * math.pi * 240 * t) * math.exp(-t * 38) + .35 * math.sin(2 * math.pi * 1830 * t) * math.exp(-t * 55))
+    return o
+
+
+def munch():
+    o = [0.0] * n(1.7)
+    for k in range(5):
+        at = .05 + k * .33
+        for g in range(26):
+            s = n(at + random.uniform(0, .15)); a = random.uniform(.2, 1)
+            for i in range(n(.012)):
+                o[s + i] += a * noise() * math.exp(-i / R * 420)
+    return lp(o, .45)
+
+
+def dhol(sec=4.0):
+    """A festival drum with small cymbals."""
+    o = [0.0] * n(sec); beat = .25
+    for k in range(int(sec / beat)):
+        low = k % 8 in (0, 3, 4, 6); s = n(k * beat)
+        for i in range(n(.24)):
+            t = i / R
+            if s + i >= len(o): break
+            o[s + i] += (1.0 * math.sin(2 * math.pi * (74 * t + 5.5 * (1 - math.exp(-t * 26)))) * math.exp(-t * 13) if low else .42 * math.sin(2 * math.pi * 310 * t) * math.exp(-t * 32) + .22 * noise() * math.exp(-t * 60))
+            if k % 2 == 0: o[s + i] += .11 * sum(math.sin(2 * math.pi * f * t) for f in (3150, 4210, 5630)) * math.exp(-t * 16)
+    return o
+
+
+def conch(sec=3.0):
+    L = n(sec); ph = 0; o = []
+    for i in range(L):
+        t = i / R; f = 300 + 62 * min(1, t * 2.2) - 30 * max(0, t - sec + .5); ph += f * (1 + .006 * math.sin(2 * math.pi * 5 * t)) / R; a = 2 * math.pi * ph
+        o.append((math.sin(a) + .55 * math.sin(2 * a) + .32 * math.sin(3 * a) + .16 * math.sin(4 * a) + .05 * noise()) * min(1, t * 5) * min(1, (sec - t) * 3))
+    return o
+
+
+SOUNDS.update(goat_bell=goat_bell, temple_bell=temple_bell, bleat=bleat, hammer=hammer, munch=munch, dhol=dhol, conch=conch)
+
 if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
+    only = sys.argv[2:]  # names, to make just those
     for k, f in SOUNDS.items():
+        if only and k not in only:
+            continue
         save(os.path.join(out, k + ".wav"), f())
         print("made", k)

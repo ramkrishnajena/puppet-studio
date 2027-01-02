@@ -294,6 +294,7 @@ def main():
 if __name__ == "__main__":
     main()
 </script>
+<script src="/3d/rig25.js"></script>
 <script>
 {
 // ================= engine =================
@@ -330,7 +331,7 @@ const DEF={
     end:(s,a)=>({...s,facing:a.f}),run:(p,tl,d,s0,s1)=>{p.facing=lerp(s0.facing,s1.facing,ease(tl/d))}},
   nod:{d:1,help:'nod 1s',run:(p,tl,d)=>{p.nod=Math.max(0,Math.sin(tl*9))*9*env(tl,d)}},
   shake:{d:1,help:'shake head 1s',run:(p,tl,d)=>{p.shake=Math.sin(tl*14)*9*env(tl,d)}},
-  say:{d:2,help:'say Hello! 2s',parse:a=>{if(!a.length)throw'say needs some words';return{text:a.join(' ')}},run:(p,tl,d,s0,s1,a)=>{p.bubble=a.text;p.bubbleA=env(tl,d,.15);p.talk=1;if(!p.feel&&a.how)p.feel=howFeel(a.how);if(/loud|zor|chilla|shout/i.test(a.how||''))p.loud=1;p.mouth=Math.max(p.mouth,(Math.sin(tl*17)*.5+.5)*env(tl,d,.1))}},
+  say:{d:2,help:'say Hello! 2s',parse:a=>{if(!a.length)throw'say needs some words';return{text:a.join(' ')}},run:(p,tl,d,s0,s1,a)=>{p.bubble=a.text;p.bubbleA=env(tl,d,.15);p.talk=1;p.talkA=env(tl,d,.35);if(!p.feel&&a.how){p.feel=howFeel(a.how);p.feelA=env(tl,d,.3)}if(/loud|zor|chilla|shout/i.test(a.how||''))p.loud=1;p.mouth=Math.max(p.mouth,(Math.sin(tl*17)*.5+.5)*env(tl,d,.1))}},
   clap:{d:1.5,help:'clap 1.5s',run:(p,tl,d)=>{const w=env(tl,d),o=(Math.sin(tl*16)*.5+.5)*.45;p.bob+=o*4*w;
       mix(p,'sL',-.4,w);mix(p,'eL',2.3-o,w);mix(p,'sR',.4,w);mix(p,'eR',-(2.3-o),w);p.mouth=Math.max(p.mouth,.5*w)}},
   dance:{d:2,help:'dance 2s',run:(p,tl,d)=>{const w=env(tl,d),b=tl*7;p.bob+=Math.abs(Math.sin(b))*10*w;p.lean+=Math.sin(b/2)*.12*w;p.sway+=Math.sin(b)*.1*w;
@@ -342,10 +343,12 @@ const DEF={
   wait:{d:1,help:'wait 1s'}
 };
 DEF.face=DEF.turn;
+// not on the stage until show: a thing that arrives later, or changes into another one
+DEF.hide={d:0,help:'hide',end:s=>({...s,hidden:1})};DEF.show={d:0,help:'show',end:s=>({...s,hidden:0})};
 const walkLike=(speed,rate,help)=>({d:2,help,parse:a=>{const r=DEF.walk.parse(a);r.speed=speed;return r},end:(s,a,d)=>DEF.walk.end(s,a,d),run:(p,tl,d,s0,s1,a)=>walkPose(p,tl,d,s0,s1,a,rate)});
 DEF.drive=walkLike(220,10,'drive right 2s');DEF.roll=walkLike(170,10,'roll left 2s');DEF.move=walkLike(140,10,'move right 2s');
 DEF.bounce={d:2,help:'bounce 2s',run:(p,tl,d)=>{const w=env(tl,d,.15);p.lift+=Math.abs(Math.sin(tl*6))*90*w;p.squash=Math.max(p.squash,(1-Math.abs(Math.sin(tl*6)))*.3*w)}};
-DEF.talk={d:2,help:'talk 2s (only the mouth moves, no bubble and no voice)',run:(p,tl,d)=>{p.talk=1;p.mouth=Math.max(p.mouth,(Math.sin(tl*17)*.5+.5)*(.55+.45*Math.sin(tl*5.3))*env(tl,d,.1))}};
+DEF.talk={d:2,help:'talk 2s (only the mouth moves, no bubble and no voice)',run:(p,tl,d)=>{p.talk=1;p.talkA=env(tl,d,.35);p.mouth=Math.max(p.mouth,(Math.sin(tl*17)*.5+.5)*(.55+.45*Math.sin(tl*5.3))*env(tl,d,.1))}};
 DEF.spin={d:1.5,help:'spin 1.5s',run:(p,tl,d)=>{p.spin+=ease(tl/d)*Math.PI*2*Math.max(1,Math.round(d))}};
 DEF.ride={d:.6,help:'ride Bike',parse:a=>{if(!a[0])throw'ride needs the name of a bike, cycle or car in this scene';return{target:a[0]}},end:s=>s,run:(p,tl,d,s0,s1,a)=>{p.mountTarget=a.target;p.mountK=ease(tl/d)}};
 DEF.get={d:.6,help:'get off',parse:a=>{if(a[0]!=='off')throw'write it as get off';return{}},end:s=>s,run:(p,tl,d,s0,s1)=>{if(s0.on){p.x=s1.x;p.mountTarget=s0.on;p.mountK=1-ease(tl/d)}}};
@@ -381,6 +384,13 @@ const FACE={
     end:(s,a)=>({...s,pose:a.reset?null:{...(s.pose||{}),...a.v}}),
     run:(p,tl,d,s0,s1)=>{const k=ease(Math.min(1,tl/Math.min(d,.6))),tg=s1.pose||{};for(const key of new Set([...Object.keys(s0.pose||{}),...Object.keys(tg)]))mix(p,key,tg[key]??POSE0[key],k)}}
 };
+// the hands of a 2.5D character: fingers fist 2s, fingers count 3 2s, fingers left point 1s. Other characters have no separate fingers
+const GRIPS=['open','flat','fist','point','thumb','hold','wiggle','relax'];
+const grip=(p,k,w,side=0)=>{if(side<=0)p.gripL=[k,w];if(side>=0)p.gripR=[k,w]};
+FACE.fingers={d:2,help:'fingers fist 2s (only 2.5D characters have fingers)',parse:a=>{const o={side:sideOf(a)},r=a.filter(x=>!['left','right','hand'].includes(x)),k=r[0];if(k==='count'){const n=+r[1];if(![1,2,3,4,5].includes(n))throw'fingers count needs a number from 1 to 5';return{...o,grip:'count'+n}}
+    if(!GRIPS.includes(k))throw'fingers needs '+GRIPS.join(', ')+' or count 3';return{...o,grip:k}},run:(p,tl,d,s0,s1,a)=>{const w=env(tl,d,.25),n=a.grip.startsWith('count');grip(p,a.grip,w,n?a.side||1:a.side);if(n)arm(p,a.side||1,.62,2.35,w)}};
+// how the hands look during the other moves: [hand, 1 = only the side of the move, 2 = the right hand]
+const HANDS={wave:['open',1],raise:['open',1],point:['point',1],thumbs:['thumb',2],clap:['flat'],hips:['hips'],shrug:['open'],angry:['fist'],tense:['fist'],run:['loose'],surprised:['open'],scratch:['scratch',1],cross:['hold'],shiver:['fist'],dance:['open'],jump:['open']};
 Object.assign(DEF,FACE);DEF.hands=DEF.hips;DEF.sleep=DEF.close;DEF.raise_brows=DEF.brows;
 // ---------- only in 3D projects: motions recorded with the webcam, "Chiku: motion bhangra 4s" ----------
 // T3 is web/3d/rig.js. It is loaded when the 3D screen is opened, so the 2D side never needs it
@@ -398,7 +408,7 @@ function thing(proj,id){
   if(id&&id.startsWith('prop:')){const k=id.slice(5),b=PROPS.find(x=>x[0]===k);return b?{id,name:b[1],kind:'prop',shape:k}:null}
   const ch=proj.chars.find(x=>x.id===id);if(ch)return ch;
   const a=(proj.assets||[]).find(x=>x.id===id&&(x.type==='prop'||x.type==='vehicle'));
-  return a?{id,name:a.name,kind:'prop',shape:'image',img:a.img,rolls:a.rolls,vtype:a.type}:null}
+  return a?{id,name:a.name,kind:'prop',shape:'image',img:a.img,rolls:a.rolls,flat:a.noshadow,vtype:a.type}:null}
 // screen effects, written as "FX: fireworks 3s"
 const FXDEF={
   fireworks:{d:3,help:'fireworks 3s'},
@@ -527,9 +537,9 @@ function poseAt(who,T,c,seed=0){
   const p={spin:0,mountK:undefined,mountTarget:null,x:s.x,facing:s.facing,lift:0,lean:0,nod:0,shake:0,mouth:0,bob:Math.sin(T*2.2+seed)*2,sway:0,stretch:0,squash:0,sitK:s.sit||0,
     sL:-.12+Math.sin(T*1.6+seed)*.03,eL:.1,sR:.12-Math.sin(T*1.6+seed)*.03,eR:-.1,hL:-.05,kL:0,hR:.05,kR:0,bubble:'',bubbleA:0,
     eyeL:1,eyeR:1,lookX:0,lookY:0,brow:0,browAng:0,smile:0,headTilt:0,shrug:0,zzz:0,zzzT:0,jitter:0,thumb:0};
-  if(s.pose)Object.assign(p,s.pose);
+  if(s.hidden)p.hidden=1;if(s.pose)Object.assign(p,s.pose);
   if(POSE_EDIT&&POSE_EDIT.who===who&&POSE_EDIT.comp===c){for(const l of c.lines)if(l.who===who&&l.name==='pose'&&l.start<=T&&T<l.start+l.dur)Object.assign(p,l.s1.pose||{});Object.assign(p,POSE_EDIT.vals)}
-  for(const l of c.lines)if(l.who===who&&T>=l.start&&T<l.start+l.dur&&l.def.run&&!(POSE_EDIT&&POSE_EDIT.who===who&&POSE_EDIT.comp===c&&l.name==='pose')){l.def.run(p,T-l.start,l.dur,l.s0,l.s1,l.args);const f=MOVEFEEL[l.name];if(f&&env(T-l.start,l.dur,.1)>.4)p.feel=f}
+  for(const l of c.lines)if(l.who===who&&T>=l.start&&T<l.start+l.dur&&l.def.run&&!(POSE_EDIT&&POSE_EDIT.who===who&&POSE_EDIT.comp===c&&l.name==='pose')){const hd=HANDS[l.name];if(hd)grip(p,hd[0],env(T-l.start,l.dur,.2),hd[1]===2?1:hd[1]?l.args.side||0:0);l.def.run(p,T-l.start,l.dur,l.s0,l.s1,l.args);const f=MOVEFEEL[l.name];if(f&&env(T-l.start,l.dur,.1)>.4){p.feel=f;p.feelA=clamp((env(T-l.start,l.dur,.25)-.1)/.9,0,1)}}
   p.T=T+seed;
   p.jx=p.jitter?(Math.sin(T*47)+Math.sin(T*71))*p.jitter*2:0;
   const tgt=p.mountTarget||s.on,mk=p.mountK!==undefined?p.mountK:(s.on?1:0);
@@ -546,18 +556,25 @@ function poseAt(who,T,c,seed=0){
 const IMG={};let onImg=()=>{};
 function img(ref){if(!ref||!ref.url)return null;let i=IMG[ref.url];if(!i){i=IMG[ref.url]=new Image();i.onload=()=>onImg();let tries=0;i.onerror=()=>{if(++tries<3)setTimeout(()=>{i.src=ref.url},500*tries)};i.src=ref.url}return i.complete&&i.naturalWidth?i:null}
 // asks for every picture of a project at once and tells how many are still loading, so no scene starts with a face missing
-function warm(p){let n=0;if(p)for(const r of[...(p.chars||[]).flatMap(c=>[c.img,...Object.values(c.parts||{})]),...(p.assets||[]).filter(a=>a.type!=='sound')])if(r&&r.url){img(r);if(!IMG[r.url].complete)n++}if(is3(p)&&T3){for(const c of p.chars)if(c.kind==='model')n+=T3.warm(c);for(const id of new Set(p.scenes.flatMap(s=>compile(s,p).lines).filter(l=>l.name==='motion').map(l=>l.args.m.id)))if(T3.motionData(id).state==='loading')n++}return n}
+function warm(p){let n=0;if(p)for(const r of[...(p.chars||[]).flatMap(c=>[c.img,...Object.values(c.parts||{})]),...(p.assets||[]).filter(a=>a.type!=='sound').flatMap(a=>[a,...(a.layers||[]).map(l=>l.img)])])if(r&&r.url){img(r);if(!IMG[r.url].complete)n++}if(is3(p)&&T3){for(const c of p.chars)if(c.kind==='model')n+=T3.warm(c);for(const id of new Set(p.scenes.flatMap(s=>compile(s,p).lines).filter(l=>l.name==='motion').map(l=>l.args.m.id)))if(T3.motionData(id).state==='loading')n++}return n}
 
 // ---------- drawing ----------
 let cx;
 function rr(x,y,w,h,r){cx.beginPath();cx.roundRect(x,y,w,h,r)}
 function seg(x1,y1,x2,y2,w,c){cx.strokeStyle=c;cx.lineWidth=w;cx.lineCap='round';cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke()}
+function drawCover(im,w,h){const s=Math.max(w/im.naturalWidth,h/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;cx.drawImage(im,(w-iw)/2,(h-ih)/2,iw,ih)}
+// a background with depth: the picture is the far end, and its layers lie in front of it. Depth 1 is where the people stand, more than 1 is nearer than they are
+const bgDeep=(scene,proj)=>{const a=(proj.assets||[]).find(x=>x.id===scene.bg);return a&&Array.isArray(a.layers)&&a.layers.length?a:null};
+// the camera for one depth: what is far away grows and slides less. The edge of the picture always stays outside the frame
+function camDepth(c,d){if(d===1)return c;const z=1+(c.z-1)*d,k=c.z>1.0001&&z>1.0001?(1-1/z)/(1-1/c.z):d;return{...c,z,x:W/2+(c.x-W/2)*k,y:HGT/2+(c.y-HGT/2)*k}}
+function drawDepth(ctx,scene,proj,cam,near){const a=bgDeep(scene,proj);if(!a)return false;const all=near?a.layers.filter(l=>l.depth>1):[{img:a.img,depth:a.depth??.4},...a.layers.filter(l=>l.depth<=1)];
+  for(const l of all){const im=img(l.img);if(!im)continue;ctx.save();camApply(ctx,camDepth(cam,l.depth));drawCover(im,...dims(proj.aspect));ctx.restore()}return true}
 function drawBg(scene,proj,T){
   const [w,h]=dims(proj.aspect),b=scene.bg||'park';
   if(b==='night'){night(w,h,T);return}
   if(b.startsWith('plain')){cx.fillStyle=scene.color||'#bfe3ee';cx.fillRect(0,0,w,h);cx.fillStyle='rgba(0,0,0,.08)';cx.fillRect(0,G,w,h-G);return}
   if(b!=='park'){const bg=(proj.assets||[]).find(x=>x.id===b)||(proj.bgs||[]).find(x=>x.id===b),im=bg&&img(bg.img);
-    if(im){const s=Math.max(w/im.naturalWidth,h/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;cx.drawImage(im,(w-iw)/2,(h-ih)/2,iw,ih);return}
+    if(im){drawCover(im,w,h);return}
     cx.fillStyle='#cfd8dc';cx.fillRect(0,0,w,h);return}
   park(w,h,T);
 }
@@ -770,12 +787,17 @@ function drawModel(ch,p,s,sh){const r=78*sh*s;cx.save();cx.translate(p.x,G);cx.s
     if(bad){cx.fillStyle='#fff';cx.font='800 70px Nunito,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('!',0,-150)}cx.restore();h={x:0,y:-400-p.lift}}
   return{x:p.x+h.x*s,y:G+h.y*s}}
 // where the joints of a character are, for posing with the mouse
-const jointsFor=(ch,p)=>ch&&ch.kind==='model'&&T3&&T3.joints(ch,p)||rigJoints(p);
+// a 2.5D character: painted layers, put together by rig25.js
+const is25=ch=>!!(ch&&ch.rig25&&ch.kind==='parts'&&window.Rig25);
+function draw25(ch,p,s){const I={};for(const k of Object.keys(ch.rig25.layers))I[k]=img((ch.parts||{})['layer_'+k]);
+  let h=Rig25.draw(cx,I,ch.rig25,p,s,G);if(!h){cx.save();cx.translate(p.x,G-p.lift*s);cx.scale(s,s);cx.fillStyle='rgba(0,0,0,.14)';rr(-50,-290,100,290,46);cx.fill();cx.beginPath();cx.arc(0,-345,55,0,7);cx.fill();cx.restore();h={x:0,y:-400-p.lift}}
+  return{x:p.x+h.x*s,y:G+h.y*s}}
+const jointsFor=(ch,p)=>is25(ch)?Rig25.joints(p,ch.rig25):ch&&ch.kind==='model'&&T3&&T3.joints(ch,p)||rigJoints(p);
 function drawChar(ch,p,size){
   const s=(size||100)/100,sh=clamp(1-p.lift/300,.4,1);
-  if(ch.kind==='model')return drawModel(ch,p,s,sh);
+  if(ch.kind==='model')return drawModel(ch,p,s,sh);if(is25(ch))return draw25(ch,p,s);
   if(LOOK3D(ch)){cx.save();cx.translate(p.x,G);cx.scale(1,.2);const g=cx.createRadialGradient(0,0,0,0,0,72*sh*s);g.addColorStop(0,'rgba(0,0,0,.32)');g.addColorStop(.6,'rgba(0,0,0,.16)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,72*sh*s,0,7);cx.fill();cx.restore()}
-  else{cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(p.x,G,60*sh*s,12*sh*s,0,0,7);cx.fill()}
+  else if(!ch.flat){cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(p.x,G,60*sh*s,12*sh*s,0,0,7);cx.fill()}
   const body=()=>{cx.save();cx.translate(p.x,G);cx.scale(s,s);const h=ch.kind==='prop'?drawProp(ch,p):ch.kind==='image'?drawImageChar(ch,p):drawRig(ch,p);cx.restore();return h};
   if(!LOOK3D(ch)||!cx.getTransform){const h=body();return{x:p.x+h.x*s,y:G+h.y*s}}
   const main=cx,T=main.getTransform(),cw=main.canvas.width,chh=main.canvas.height;
@@ -818,11 +840,11 @@ function drawInCar(ch,p,size,car,carSize,seat){
 const MOOD=new WeakMap();
 function moodOf(scene,proj){const a=(proj.assets||[]).find(x=>x.id===scene.bg),im=a&&img(a.img);if(!im||!im.naturalWidth)return null;let m=MOOD.get(im);if(!m){try{const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');g.drawImage(im,0,0,16,16);const d=g.getImageData(0,0,16,16).data;m=[0,0,0];for(let i=0;i<d.length;i++)if(i%4<3)m[i%4]+=d[i]/255/256}catch{m=[.6,.6,.6]}MOOD.set(im,m)}return m}
 function drawScene(ctx,scene,proj,comp,T){
-  cx=ctx;W=dims(proj.aspect)[0];const cam=camState(comp,T);ctx.save();camApply(ctx,cam);drawBg(scene,proj,T);ctx.restore();if(T3&&is3(proj))T3.setMood(moodOf(scene,proj));const fx=comp.fx||[];drawFx(fx,T,false);ctx.save();camApply(ctx,cam);
-  const keys=Object.keys(comp.cast),ps=keys.map((k,i)=>[k,poseAt(k,T,comp,i*1.7)]).sort((a,b)=>(a[1].sortX??a[1].x)-(b[1].sortX??b[1].x));
+  cx=ctx;W=dims(proj.aspect)[0];const cam=camState(comp,T);if(!drawDepth(ctx,scene,proj,cam,0)){ctx.save();camApply(ctx,cam);drawBg(scene,proj,T);ctx.restore()}if(T3&&is3(proj))T3.setMood(moodOf(scene,proj));const fx=comp.fx||[];drawFx(fx,T,false);ctx.save();camApply(ctx,cam);
+  const keys=Object.keys(comp.cast),ps=keys.map((k,i)=>[k,poseAt(k,T,comp,i*1.7)]).filter(a=>!a[1].hidden).sort((a,b)=>(a[1].sortX??a[1].x)-(b[1].sortX??b[1].x));
   const heads=ps.map(([k,p])=>{const {ch,c}=comp.cast[k];if(!p.inCar)return[drawChar(ch,p,c.size),p];
     const seat=[...new Set(comp.lines.filter(l=>l.name==='ride'&&l.args.target===p.inCar).map(l=>l.who))].indexOf(k);return[drawInCar(ch,p,c.size,ps.find(x=>x[0]===p.inCar)[1],comp.cast[p.inCar].c.size,seat),p]});
-  if(T3)T3.setMood(null);heads.forEach(([h,p])=>p.bubble&&bubble(p.bubble,h.x,h.y,p.bubbleA,W));
+  if(T3)T3.setMood(null);if(bgDeep(scene,proj)){ctx.restore();drawDepth(ctx,scene,proj,cam,1);ctx.save();camApply(ctx,cam)}heads.forEach(([h,p])=>p.bubble&&bubble(p.bubble,h.x,h.y,p.bubbleA,W));
   heads.forEach(([h,p])=>{if(!(p.zzz>0))return;cx.save();cx.textAlign='left';cx.fillStyle='#2f5bd2';cx.strokeStyle='#fff';cx.lineWidth=5;cx.lineJoin='round';
     for(let i=0;i<3;i++){const ph=((p.zzzT*.7+i/3)%1),x=h.x+30+ph*60+i*4,y=h.y-10-ph*90,sz=22+ph*26;cx.globalAlpha=p.zzz*(1-ph)*1;cx.font=`800 ${sz}px 'Baloo 2',Nunito,sans-serif`;cx.strokeText('Z',x,y);cx.fillText('Z',x,y)}cx.restore()});
   ctx.restore();drawFx(fx,T,true);drawCaption(ctx,proj,comp,T);return cam;
@@ -1078,7 +1100,9 @@ const PWORDS={upperarm:['upperarm','bicep','biceps'],forearm:['forearm','lowerar
 // "gappu_eyes_happy" or "gappu_mouth_talk": a face picture
 function faceOf(base){const m=/^(?:(.*?)[^a-z0-9]+)?(eyes|mouth)[^a-z0-9]+([a-z]+)$/i.exec(base);if(!m)return null;const key=(m[2]+'_'+m[3]).toLowerCase();
   return isFaceP(key)?{type:'face',key,prefix:(m[1]||'').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join(' ')}:null}
-function partOf(base){const fp=faceOf(base);if(fp)return fp;let t=base.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+// "bapi_layer_hair": one painted layer of a 2.5D character
+function layerOf(base){const m=/^(?:(.*?)[^a-z0-9]+)?layer_([a-z]+(?:_[lr])?)$/i.exec(base);return m?{type:'layer',key:'layer_'+m[2].toLowerCase(),prefix:(m[1]||'').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join(' ')}:null}
+function partOf(base){const fp=faceOf(base)||layerOf(base);if(fp)return fp;let t=base.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   t=t.flatMap(x=>{for(const pre of['left','right','upper','lower'])if(x.startsWith(pre)&&x.length>pre.length+1)return[pre,x.slice(pre.length)];return[x]});
   const at=w=>t.indexOf(w),any=ws=>{let b=-1;for(const w of ws){const i=at(w);if(i>=0&&(b<0||i<b))b=i}return b},up=at('upper'),lo=at('lower');
   const two=(i,a,b)=>i>=0?i:(a>=0&&b>=0?Math.min(a,b):-1);
@@ -1096,7 +1120,7 @@ function cleanPack(o){if(!o||typeof o!=='object')return null;const r={joints:{},
   if(o.joints&&typeof o.joints==='object')for(const [k,v] of Object.entries(o.joints)){if(PDEF[ptype(k)]&&/^[a-z]+(_[lr])?$/.test(k)){const j=cleanJ(v);if(j)r.joints[k]=j}}
   if(Array.isArray(o.poses))for(const z of o.poses.slice(0,40)){if(!z||typeof z.name!=='string'||!z.v)continue;const v={};for(const key of Object.values(POSEKEYS))if(typeof z.v[key]==='number'&&isFinite(z.v[key]))v[key]=clamp(z.v[key],-6.3,6.3);
     const name=z.name.toLowerCase().replace(/[:=#+]/g,' ').replace(/\s+/g,' ').trim().slice(0,30);if(name&&name!=='reset'&&Object.keys(v).length)r.poses.push({name,v})}
-  if(typeof o.voice==='string'&&/^[A-Za-z0-9_-]{1,60}$/.test(o.voice))r.voice=o.voice;if(o.look==='flat'||o.look==='3d')r.look=o.look;
+  if(typeof o.voice==='string'&&/^[A-Za-z0-9_-]{1,60}$/.test(o.voice))r.voice=o.voice;if(o.look==='flat'||o.look==='3d')r.look=o.look;if(window.Rig25){const q=Rig25.clean(o);if(q)r.rig25=q}
   // what it looks like and is good for: run.py writes these into AI-STORY-GUIDE.md
   const ab={};for(const k of['looks_like','good_for'])if(typeof o[k]==='string'&&o[k].trim())ab[k]=o[k].trim().slice(0,200);if(Object.keys(ab).length)r.about=ab;return r}
 function groupChars(items){const G=new Map(),packs=new Map();
@@ -1114,7 +1138,7 @@ function groupChars(items){const G=new Map(),packs=new Map();
   return out}
 // a character made from imported pictures. pk is its json file: joints, poses, look
 const packParts=(f,pk)=>f.kind==='parts'?Object.fromEntries(Object.entries(f.parts).map(([k,r])=>[k,pk.joints[k]?{...r,j:pk.joints[k]}:r])):null;
-function newChar(f,pk,parts){const c={id:rid(),name:f.name,kind:f.kind,colors:{...RIGDEF},voice:pk.voice&&!(LOCAL&&pk.voice.startsWith('hi_'))?pk.voice:defVoice(),faces:'right',poses:pk.poses};if(pk.look)c.look=pk.look;if(pk.about)c.about=pk.about;if(parts)c.parts=parts;else c.img=f.img;return c}
+function newChar(f,pk,parts){const c={id:rid(),name:f.name,kind:f.kind,colors:{...RIGDEF},voice:pk.voice&&!(LOCAL&&pk.voice.startsWith('hi_'))?pk.voice:defVoice(),faces:'right',poses:pk.poses};if(pk.look)c.look=pk.look;if(pk.about)c.about=pk.about;if(pk.rig25)c.rig25=pk.rig25;if(parts)c.parts=parts;else c.img=f.img;return c}
 function importChars(items){const p=cur();if(!p)return;const found=groupChars(items);if(!found.length){toast('No characters found. Name pictures like arjun_head.png, arjun_body.png, arjun_arm.png, arjun_leg.png');return}
   const made=[],upd=[];
   for(const f of found){const pk=f.pack||{joints:{},poses:[]};
@@ -1122,10 +1146,10 @@ function importChars(items){const p=cur();if(!p)return;const found=groupChars(it
     let c=p.chars.find(x=>x.name.toLowerCase()===f.name.toLowerCase()&&x.kind!=='prop');
     if(!c){const l=LIB.find(x=>String(x.name).toLowerCase()===f.name.toLowerCase());if(l){c={...JSON.parse(JSON.stringify(l)),id:rid(),libId:l.id};p.chars.push(c)}}
     if(c){c.kind=f.kind;if(parts){c.parts=parts;delete c.img}else{c.img=f.img;c.parts={}}
-      const have=new Map((c.poses||[]).map(z=>[z.name,z]));for(const z of pk.poses)have.set(z.name,z);c.poses=[...have.values()];if(pk.look)c.look=pk.look;if(pk.about)c.about=pk.about;libPut(c);upd.push(c);continue}
+      const have=new Map((c.poses||[]).map(z=>[z.name,z]));for(const z of pk.poses)have.set(z.name,z);c.poses=[...have.values()];if(pk.look)c.look=pk.look;if(pk.about)c.about=pk.about;if(pk.rig25)c.rig25=pk.rig25;else delete c.rig25;libPut(c);upd.push(c);continue}
     c=newChar(f,pk,parts);p.chars.push(c);libPut(c);made.push(c)}
   save(p,1);libSync();render();
-  const all=[...made,...upd],pieces=c=>c.kind!=='parts'?'one image':Object.keys(c.parts).sort(pieceOrder).map(pieceName).join(', ');
+  const all=[...made,...upd],pieces=c=>c.kind!=='parts'?'one image':c.rig25?`2.5D, ${Object.keys(c.parts).length} painted layers`:Object.keys(c.parts).sort(pieceOrder).map(pieceName).join(', ');
   $('mbody').innerHTML=`<h2>${made.length?`Added ${made.length} character${made.length>1?'s':''}`:''}${made.length&&upd.length?', ':''}${upd.length?`${made.length?'updated':'Updated'} ${upd.length}`:''}</h2>
     <ul class="implist">${all.map(c=>`<li><b>${esc(c.name)}</b>${upd.includes(c)?' (new pictures, same name)':''}: ${esc(pieces(c))}${c.poses&&c.poses.length?`. Poses: ${esc(c.poses.map(z=>z.name).join(', '))}`:''}</li>`).join('')}</ul>
     <p class="hint">A character with the same name as one you already have gets the new pictures, so your scripts keep working. All of them are saved for every project until you delete them. Press Edit on a character to mark joints or save poses.</p><div class="flex"><button class="main" data-act="closem">OK</button></div>`;$('modal').hidden=false}
@@ -1151,7 +1175,7 @@ function tabAssets(){
     <label class="row" style="margin-top:8px"><input type="checkbox" id="as-rolls">Rolls when it moves (for round things like a wheel or ball)</label>
     ${ATYPES.map(([k,l])=>{const list=p.assets.filter(a=>(a.type||'other')===k);const built=k==='background'?[['park','Park'],['night','Night city']]:k==='prop'||k==='vehicle'?PROPS.filter(([id])=>k==='vehicle'?['bike','cycle','car'].includes(id):!['bike','cycle','car'].includes(id)):[];
       return`<h3>${l} <span class="hint">(${list.length+built.length})</span></h3><div class="bgs">${built.map(([id,n])=>`<figure><canvas data-built="${k==='background'?id:'prop:'+id}" width="${k==='background'?540:300}" height="${k==='background'?960:300}" style="width:100%;aspect-ratio:${k==='background'?'9/16':'1'};border-radius:10px;border:1px solid var(--line)"></canvas><figcaption>${esc(n)} (built in)</figcaption></figure>`).join('')}
-      ${list.map(a=>`<figure><img src="${esc(a.img.url)}" alt="${esc(a.name)}" style="${k==='background'?'':'aspect-ratio:1;object-fit:contain'}"><figcaption>${esc(a.name)}${a.rolls?' · rolls':''}</figcaption><span class="flex"><select class="small" data-atype="${esc(a.id)}" aria-label="Change type">${ATYPES.map(([t,tl])=>`<option value="${t}"${t===k?' selected':''}>${tl}</option>`).join('')}</select><button class="small danger" data-act="delasset" data-id="${esc(a.id)}">Delete</button></span></figure>`).join('')}</div>${!list.length&&!built.length?'<p class="hint">None yet.</p>':''}`}).join('')}
+      ${list.map(a=>{const l=(a.layers||[]).map(x=>x.img.url),q=[...l.slice(0,-1).reverse(),a.img.url];return`<figure><img src="${esc(l.length?l[l.length-1]:a.img.url)}" alt="${esc(a.name)}" style="${k==='background'?l.length?esc(`background:${q.map(u=>`url(${u}) center/cover`).join(',')}`):'':'aspect-ratio:1;object-fit:contain'}"><figcaption>${esc(a.name)}${a.rolls?' · rolls':''}</figcaption><span class="flex"><select class="small" data-atype="${esc(a.id)}" aria-label="Change type">${ATYPES.map(([t,tl])=>`<option value="${t}"${t===k?' selected':''}>${tl}</option>`).join('')}</select><button class="small danger" data-act="delasset" data-id="${esc(a.id)}">Delete</button></span></figure>`}).join('')}</div>${!list.length&&!built.length?'<p class="hint">None yet.</p>':''}`}).join('')}
     <p class="hint">Backgrounds show in each scene's background list. Props and vehicles can join a scene's cast and move with drive, roll, bounce, spin, jump and turn. Characters ride a bike, cycle or car with "ride".</p></div></div>`;
   thumbs();if(is3(p))UI3.wireImport(p);
   const idir=$('imp-dir');if(idir)idir.onchange=e=>importFolder(e.target.files);const izip=$('imp-zip');if(izip)izip.onchange=e=>importZip(e.target.files[0]);
@@ -1230,14 +1254,14 @@ function openEditor(ch){
   m.innerHTML=`<h2>${ch.isNew?'Add character':'Edit '+esc(ch.name)}</h2>
     <div class="ed"><div><canvas id="ed-prev" width="300" height="400" aria-label="Character preview"></canvas><p class="hint" id="ed-pv-hint"></p></div><div class="stack">
     <label>Name (used in the script)<input id="ed-name" value="${esc(edit.name)}" autocomplete="off"></label>
-    <label${k==='model'?' hidden style="display:none"':''}>Type<select id="ed-kind"><option value="rig"${k==='rig'?' selected':''}>Cartoon (drawn for you)</option><option value="image"${k==='image'?' selected':''}>One image</option><option value="parts"${k==='parts'?' selected':''}>Body parts</option></select></label>
-    ${k==='model'?UI3.editBlock(edit):''}${k!=='prop'&&k!=='model'?`<label>Look<select id="ed-look"><option value="3d"${(edit.look||'3d')!=='flat'?' selected':''}>3D shading and soft shadow</option><option value="flat"${edit.look==='flat'?' selected':''}>Flat</option></select></label>`:''}
-    <div id="ed-rig" ${k==='image'||k==='model'?'hidden':''}><div class="flex">${[['skin','Skin'],['shirt','Shirt'],['pants','Pants'],['hair','Hair'],['shoe','Shoes']].map(([c,l])=>`<label>${l}<input type="color" data-col="${c}" value="${esc(edit.colors[c])}"></label>`).join('')}
+    <label${k==='model'||edit.rig25?' hidden style="display:none"':''}>Type<select id="ed-kind"><option value="rig"${k==='rig'?' selected':''}>Cartoon (drawn for you)</option><option value="image"${k==='image'?' selected':''}>One image</option><option value="parts"${k==='parts'?' selected':''}>Body parts</option></select></label>
+    ${k==='model'?UI3.editBlock(edit):''}${edit.rig25?'<p class="hint">A 2.5D character: painted layers with depth, with fingers, a gaze and blinking of its own. To change its pictures, import its zip again.</p>':''}${k!=='prop'&&k!=='model'&&!edit.rig25?`<label>Look<select id="ed-look"><option value="3d"${(edit.look||'3d')!=='flat'?' selected':''}>3D shading and soft shadow</option><option value="flat"${edit.look==='flat'?' selected':''}>Flat</option></select></label>`:''}
+    <div id="ed-rig" ${k==='image'||k==='model'||edit.rig25?'hidden':''}><div class="flex">${[['skin','Skin'],['shirt','Shirt'],['pants','Pants'],['hair','Hair'],['shoe','Shoes']].map(([c,l])=>`<label>${l}<input type="color" data-col="${c}" value="${esc(edit.colors[c])}"></label>`).join('')}
       <label class="row"><input type="checkbox" id="ed-long" ${edit.colors.long?'checked':''}>Long hair</label></div>${k==='parts'?'<p class="hint">Pieces you leave out are drawn in these colors.</p>':''}</div>
     <div id="ed-img" ${k==='image'?'':'hidden'}><div class="flex"><label class="btn ghost">Choose image<input type="file" accept="image/*" id="ed-file" hidden></label>
       <label>Image faces<select id="ed-faces">${['right','left','front'].map(f=>`<option${(edit.faces||'right')===f?' selected':''}>${f}</option>`).join('')}</select></label></div>
       <p class="hint">A PNG with a see-through background looks best. It flips when the character turns.</p></div>
-    <div id="ed-parts" ${k==='parts'?'':'hidden'}><h3 style="margin-top:0">Body part pictures</h3>
+    <div id="ed-parts" ${k==='parts'&&!edit.rig25?'':'hidden'}><h3 style="margin-top:0">Body part pictures</h3>
       <div class="flex"><label>Piece<select id="pc-type">${PIECES.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}<optgroup label="Face pictures">${FACEP.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</optgroup></select></label>
         <label>Side<select id="pc-side"><option value="">Both sides</option><option value="_l">Left only</option><option value="_r">Right only</option></select></label>
         <label class="btn ghost">Choose picture<input type="file" accept="image/*" id="pc-file" hidden></label></div>
@@ -1448,7 +1472,7 @@ function narrIn(p,m,fresh){const warn=[],o=typeof m.narrator==='string'?{voice:m
 const mfFile=({dir,files},v)=>{const k=lc(v).replace(/\\/g,'/').replace(/^\.\//,''),full=lc(dir?dir+'/'+k:k);return files.find(f=>lc(f.path)===full)||files.find(f=>lc(baseName(f.path))===baseName(k))||files.find(f=>lc(noExt(baseName(f.path)))===k)};
 // the background and prop pictures of a manifest
 function mfPics(got){const out=new Set(),add=v=>{const f=typeof v==='string'&&v.trim()&&mfFile(got,v.trim());if(f)out.add(f)};
-  for(const s of got.m.scenes){if(!s)continue;add(s.background);for(const e of Array.isArray(s.cast)?s.cast:[])if(e&&e.image)add(e.image)}return out}
+  for(const s of got.m.scenes){if(!s)continue;add(s.background);for(const l of Array.isArray(s.background_layers)?s.background_layers:[])if(l)add(l.image);for(const e of Array.isArray(s.cast)?s.cast:[])if(e&&e.image)add(e.image)}return out}
 // characters that come in the same zip as the story, one folder each. One you already have is never changed: the story uses yours
 function mfChars(p,got){const added=[],kept=[];if(is3(p))return{added,kept};if(!got.packs)return{added,kept};const pics=mfPics(got),cast=new Set(got.m.scenes.flatMap(s=>Array.isArray(s.cast)?s.cast:[]).filter(e=>e&&!e.image).map(e=>lc(typeof e==='string'?e:e.character||e.name)));
   const items=got.files.filter(f=>!pics.has(f)&&f.ref);
@@ -1460,6 +1484,7 @@ function mfChars(p,got){const added=[],kept=[];if(is3(p))return{added,kept};if(!
 // pictures the manifest names that were not picked with it and are not in any project yet
 function mfMissing(got){const out=new Set(),isPic=v=>/\.(png|jpe?g|webp|gif|svg)$/i.test(v),has=(v,types)=>{const k=lc(noExt(baseName(v)));return S.projects.some(q=>(q.assets||[]).some(a=>types.includes(a.type)&&(lc(a.name)===lc(v)||lc(a.name)===k)))};
   for(const s of got.m.scenes){const b=String(s.background??'').trim();if(isPic(b)&&!mfFile(got,b)&&!has(b,['background']))out.add(baseName(b));
+    for(const l of Array.isArray(s.background_layers)?s.background_layers:[])if(l&&l.image&&!mfFile(got,l.image)&&!has(b,['background']))out.add(baseName(l.image));
     for(const e of Array.isArray(s.cast)?s.cast:[])if(e&&typeof e.image==='string'&&e.image&&!mfFile(got,e.image)&&!has(String(e.character||e.name||''),['prop','vehicle']))out.add(baseName(e.image))}return[...out]}
 // the 2D character with this name, here or in the zip: its 3D stand-in gets the same saved poses and voice
 function twin3(who,packs){const k=lc(who),c=[...LIB,...S.projects.flatMap(q=>q.chars||[])].find(c=>c.kind!=='model'&&lc(c.name)===k);if(c)return c;const f=(packs||[]).find(x=>x.json&&!Array.isArray(x.json.scenes)&&lc(x.json.name||noExt(baseName(x.path)))===k);return f?cleanPack(f.json):null}
@@ -1467,12 +1492,12 @@ function twin3(who,packs){const k=lc(who),c=[...LIB,...S.projects.flatMap(q=>q.c
 async function buildManifest(p,{m,dir,files,packs}){
   const warn=narrIn(p,m,!p.scenes.length),scenes=[],made=new Map();
   const fileFor=v=>mfFile({dir,files},v);
-  const asset=async(f,type,name,rolls)=>{const key=type+'|'+f.path+'|'+lc(name);if(made.has(key))return made.get(key);if(!f.ref)f.ref=await upload(f.file,'image',type);if(!f.ref)return null;
-    let ref=f.ref;if(f.used)ref=await copyRef(f.ref,f.path,type)||ref;f.used=1;const a={id:rid(),name,type,rolls:!!rolls,img:ref,created:Date.now()};p.assets.push(a);made.set(key,a);return a};
+  const asset=async(f,type,name,rolls,flat)=>{const key=type+'|'+f.path+'|'+lc(name);if(made.has(key))return made.get(key);if(!f.ref)f.ref=await upload(f.file,'image',type);if(!f.ref)return null;
+    let ref=f.ref;if(f.used)ref=await copyRef(f.ref,f.path,type)||ref;f.used=1;const a={id:rid(),name,type,rolls:!!rolls,img:ref,created:Date.now()};if(flat)a.noshadow=true;p.assets.push(a);made.set(key,a);return a};
   // every asset owns its picture file, so deleting one project never breaks another
   const copyRef=async(ref,name,type)=>{try{const b=await(await fetch(ref.url)).blob();return await upload(new File([b],baseName(ref.id||name),{type:b.type}),'image',type)}catch(e){return null}};
   const named=async(v,types)=>{const k=lc(noExt(baseName(v))),hit=q=>(q.assets||[]).find(a=>types.includes(a.type)&&(lc(a.name)===lc(v)||lc(a.name)===k)),own=hit(p);if(own)return own;
-    for(const q of S.projects){if(q===p)continue;const o=hit(q);if(!o||!o.img)continue;const ref=await copyRef(o.img,o.name,o.type);if(!ref)return null;const a={...o,id:rid(),img:ref,created:Date.now()};p.assets.push(a);return a}return null};
+    for(const q of S.projects){if(q===p)continue;const o=hit(q);if(!o||!o.img)continue;const ref=await copyRef(o.img,o.name,o.type);if(!ref)return null;const a={...o,id:rid(),img:ref,created:Date.now()};if(o.layers){a.layers=[];for(const l of o.layers){const r=await copyRef(l.img,o.name,o.type);if(r)a.layers.push({...l,img:r})}}p.assets.push(a);return a}return null};
   for(const [i,s] of m.scenes.entries()){
     const nm=String(s.name||'').trim().slice(0,80)||'Scene '+(p.scenes.length+scenes.length+1),sc={id:rid(),name:nm,bg:'park',color:'#bfe3ee',cast:[],script:'',sfx:[]},W1=t=>warn.push(`${nm}: ${t}`);
     const bg=String(s.background??'').trim(),b=lc(bg);
@@ -1480,6 +1505,9 @@ async function buildManifest(p,{m,dir,files,packs}){
     else if(b==='plain'){sc.bg='plain';if(/^#[0-9a-f]{6}$/i.test(s.color||''))sc.color=s.color}
     else if(b==='night'||b==='night city')sc.bg='night';
     else if(b&&b!=='park'){const f=fileFor(bg),a=f?await asset(f,'background',nice(noExt(baseName(f.path)))):await named(bg,['background']);
+      if(a&&!a.layers&&Array.isArray(s.background_layers)){a.layers=[];for(const l of s.background_layers.slice(0,6)){const lf=l&&l.image?fileFor(l.image):null;if(!lf){W1(`background layer "${l&&l.image||'?'}" was not found.`);continue}
+        if(!lf.ref)lf.ref=await upload(lf.file,'image','background');if(!lf.ref)continue;let r=lf.ref;if(lf.used)r=await copyRef(lf.ref,lf.path,'background')||r;lf.used=1;a.layers.push({img:r,depth:num(l.depth,1,.05,3)})}
+        a.layers.sort((x,y)=>x.depth-y.depth);if(s.background_depth!==undefined)a.depth=num(s.background_depth,.4,0,1);if(!a.layers.length)delete a.layers}
       if(a)sc.bg=a.id;else W1(`background "${bg}" was not found, so Park is used. Put the picture in the zip next to manifest.json.`)}
     const tr=lc(s.transition);if(tr&&tr!=='none'&&tr!=='cut'){const t=TRANS.find(x=>x[0]===tr||lc(x[1])===tr);if(t)sc.trans=t[0];else W1(`transition "${s.transition}" is not known. Use ${TRANS.map(x=>x[0]).join(', ')}.`)}
     if(s.transition_seconds!==undefined)sc.transD=num(s.transition_seconds,.6,.1,3);
@@ -1487,7 +1515,7 @@ async function buildManifest(p,{m,dir,files,packs}){
     const vt=new Map(),tones=new Map();sc.script=[...narrLines(s.narration),...(Array.isArray(s.script)?s.script:s.script===undefined&&s.narration?[]:[s.script??''])].flatMap(x=>String(x&&typeof x==='object'?x.line??'':x).split('\n').map((l,i)=>[l,!i&&x&&typeof x==='object'?String(x.voice_text??'').trim():'',!i&&x&&typeof x==='object'?cleanTone(x.tone):''])).map(([l,v,t],i)=>{if(v)vt.set(i,v);if(t)tones.set(i,t);return l}).join('\n');
     for(const raw of Array.isArray(s.cast)?s.cast:[]){const e=typeof raw==='string'?{character:raw}:raw||{},who=String(e.character||e.name||'').trim(),k=lc(who);if(!who){W1('a cast entry has no character name.');continue}
       let id=null,alias=who;const type=e.type==='vehicle'?'vehicle':'prop';
-      if(e.image){const f=fileFor(e.image),a=f&&await asset(f,type,who,e.rolls);if(a)id=a.id;else W1(`picture "${e.image}" for ${who} was not found.`)}
+      if(e.image){const f=fileFor(e.image),a=f&&await asset(f,type,who,e.rolls,e.shadow===false);if(a)id=a.id;else W1(`picture "${e.image}" for ${who} was not found.`)}
       if(!id){const f=findChar(p,k);if(f){if(f.add)p.chars.push(f.ch);id=f.ch.id;alias=f.alias}}
       if(!id){const q=PROPS.find(x=>x[0]===k||lc(x[1])===k);if(q){id='prop:'+q[0];alias=q[1]}}
       if(!id){const a=await named(who,['prop','vehicle']);if(a){id=a.id;alias=a.name}}
@@ -1510,8 +1538,17 @@ let mfBusy=0,mfPend=null;
 const mfFail=e=>{toast('Import failed');$('mbody').innerHTML=`<h2>Could not import</h2><p>${esc(e.message)}</p><div class="flex"><button class="main" data-act="closem">OK</button></div>`;$('modal').hidden=false};
 // a tab left open while Puppet Studio was updated still runs the old page, which may not know newer manifest fields
 const pageNow=()=>fetch('/').then(r=>r.ok?r.text():'').catch(()=>'');let PAGE='';
+// a zip with only a character, given to "Import manifest": the character is added, in a new project when none is open
+async function charZip(fl,into){const zip=fl.length===1&&/\.zip$/i.test(fl[0].name)&&fl[0];if(!zip||!LOCAL)return false;
+  const dir=await zipNames(zip);if(!dir||dir.some(n=>lc(baseName(n))==='manifest.json')||!dir.some(n=>{const t=partOf(noExt(baseName(n))).type;return /\.(png|jpe?g|webp|gif)$/i.test(n)&&(t==='layer'||t==='head'||t==='body')}))return false;
+  if(into?is3(into):S.space==='3d')throw new Error('This zip has a 2D character, not a story. Open 2D Studio at the top and import it there.');
+  if(!into){const p=newProject('My story');S.projects.push(p);save(p,1);S.pid=p.id;S.sid=p.scenes[0].id;S.view='project'}S.tab='assets';render();await importZip(zip);return true}
+// the file names in a zip, read from the list at its end
+async function zipNames(f){try{const n=f.size,at=Math.max(0,n-65557),b=new DataView(await f.slice(at).arrayBuffer());let e=b.byteLength-22;while(e>=0&&b.getUint32(e,true)!==0x06054b50)e--;if(e<0)return null;
+  const o=b.getUint32(e+16,true),z=b.getUint32(e+12,true),d=new DataView(await f.slice(o,o+z).arrayBuffer()),out=[];for(let i=0;i+46<=z&&d.getUint32(i,true)===0x02014b50;){const k=d.getUint16(i+28,true);out.push(new TextDecoder().decode(new Uint8Array(d.buffer,i+46,k)));i+=46+k+d.getUint16(i+30,true)+d.getUint16(i+32,true)}return out}catch(e){return null}}
 async function importManifest(fl,into){if(mfBusy)return;mfBusy=1;toast('Reading the manifest…');let got=null;
   try{const now=LOCAL&&PAGE?await pageNow():'';if(now&&now!==PAGE)throw new Error('Puppet Studio was updated after this page was opened. Reload the page (Cmd+R or Ctrl+R), then import again.');
+    if(await charZip(fl,into)){mfBusy=0;return}
     got=await readManifest(fl);try{checkManifest(got.m)}catch(e){got.files.forEach(f=>f.ref&&dropAsset(f.ref));throw e}}catch(e){got=null;mfFail(e)}
   mfBusy=0;if(got)await askPictures(got,into)}
 // a page can't open files by itself, so ask for the pictures that were not picked along with manifest.json
@@ -1537,9 +1574,10 @@ function makeManifest(p){const files=[],paths=new Map(),r1=v=>Math.round(v*10)/1
     const path=`images/${n}${ext}`;files.push({id:a.img.id,path});paths.set(a.id,path);return path};
   const scenes=p.scenes.map(s=>{const o={name:s.name},a=p.assets.find(x=>x.id===s.bg);
     o.background=s.bg==='plain'?(s.color||'#bfe3ee'):s.bg==='night'?'night':a?(pic(a)||a.name):'park';
+    if(a&&a.layers&&a.layers.length&&LOCAL){o.background_layers=a.layers.map((l,i)=>({image:pic({id:a.id+'/'+i,img:l.img,name:a.name+' layer '+(i+1)}),depth:l.depth})).filter(l=>l.image);if(a.depth!==undefined)o.background_depth=a.depth}
     o.transition=s.trans||'none';if(s.trans&&s.trans!=='none')o.transition_seconds=+s.transD||.6;
     o.cast=s.cast.map(c=>{const t=thing(p,c.charId);if(!t)return null;const e={character:t.name},q=p.assets.find(x=>x.id===c.charId);if(c.alias&&c.alias!==t.name)e.as=c.alias;e.x=r1(+c.x||50);e.size=r1(+c.size||100);
-      if(q){e.type=q.type;const f=pic(q);if(f)e.image=f;if(q.rolls)e.rolls=true}return e}).filter(Boolean);
+      if(q){e.type=q.type;const f=pic(q);if(f)e.image=f;if(q.rolls)e.rolls=true;if(q.noshadow)e.shadow=false}return e}).filter(Boolean);
     const own=new Map(),used=new Set(),tones=new Map();for(const l of compile(s,p).lines)if(l.name==='say'||l.narr){if(l.args.how)tones.set(l.line,l.args.how);const v=(s.pron||{})[l.args.text];if(isHindi(v)){own.set(l.line,v);used.add(l.args.text)}}
     o.script=String(s.script||'').split('\n').map((l,i)=>own.has(i)||tones.has(i)?{line:tones.has(i)?toneOut(l):l,...(tones.has(i)&&{tone:tones.get(i)}),...(own.has(i)&&{voice_text:own.get(i)})}:l);
     const fx=(s.sfx||[]).filter(x=>x.file);if(fx.length)o.sounds=fx.map(x=>({time:+x.t||0,file:x.file,volume:+x.vol||1}));
@@ -1970,7 +2008,7 @@ document.addEventListener('click',async e=>{
   else if(a==='nyp'){const np=newYearProject($('np-aspect').value);S.projects.push(np);save(np,1);S.pid=np.id;S.sid=np.scenes[0].id;S.tab='scenes';S.view='project';render()}
   else if(a==='open'){S.pid=id;S.view='project';S.tab='scenes';S.sid=cur().scenes[0].id;render()}
   else if(a==='dupp'){const o=S.projects.find(x=>x.id===id),c=JSON.parse(JSON.stringify(o));c.id=rid();c.name=o.name+' copy';S.projects.push(c);save(c,1);render()}
-  else if(a==='delp'){const o=S.projects.find(x=>x.id===id);confirmBox(`Delete "${esc(o.name)}"? Its scenes and uploaded pictures go too.`,async()=>{S.projects=S.projects.filter(x=>x.id!==id);const used=r=>libUses(r)||S.projects.some(q=>q.chars.some(c=>[c.img,c.model,...Object.values(c.parts||{})].some(x=>x&&r&&x.id&&x.id===r.id)));for(const c of o.chars){[c.img,c.model,...Object.values(c.parts||{})].forEach(r=>{if(r&&!used(r))dropAsset(r)})}(o.bgs||[]).forEach(b=>dropAsset(b.img));(o.assets||[]).forEach(b=>dropAsset(b.img));await removeProjectDoc(id);render()})}
+  else if(a==='delp'){const o=S.projects.find(x=>x.id===id);confirmBox(`Delete "${esc(o.name)}"? Its scenes and uploaded pictures go too.`,async()=>{S.projects=S.projects.filter(x=>x.id!==id);const used=r=>libUses(r)||S.projects.some(q=>q.chars.some(c=>[c.img,c.model,...Object.values(c.parts||{})].some(x=>x&&r&&x.id&&x.id===r.id)));for(const c of o.chars){[c.img,c.model,...Object.values(c.parts||{})].forEach(r=>{if(r&&!used(r))dropAsset(r)})}(o.bgs||[]).forEach(b=>dropAsset(b.img));(o.assets||[]).forEach(b=>[b.img,...(b.layers||[]).map(l=>l.img)].forEach(dropAsset));await removeProjectDoc(id);render()})}
   else if(a==='tab'){S.tab=id;render()}
   else if(a==='newc')openEditor({id:rid(),name:'New friend',kind:'rig',colors:{...RIGDEF,shirt:'#2bb673'},voice:defVoice(),isNew:true});
   else if(a==='editc')openEditor(p.chars.find(c=>c.id===id));
@@ -1998,7 +2036,7 @@ document.addEventListener('click',async e=>{
   else if(a==='mfskip'){if(mfPend)finishManifest(mfPend.got,mfPend.into)}
   else if(a==='closem'){closeModal()}
   else if(a==='edsay'){edSayGo()}
-  else if(a==='delasset'){confirmBox('Delete this asset? Scenes that use it stop showing it.',()=>{const as=p.assets.find(x=>x.id===id);dropAsset(as&&as.img);p.assets=p.assets.filter(x=>x.id!==id);p.scenes.forEach(s=>{if(s.bg===id)s.bg='park';s.cast=s.cast.filter(c=>c.charId!==id)});save(p,1);closeModal();render()})}
+  else if(a==='delasset'){confirmBox('Delete this asset? Scenes that use it stop showing it.',()=>{const as=p.assets.find(x=>x.id===id);if(as)[as.img,...(as.layers||[]).map(l=>l.img)].forEach(dropAsset);p.assets=p.assets.filter(x=>x.id!==id);p.scenes.forEach(s=>{if(s.bg===id)s.bg='park';s.cast=s.cast.filter(c=>c.charId!==id)});save(p,1);closeModal();render()})}
   else if(a==='pick'){S.sid=id;tabScenes();snap()}
   else if(a==='adds'){const s={id:rid(),name:'Scene '+(p.scenes.length+1),bg:'park',color:'#bfe3ee',cast:p.chars.slice(0,2).map((c,i)=>({charId:c.id,alias:c.name,x:i?75:25,size:100})),script:'',sfx:[]};
     s.script=s.cast.map(c=>`${c.alias}: say Hello! 1.5s`).join('\n');p.scenes.push(s);S.sid=s.id;save(p,1);tabScenes()}

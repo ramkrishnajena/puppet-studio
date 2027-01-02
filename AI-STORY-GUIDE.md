@@ -84,6 +84,7 @@ Each scene:
 |---|---|
 | `name` | short name, Roman letters |
 | `background` | `"park"`, `"night"` (a city at night), a colour such as `"#bfe3ee"`, or your picture `"images/rasoi.png"` |
+| `background_layers` | optional, depth for a picture background: `[ { "image": "images/gaon_mid.webp", "depth": 0.8 }, { "image": "images/gaon_front.webp", "depth": 1.5 } ]`. See section 10 |
 | `transition` | how this scene begins: `none`, `fade`, `black`, `white`, `zoom`, `zoomout`, `slide`, `slideup`, `wipe`, `circle`. Leave it out in the first scene |
 | `transition_seconds` | 0.1 to 3. Normal is 0.6 |
 | `cast` | who and what is on the stage (section 4) |
@@ -93,13 +94,13 @@ Each scene:
 
 Transitions: `fade` or `black` when time passes, `white` for a shock or a morning, `wipe` or `slide` for a new place, `circle` or `zoom` for comedy.
 
-Sound files that exist (use no others): `applause.wav` `boing.wav` `cheer.wav` `clap.wav` `click.wav` `countdown.wav` `ding.wav` `firecracker.wav` `fireworks.wav` `jump.wav` `knock.wav` `laugh.wav` `party_horn.wav` `pop.wav` `punch.wav` `rocket.wav` `splash.wav` `steps.wav` `tada.wav` `whoosh.wav`. Most are 0.1 to 1.5 s. The long ones, 2 to 4 s: applause, cheer, countdown, firecracker, fireworks, rocket.
+Sound files that exist (use no others): `applause.wav` `boing.wav` `cheer.wav` `clap.wav` `click.wav` `countdown.wav` `ding.wav` `firecracker.wav` `fireworks.wav` `jump.wav` `knock.wav` `laugh.wav` `party_horn.wav` `pop.wav` `punch.wav` `rocket.wav` `splash.wav` `steps.wav` `tada.wav` `whoosh.wav` `goat_bell.wav` `temple_bell.wav` `bleat.wav` (a goat) `hammer.wav` `munch.wav` (chewing) `dhol.wav` `conch.wav` (shankh). Most are 0.1 to 1.5 s. The long ones, 2 to 4 s: applause, cheer, countdown, firecracker, fireworks, rocket, temple_bell, conch, dhol.
 
 ## 4. The cast
 
 ### Characters
 
-These 40 characters are saved in the app. Pick from this list and write the name exactly. Use someone else only if the user asks for a new character (section 16) or tells you the name of one they already added.
+These 49 characters are saved in the app. Pick from this list and write the name exactly. Use someone else only if the user asks for a new character (section 16) or tells you the name of one they already added.
 
 | Name | Looks like | Good for |
 |---|---|---|
@@ -143,6 +144,15 @@ These 40 characters are saved in the app. Pick from this list and write the name
 | `Kallu Real` | thief, 2.5D drawn look, red dotted scarf, black mask, striped shirt. Moving face | thief |
 | `Mallu Real` | thief, 2.5D drawn look, spiky hair, black mask, green striped shirt. Moving face | silly thief |
 | `Inspector Real` | policeman, 2.5D drawn look, khaki uniform, cap, moustache. Moving face | police |
+| `Haria` | village farmer, orange-red turban, big moustache, cream kurta, red checked gamcha, white dhoti. Moving face | poor farmer, villager, simple honest man |
+| `Seth Dhaniram` | fat rich man, yellow turban with jewel, curled moustache, purple kurta, gold waistcoat and chains. Moving face | greedy moneylender, zamindar, village rich man |
+| `Gudiya` | small village girl, two braids with red ribbons, yellow dotted top, green long skirt, white flower in hair. Moving face | clever child, hero of village stories, daughter |
+| `Bapi` | 2.5D look. Boy of about 10 from a village in Odisha: messy black hair, big brown eyes, mustard shirt with a blue patch, brown short. Moving face | curious, warm-hearted village hero |
+| `Meena` | 2.5D look. Village girl of 9, two braids with red ribbons, teal dotted frock, bindi, anklets. Moving face | clever girl, finds the clue |
+| `Chhotu` | 2.5D look. Boy of 6, hair standing up in a tuft, orange striped t-shirt, blue shorts. Moving face | cute, funny, always hungry little brother |
+| `Dadi Maa` | 2.5D look. Village grandmother, grey bun with flowers, round glasses, cream Odisha sari with maroon border. Moving face | loving, wise and funny grandmother |
+| `Sarpanch Babu` | 2.5D look. Village headman, orange turban, big moustache, maroon waistcoat, cream kurta and dhoti. Moving face | self-important, funny headman who suspects everyone |
+| `Laxmi` | 2.5D look. A white and brown goat with horns, red collar and bell | Dadi's goat, always hungry |
 
 - Give someone another name in the story with `"as"`: `{ "character": "Don", "as": "Chor", "x": 20 }`. Then the script uses **only** the new name: `Chor: run right 1s`.
 - Children (`Meenu`, `Pinky`, `Bunty`, `Golu`, `Chintu`): size 80 to 85. Adults: 100.
@@ -201,15 +211,21 @@ Only these exist. The seconds are the normal length.
 
 Work out where people end up: start x plus the distance. They stop at the edge.
 
-**Body** (work for every character): `jump` 0.9, `bounce` 2, `spin` 1.5, `sit` 0.6 (stays sitting until `stand`), `stand` 0.6, `wave right` 1.5, `raise arms` 1, `raise right arm` 1, `rotate right arm` 2, `clap` 1.5, `dance` 2, `bow` 1.2, `nod` 1, `shake head` 1, `shrug` 1.2, `tilt head left` 1, `scratch head` 1.5, `cross arms` 2, `hands on hips` 2, `point right` 1.5, `thumbs up` 1.5, `tense` 1.5, `shiver` 1.5, `laugh` 1.5, `snore` 3, `talk` 2 (only the mouth moves, no bubble and no voice: for someone who "speaks" while the narrator tells it), `wait` 1. Where a side is shown, left or right both work.
+**On and off the stage**: `Ravi: hide` and `Ravi: show`, 0 s, for people and props. Someone who comes later starts with `hide` as the first line, and a thing can change into another one: `Rath: hide` and `+TootaRath: show`.
+
+**Body** (work for every character): `jump` 0.9, `bounce` 2, `spin` 1.5, `sit` 0.6 (stays sitting until `stand`), `stand` 0.6, `wave right` 1.5, `raise arms` 1, `raise right arm` 1, `rotate right arm` 2, `clap` 1.5, `dance` 2, `bow` 1.2, `nod` 1, `shake head` 1, `shrug` 1.2, `tilt head left` 1, `scratch head` 1.5, `cross arms` 2, `hands on hips` 2, `point right` 1.5, `thumbs up` 1.5, `tense` 1.5, `shiver` 1.5, `laugh` 1.5, `fingers fist` 2 (only characters whose description in section 4 says "2.5D" have fingers: `fingers open`, `flat`, `fist`, `point`, `thumb`, `hold`, `wiggle`, `relax`, or `fingers count 3` for 1 to 5, which also lifts the hand; add `left` or `right` after `fingers` for one hand), `snore` 3, `talk` 2 (only the mouth moves, no bubble and no voice: for someone who "speaks" while the narrator tells it), `wait` 1. Where a side is shown, left or right both work.
 
 **Face**: `blink`, `wink left`, `close eyes`, `smile`, `frown`, `sad`, `surprised`, `angry`, `brows up`, `look left` (left, right, up, down). These show fully on `Ravi`, `Meera` and every character with "Moving face" in the table of section 4: their face also follows the `tone` while they speak. `Tenali` and `Inspector` show it with eyes and mouth only (the turban and the cap cover the brows), and `Don` with brows and mouth (dark glasses). A character without "Moving face" has a painted face. Body moves make every feeling stronger, and a painted face needs them: scared = `shiver`, angry = `hands on hips` or `point`, sad = `sad` (the head tilts), surprised = `jump`, thinking = `scratch head`.
 
 **Saved poses** (all except Ravi and Meera): `Dadi: pose namaste 1s`, `pose hands up`, `pose arms open`, `pose thinking`. The pose stays until `Dadi: pose reset`.
 
-**Props** can only: `walk`, `run`, `move`, `roll`, `drive`, `place`, `jump`, `bounce`, `spin`, `turn`, `wait`.
+**Props** can only: `hide`, `show`, `walk`, `run`, `move`, `roll`, `drive`, `place`, `jump`, `bounce`, `spin`, `turn`, `wait`.
 
 **Carrying something:** nothing sticks to a hand. Give the thing the same move at the same time: `Chor: run left 1s` and `+Potli: run left 1s`. To hold it at shoulder height, make the picture tall with the object at the top and empty transparent space below.
+
+**2.5D characters** ("2.5D look" in the table of section 4) are painted in thin layers that move by depth. They breathe, blink, look around and move their fingers by themselves, so they need fewer moves. Their real heights are in the pictures: give all of them the **same** `size` (84 fits five in 16:9), also children and the goat. `sit` and `bow` look less good on `Dadi Maa` and `Meena` (long skirts).
+
+**The goat** `Laxmi` walks, runs, jumps, nods and turns. `look down` = she eats and chews, `talk 1s` with `bleat.wav` = she bleats, `sit` = she lies down. She looks to the right: put food about 10 to the right of her.
 
 **Camera** (nobody in the cast is called Camera)
 
@@ -311,8 +327,15 @@ Make them yourself: with Python and Pillow (the safest: exact size and real tran
 - Style: flat, friendly 2D cartoon, clean shapes, dark brown outlines, bright colours. Night scenes in dark blue. Same style in all pictures of a story.
 - Same place in two scenes: use the same file again.
 
+**Backgrounds with depth (2.5D)**
+- Paint the same place in three pictures of the same size: `background` is the far end (sky, hills, no holes), then `background_layers` with a transparent background: the middle (houses, trees, **the ground**) and the front (leaves at the edges). 2560 x 1440 WEBP is good for 16:9.
+- `depth`: 1 is where the people stand. Less is further away, more is nearer. Good: 0.8 for the middle, 1.5 for the front. Layers over 1 are drawn in front of the people, so keep them at the edges. The far picture has 0.4; change it with `"background_depth": 0.3`.
+- The depth shows when the camera zooms or pans. Use slow zooms of 1.15 to 1.3 over 1 to 3 seconds.
+
 **Props**
 - PNG with a **transparent** background, 300 to 800 pixels, cut tight around the object: the bottom of the picture stands on the ground.
+- A prop throws a small shadow on the ground. For something flat or hanging (a rope, marks on the ground, a close-up in a round frame) write `"shadow": false` in its cast entry.
+- Who has the bigger `x` is drawn in front. For a thing that must lie under everybody, paint it in the right half of a picture twice as wide and give it a small `x`. The same trick lets separate wheels (`"rolls": true`) roll in front of a cart: move cart and wheels with the same `walk`.
 - Draw anything with a front (animal, car) facing **right**. The app turns it when it moves left.
 - If your image tool cannot make real transparency, draw the prop with Pillow. A white box around a prop looks broken.
 - Text in pictures: short and in English letters.
@@ -356,11 +379,11 @@ If you cannot run Python, go through the rules by hand with the same care.
 # build_zip.py: checks manifest.json, then makes the zip. Run: python build_zip.py story-name.zip [names of new characters]
 import json, os, re, sys, zipfile
 
-CHARS = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila|Gappu|Montu|Rinki|Zoya|Kittu|Sharma Aunty|Boss|Dadi Real|Kallu Real|Mallu Real|Inspector Real""".lower().split("|") + [x.lower() for x in sys.argv[2:]]
+CHARS = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila|Gappu|Montu|Rinki|Zoya|Kittu|Sharma Aunty|Boss|Dadi Real|Kallu Real|Mallu Real|Inspector Real|Haria|Seth Dhaniram|Gudiya|Bapi|Meena|Chhotu|Dadi Maa|Sarpanch Babu|Laxmi""".lower().split("|") + [x.lower() for x in sys.argv[2:]]
 C3D = {}  # 3D stories only, section 17
 BUILTIN = "bike cycle car ball circle box star".split()
 TRANS = "none fade black white zoom zoomout slide slideup wipe circle".split()
-SOUNDS = "applause boing cheer clap click countdown ding firecracker fireworks jump knock laugh party_horn pop punch rocket splash steps tada whoosh".split()
+SOUNDS = "applause boing cheer clap click countdown ding firecracker fireworks jump knock laugh party_horn pop punch rocket splash steps tada whoosh goat_bell temple_bell bleat hammer munch dhol conch".split()
 NARR = ("narrator", "sutradhar", "voiceover", "voice over")
 LR, POSES = ("left", "right"), ("hands up", "namaste", "arms open", "thinking")
 # move: (default seconds, allowed first word or None)
@@ -370,9 +393,9 @@ MOVES = {"place": (0, None), "walk": (2, LR), "run": (1.5, LR), "move": (2, LR),
   "dance": (2, None), "bow": (1.2, None), "nod": (1, None), "shake": (1, None), "shrug": (1.2, None), "tilt": (1, None), "scratch": (1.5, None),
   "cross": (2, None), "hands": (2, None), "point": (1.5, None), "thumbs": (1.5, None), "tense": (1.5, None), "shiver": (1.5, None),
   "snore": (3, None), "talk": (2, None), "laugh": (1.5, None), "blink": (.35, None), "wink": (.6, None), "close": (1.5, None), "smile": (1.5, None),
-  "frown": (1.5, None), "sad": (2, None), "surprised": (1.2, None), "angry": (1.5, None), "look": (1, LR + ("up", "down")), "brows": (1, None),
-  "pose": (1, None)}
-PROP_MOVES = "place walk run move drive roll jump bounce spin turn face wait".split()
+  "frown": (1.5, None), "sad": (2, None), "surprised": (1.2, None), "angry": (1.5, None), "look": (1, LR + ("up", "down")), "brows": (1, None), "fingers": (2, LR + ("open", "flat", "fist", "point", "thumb", "hold", "wiggle", "relax", "count")),
+  "pose": (1, None), "hide": (0, None), "show": (0, None)}
+PROP_MOVES = "hide show place walk run move drive roll jump bounce spin turn face wait".split()
 CAMERA, FX = {"zoom": 1, "pan": 1.2, "follow": 1, "shake": .8, "reset": 1}, {"fireworks": 3, "confetti": 3, "text": 3, "flash": .4, "wait": 1}
 bad, warn = [], []
 low = lambda s: str(s or "").strip().lower()
@@ -401,6 +424,10 @@ for n, s in enumerate(m["scenes"], 1):
     w = f"Scene {n} ({s.get('name')})"
     bg = str(s.get("background", "park"))
     if low(bg) not in ("park", "night") and not re.match(r"#[0-9a-fA-F]{6}$", bg): picture(bg, w)
+    for l in s.get("background_layers", []):
+        picture(str(l.get("image", "")), w)
+        if not isinstance(l.get("depth"), (int, float)) or not .05 <= l["depth"] <= 3: bad.append(f"{w}: every background layer needs a depth from 0.05 to 3")
+    if s.get("background_layers") and low(bg) not in {low(p) for p in pics}: bad.append(f"{w}: background_layers need a picture as background")
     if s.get("transition", "none") not in TRANS: bad.append(f"{w}: unknown transition {s['transition']}")
     for x in s.get("sounds", []):
         if low(x["file"])[:-4] not in SOUNDS or not low(x["file"]).endswith(".wav"): bad.append(f"{w}: unknown sound {x['file']}")
@@ -838,7 +865,7 @@ Save as `check_character.py` next to the folder. Run `python check_character.py 
 import json, math, os, re, sys, zipfile
 from PIL import Image
 
-TAKEN = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila|Gappu|Montu|Rinki|Zoya|Kittu|Sharma Aunty|Boss|Dadi Real|Kallu Real|Mallu Real|Inspector Real
+TAKEN = """Ravi|Meera|Arjun|Priya|Rahul|Papa|Mummy|Dadi|Kaka|Sharma Uncle|Verma Ji|Lala Ji|Madam|Dr Mehta|Inspector|Don|Meenu|Pinky|Bunty|Golu|Chintu|Tenali|Raja Krishnadev|Sharda|Kallu|Mallu|Lakshman|Nidra Devi|Urmila|Gappu|Montu|Rinki|Zoya|Kittu|Sharma Aunty|Boss|Dadi Real|Kallu Real|Mallu Real|Inspector Real|Haria|Seth Dhaniram|Gudiya|Bapi|Meena|Chhotu|Dadi Maa|Sarpanch Babu|Laxmi
 |Bike|Cycle|Car|Ball|Circle|Box|Star|Narrator|Sutradhar|Voiceover|Voice Over|Camera|FX""".replace("\n", "").lower().split("|")
 WORDS = """left right upper lower l r lft rgt lt rt head face eyes mouth body torso chest trunk arm arms upperarm bicep biceps forearm lowerarm hand hands palm fist
 leg legs thigh thighs upperleg shin shins calf lowerleg foot feet shoe shoes""".split()
